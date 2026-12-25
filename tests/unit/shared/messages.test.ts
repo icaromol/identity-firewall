@@ -342,3 +342,64 @@ describe('backup messages', () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe('minimum passphrase length', () => {
+  const short = 'a'.repeat(11);
+  const enough = 'a'.repeat(12);
+  const bundle = {
+    formatVersion: 1,
+    kdf: 'argon2id',
+    kdfParams: { t: 3, m: 65536, p: 1 },
+    argon2SaltB64: 'c2FsdA',
+    ivB64: 'aXY',
+    ciphertextB64: 'Y2lwaGVydGV4dA',
+  };
+  const accepts = (message: unknown) => ExtensionMessageSchema.safeParse(message).success;
+
+  it.each([
+    [
+      'vault setup',
+      (passphrase: string) => ({
+        type: 'CREATE_ROOT_IDENTITY',
+        payload: { unlockMethod: 'passphrase', passphrase },
+      }),
+    ],
+    [
+      'the new passphrase on restore',
+      (passphrase: string) => ({
+        type: 'RESTORE_VAULT_BACKUP',
+        payload: {
+          bundle,
+          backupPassphrase: enough,
+          newUnlockInput: { unlockMethod: 'passphrase', passphrase },
+        },
+      }),
+    ],
+    [
+      'the backup passphrase on export',
+      (backupPassphrase: string) => ({
+        type: 'EXPORT_VAULT_BACKUP',
+        payload: { backupPassphrase },
+      }),
+    ],
+  ])('is enforced on %s', (_name, message) => {
+    expect(accepts(message(short))).toBe(false);
+    expect(accepts(message(enough))).toBe(true);
+  });
+
+  it('is not enforced on unlock or on decrypting an existing backup', () => {
+    expect(
+      accepts({ type: 'VAULT_UNLOCK', payload: { unlockMethod: 'passphrase', passphrase: 'a' } }),
+    ).toBe(true);
+    expect(
+      accepts({
+        type: 'RESTORE_VAULT_BACKUP',
+        payload: {
+          bundle,
+          backupPassphrase: 'a',
+          newUnlockInput: { unlockMethod: 'passphrase', passphrase: enough },
+        },
+      }),
+    ).toBe(true);
+  });
+});

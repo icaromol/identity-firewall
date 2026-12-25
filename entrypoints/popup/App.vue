@@ -60,6 +60,8 @@ import UiTooltip from '../../components/ui/UiTooltip.vue';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 import { getFieldKey } from '../../shared/fieldKey';
 import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
+// biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
+import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
 import { useFirewallStore } from '../../stores/firewall.store';
 import { usePasswordGeneratorStore } from '../../stores/passwordGenerator.store';
@@ -474,10 +476,11 @@ async function submitUnlockPassphrase() {
             type="password"
             placeholder="Or choose a passphrase instead"
           />
+          <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
           <UiButton
             type="submit"
             variant="secondary"
-            :disabled="setupPassphrase.length === 0"
+            :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
             :loading="vault.status === 'loading'"
           >
             Set up with Passphrase

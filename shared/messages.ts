@@ -246,6 +246,16 @@ export const UnlockInputSchema = z.discriminatedUnion('unlockMethod', [
 ]);
 export type UnlockInput = z.infer<typeof UnlockInputSchema>;
 
+// Applies only where a passphrase is CHOSEN. Unlocking a vault or decrypting
+// a backup must keep accepting whatever was chosen before this minimum.
+export const MIN_PASSPHRASE_LENGTH = 12;
+const NewPassphraseSchema = z.string().min(MIN_PASSPHRASE_LENGTH);
+
+const NewUnlockInputSchema = z.discriminatedUnion('unlockMethod', [
+  UnlockInputSchema.options[0],
+  UnlockInputSchema.options[1].extend({ passphrase: NewPassphraseSchema }),
+]);
+
 // --- Popup -> Background: vault lifecycle ---
 export const VaultStatusMessageSchema = z.object({
   type: z.literal('VAULT_STATUS'),
@@ -255,7 +265,7 @@ export type VaultStatusMessage = z.infer<typeof VaultStatusMessageSchema>;
 
 export const CreateRootIdentityMessageSchema = z.object({
   type: z.literal('CREATE_ROOT_IDENTITY'),
-  payload: UnlockInputSchema,
+  payload: NewUnlockInputSchema,
 });
 export type CreateRootIdentityMessage = z.infer<typeof CreateRootIdentityMessageSchema>;
 
@@ -464,7 +474,7 @@ export type VaultBackupBundle = z.infer<typeof VaultBackupBundleSchema>;
 
 export const ExportVaultBackupMessageSchema = z.object({
   type: z.literal('EXPORT_VAULT_BACKUP'),
-  payload: z.object({ backupPassphrase: z.string() }),
+  payload: z.object({ backupPassphrase: NewPassphraseSchema }),
 });
 export type ExportVaultBackupMessage = z.infer<typeof ExportVaultBackupMessageSchema>;
 
@@ -473,7 +483,7 @@ export const RestoreVaultBackupMessageSchema = z.object({
   payload: z.object({
     bundle: VaultBackupBundleSchema,
     backupPassphrase: z.string(),
-    newUnlockInput: UnlockInputSchema,
+    newUnlockInput: NewUnlockInputSchema,
   }),
 });
 export type RestoreVaultBackupMessage = z.infer<typeof RestoreVaultBackupMessageSchema>;

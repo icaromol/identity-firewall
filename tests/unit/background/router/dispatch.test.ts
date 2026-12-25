@@ -38,6 +38,21 @@ describe('handleRuntimeMessage', () => {
     expect(responses).toEqual([{ ok: false, error: 'INVALID_MESSAGE' }]);
   });
 
+  it('rejects creating a vault with a short passphrase, writing nothing', async () => {
+    const responses: MessageResponse[] = [];
+    handleRuntimeMessage(
+      {
+        type: 'CREATE_ROOT_IDENTITY',
+        payload: { unlockMethod: 'passphrase', passphrase: 'a'.repeat(11) },
+      },
+      {} as never,
+      (response) => responses.push(response),
+    );
+
+    expect(responses).toEqual([{ ok: false, error: 'INVALID_MESSAGE' }]);
+    expect(await fakeBrowser.storage.local.get()).toEqual({});
+  });
+
   describe('when a schema-valid type has no registered handler', () => {
     // As of M7, all 16 message types in ExtensionMessageSchema have a real
     // registered handler -- there is no "still unregistered" example left
