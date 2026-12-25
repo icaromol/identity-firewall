@@ -54,6 +54,9 @@ export const AppSettingsSchema = z.object({
   // console.info calls, only whether they're also persisted to
   // browser.storage.local.
   logLevel: LogThresholdSchema,
+  // Lets a 'real' policy fill visible fields on page load, without a click.
+  // highlySensitive fields still resolve to 'ask' regardless.
+  autoFillReal: z.boolean(),
 });
 export type AppSettings = z.infer<typeof AppSettingsSchema>;
 
@@ -80,4 +83,5 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   // levels that existed at the time). Defaulting quieter would silently
   // hide the new per-field debug tracing this was built for.
   logLevel: 'debug',
+  autoFillReal: false,
 };

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — clobbered-zero-size</title>
+  </head>
+  <body>
+    <!-- A field named after a DOM property shadows it on its form. -->
+    <div style="width: 0; height: 0; overflow: hidden">
+      <form id="f">
+        <input name="name" data-hidden="under-clobbered-form" />
+      </form>
+    </div>
+    <input form="f" name="parentElement" />
+    <input form="f" name="getRootNode" />
+    <input form="f" name="shadowRoot" />
+    <input form="f" name="scrollTop" />
+    <input form="f" name="openOrClosedShadowRoot" />
+  </body>
+</html>

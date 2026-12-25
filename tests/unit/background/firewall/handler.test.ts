@@ -185,7 +185,11 @@ describe('handleSubmitFieldDecisions', () => {
     // @webext-core/fake-browser's own thrown message) -- mocked directly,
     // matching tests/unit/stores/vault.store.test.ts's established
     // convention for other not-yet-implemented fakeBrowser APIs.
-    const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(undefined);
+    const sendMessageSpy = vi
+      .spyOn(fakeBrowser.tabs, 'sendMessage')
+      .mockImplementation(async (_tabId, message) =>
+        Object.keys((message as { payload: { values: object } }).payload.values),
+      );
 
     const message: SubmitFieldDecisionsMessage = {
       type: 'SUBMIT_FIELD_DECISIONS',
@@ -201,13 +205,19 @@ describe('handleSubmitFieldDecisions', () => {
     expect(result.resolvedValues).toEqual({ [EMAIL_FIELD_KEY]: 'user@example.com' });
     expect(sendMessageSpy).toHaveBeenCalledWith(42, {
       type: 'AUTOFILL_FIELDS',
-      payload: { formIndex: 0, values: { [EMAIL_FIELD_KEY]: 'user@example.com' } },
+      payload: {
+        formIndex: 0,
+        values: { [EMAIL_FIELD_KEY]: 'user@example.com' },
+        userClicked: true,
+      },
     });
   });
 
   it('omits a Deny decision from resolvedValues and from the relayed values', async () => {
     await detectEmailForm('https://example.com');
-    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(undefined);
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async (_tabId, message) =>
+      Object.keys((message as { payload: { values: object } }).payload.values),
+    );
 
     const result = await handleSubmitFieldDecisions({
       type: 'SUBMIT_FIELD_DECISIONS',
@@ -293,7 +303,9 @@ describe('handleSubmitFieldDecisions', () => {
   it('records a Privacy Ledger entry reflecting the manual decision', async () => {
     await detectEmailForm('https://example.com');
     await setPersonalData({ email: 'user@example.com' });
-    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(undefined);
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async (_tabId, message) =>
+      Object.keys((message as { payload: { values: object } }).payload.values),
+    );
 
     await handleSubmitFieldDecisions({
       type: 'SUBMIT_FIELD_DECISIONS',
@@ -316,9 +328,34 @@ describe('handleSubmitFieldDecisions', () => {
     });
   });
 
+  it('reports and records only what the content script says it wrote', async () => {
+    await detectEmailForm('https://example.com');
+    await setPersonalData({ email: 'user@example.com' });
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue([] as never);
+
+    const result = await handleSubmitFieldDecisions({
+      type: 'SUBMIT_FIELD_DECISIONS',
+      payload: {
+        origin: 'https://example.com',
+        tabId: 1,
+        formIndex: 0,
+        decisions: { [EMAIL_FIELD_KEY]: 'real' },
+      },
+    });
+
+    expect(result.resolvedValues).toEqual({});
+    expect((await readVaultIndex()).privacyLedger[0]).toMatchObject({
+      requestedFields: ['email'],
+      disclosedFields: {},
+      deniedFields: [],
+    });
+  });
+
   it('records a field with no decision made as denied in the Privacy Ledger', async () => {
     await detectEmailForm('https://example.com');
-    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(undefined);
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async (_tabId, message) =>
+      Object.keys((message as { payload: { values: object } }).payload.values),
+    );
 
     await handleSubmitFieldDecisions({
       type: 'SUBMIT_FIELD_DECISIONS',

@@ -212,6 +212,16 @@ async function toggleCredentialSaveMode(): Promise<void> {
   }
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: called from @update:model-value in <template> -- Biome only lints the <script> block, it can't see template usage.
+async function toggleAutoFillReal(): Promise<void> {
+  if (appSettings.saving) return;
+  const next = !appSettings.data.autoFillReal;
+  await appSettings.saveAppSettings({ autoFillReal: next });
+  if (appSettings.justSaved) {
+    toast.push(next ? 'Real data auto-fill enabled.' : 'Real data auto-fill disabled.', 'success');
+  }
+}
+
 // biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
 const LOG_LEVEL_OPTIONS: { value: LogThreshold; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -802,6 +812,22 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               Off (default): a "Save this login?" prompt appears every time. On: saved to your
               local vault immediately, with a confirmation the next time you open the extension
               icon.
+            </p>
+          </div>
+
+          <div class="rounded border border-if-hairline p-3">
+            <UiToggle
+              :model-value="appSettings.data.autoFillReal"
+              :disabled="appSettings.saving"
+              @update:model-value="toggleAutoFillReal()"
+            >
+              <span class="text-sm text-if-navy">Fill real data automatically</span>
+            </UiToggle>
+            <p class="mt-1 text-xs text-if-faint">
+              Off (default): your real data is only filled after you click Submit in the popup. On:
+              fields with a "Real" policy are filled when the page loads, without a click; highly sensitive
+              fields always ask. A malicious site can capture your real data without you seeing it. Leave this
+              off unless you trust the sites you visit.
             </p>
           </div>
 

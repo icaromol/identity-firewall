@@ -84,7 +84,7 @@ test('a real form submit is captured and staged, reachable via GET_PENDING_CREDE
     .toMatchObject({ ok: true, data: { identifier: 'alice@example.com', password: 'hunter2' } });
 });
 
-test('AUTOFILL_FIELDS replies with whether it actually wrote anything (Phase 5 M5 /code-review fix)', async ({
+test('AUTOFILL_FIELDS replies with the keys it actually wrote (Phase 5 M5 /code-review fix)', async ({
   context,
   extensionId,
 }) => {
@@ -106,25 +106,25 @@ test('AUTOFILL_FIELDS replies with whether it actually wrote anything (Phase 5 M
   // (shared/fieldKey.ts's own index-prefixed convention).
   const applied = await popup.evaluate(
     (id) =>
-      chrome.tabs.sendMessage<boolean>(id as number, {
+      chrome.tabs.sendMessage<string[]>(id as number, {
         type: 'AUTOFILL_FIELDS',
         payload: { formIndex: 0, values: { '0:email': 'alice@example.com' } },
       }),
     tabId,
   );
-  expect(applied).toBe(true);
+  expect(applied).toEqual(['0:email']);
   await expect(page.locator('input[type=email]')).toHaveValue('alice@example.com');
 
   // A formIndex that doesn't exist on this page -- nothing to apply.
   const notApplied = await popup.evaluate(
     (id) =>
-      chrome.tabs.sendMessage<boolean>(id as number, {
+      chrome.tabs.sendMessage<string[]>(id as number, {
         type: 'AUTOFILL_FIELDS',
         payload: { formIndex: 5, values: { '0:email': 'nope' } },
       }),
     tabId,
   );
-  expect(notApplied).toBe(false);
+  expect(notApplied).toEqual([]);
 });
 
 // Phase 7 Part A M4 -- with credentialSaveMode: 'auto', the same real

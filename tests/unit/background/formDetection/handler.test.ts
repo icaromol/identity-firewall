@@ -212,10 +212,15 @@ describe('handleFormDetected -- Phase 4 automation path (vault unlocked)', () =>
   });
 
   it('relays AUTOFILL_FIELDS and clears the badge when policy fully covers the form', async () => {
+    await setAppSettings({ autoFillReal: true });
     await setPersonalData({ email: 'user@example.com' });
     await setPolicy({ scope: { kind: 'global' }, fieldType: 'email', action: 'real' });
 
-    const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(undefined);
+    const sendMessageSpy = vi
+      .spyOn(fakeBrowser.tabs, 'sendMessage')
+      .mockImplementation(async (_tabId, message) =>
+        Object.keys((message as { payload: { values: object } }).payload.values),
+      );
     const ctx = { sender: { tab: { id: 9 } } } as Parameters<typeof handleFormDetected>[1];
 
     await handleFormDetected(emailFormMessage('https://example.com'), ctx);
@@ -227,6 +232,7 @@ describe('handleFormDetected -- Phase 4 automation path (vault unlocked)', () =>
         payload: expect.objectContaining({
           formIndex: 0,
           values: expect.objectContaining({ '0:email': 'user@example.com' }),
+          userClicked: false,
         }),
       }),
     );
@@ -234,11 +240,16 @@ describe('handleFormDetected -- Phase 4 automation path (vault unlocked)', () =>
   });
 
   it('records a Privacy Ledger entry for an automatic disclosure', async () => {
+    await setAppSettings({ autoFillReal: true });
     await setPersonalData({ email: 'user@example.com' });
     await setPolicy({ scope: { kind: 'global' }, fieldType: 'email', action: 'real' });
-    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(undefined);
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async (_tabId, message) =>
+      Object.keys((message as { payload: { values: object } }).payload.values),
+    );
 
-    await handleFormDetected(emailFormMessage('https://example.com'), { sender: {} });
+    await handleFormDetected(emailFormMessage('https://example.com'), {
+      sender: { tab: { id: 9 } },
+    } as Parameters<typeof handleFormDetected>[1]);
 
     const { privacyLedger } = await readVaultIndex();
     expect(privacyLedger).toHaveLength(1);
@@ -248,6 +259,29 @@ describe('handleFormDetected -- Phase 4 automation path (vault unlocked)', () =>
       disclosedFields: { email: 'real' },
       deniedFields: [],
     });
+  });
+
+  it('leaves a real value pending a click by default: nothing relayed or recorded', async () => {
+    await setPersonalData({ email: 'user@example.com' });
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'email', action: 'real' });
+    const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage');
+    const ctx = { sender: { tab: { id: 12 } } } as Parameters<typeof handleFormDetected>[1];
+
+    await handleFormDetected(emailFormMessage('https://example.com'), ctx);
+
+    expect(sendMessageSpy).not.toHaveBeenCalled();
+    expect(await fakeBrowser.action.getBadgeText({ tabId: 12 })).toBe('1');
+    expect((await readVaultIndex()).privacyLedger).toEqual([]);
+  });
+
+  it('records no disclosure for a field the content script did not write', async () => {
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'email', action: 'synthetic' });
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue([] as never);
+    const ctx = { sender: { tab: { id: 13 } } } as Parameters<typeof handleFormDetected>[1];
+
+    await handleFormDetected(emailFormMessage('https://example.com'), ctx);
+
+    expect((await readVaultIndex()).privacyLedger).toEqual([]);
   });
 
   it('does not auto-fill and still shows a badge when the field has no matching policy', async () => {

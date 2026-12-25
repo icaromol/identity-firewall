@@ -139,15 +139,15 @@ export async function handleFillCredential(
 
     const autofillMessage: AutofillFieldsMessage = {
       type: 'AUTOFILL_FIELDS',
-      payload: { formIndex: form.formIndex, values },
+      payload: { formIndex: form.formIndex, values, userClicked: true },
     };
-    // content/autofill.ts's applyAutofill now reports back whether it
-    // actually wrote anything -- checked here rather than assumed, since
+    // content/autofill.ts's applyAutofill reports back which fields it
+    // actually wrote -- checked here rather than assumed, since
     // a stale cached formIndex/fieldKey (the live page changed since this
     // form was detected) would otherwise silently report success with
     // nothing actually filled (a /code-review finding).
     const applied = await browser.tabs.sendMessage(tabId, autofillMessage);
-    return { filled: applied === true };
+    return { filled: Array.isArray(applied) && applied.length > 0 };
   }
 
   return { filled: false };

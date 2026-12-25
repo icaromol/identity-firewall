@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — hidden fields</title>
+  </head>
+  <body>
+    <!--
+      Every input with a data-hidden attribute is one a person cannot see:
+      none of them may ever receive a value. data-visible ones must; those
+      only reachable by scrolling, only after a click.
+    -->
+    <form>
+      <input name="name" data-visible="name" />
+      <input type="email" name="email" data-visible="email" />
+      <input type="tel" name="phone" data-visible="phone" />
+      <div data-shadow="open" data-wrapper="padding: 4px">
+        <input name="name" data-visible="name-in-slot" />
+      </div>
+      <div style="clip-path: inset(0 round 8px)">
+        <input name="name" data-visible="name-in-rounded-clip" />
+      </div>
+      <div style="contain: paint; width: 300px; height: 40px">
+        <input name="name" data-visible="name-in-paint-containment" />
+      </div>
+      <input name="name" data-visible="name-pill" style="border-radius: 999px; filter: drop-shadow(0 0 2px red)" />
+
+      <input name="name" data-hidden="display-none" style="display: none" />
+      <div style="display: none"><input type="email" data-hidden="ancestor-display-none" /></div>
+      <input name="name" data-hidden="visibility" style="visibility: hidden" />
+      <div style="visibility: hidden"><input type="tel" data-hidden="ancestor-visibility" /></div>
+      <input type="email" data-hidden="opacity" style="opacity: 0" />
+      <div style="opacity: 0"><input name="name" data-hidden="ancestor-opacity" /></div>
+      <input name="name" data-hidden="near-zero-opacity" style="opacity: 0.01" />
+      <div style="opacity: 0.3"><div style="opacity: 0.3"><input name="name" data-hidden="stacked-opacity" /></div></div>
+      <input name="name" data-hidden="zero-size" style="width: 0; height: 0; padding: 0; border: 0" />
+      <input name="name" data-hidden="one-pixel" style="width: 1px; height: 1px; padding: 0; border: 0" />
+      <div style="width: 0; height: 0; overflow: hidden">
+        <input type="email" data-hidden="ancestor-zero-size" />
+      </div>
+      <div style="width: 0; height: 0; overflow: auto">
+        <input name="name" data-hidden="ancestor-zero-size-scroller" />
+      </div>
+      <div style="transform: scale(0)"><input name="name" data-hidden="ancestor-scale-zero" /></div>
+      <div style="transform: scale(0.001)"><input name="name" data-hidden="ancestor-scale-tiny" /></div>
+      <div style="scale: 0"><input name="name" data-hidden="ancestor-scale-property" /></div>
+      <div style="transform: rotateY(90deg)"><input name="name" data-hidden="rotated-edge-on" /></div>
+      <div style="backface-visibility: hidden; transform: rotateY(180deg)">
+        <input name="name" data-hidden="backface" />
+      </div>
+      <div style="transform: translateX(-9999px)"><input name="name" data-hidden="translated-away" /></div>
+      <input name="name" data-hidden="off-left" style="position: absolute; left: -9999px" />
+      <div style="position: absolute; left: -9999px">
+        <input type="email" data-hidden="ancestor-off-left" />
+      </div>
+      <div style="overflow: auto; position: absolute; left: -9999px; width: 300px; height: 60px">
+        <input name="name" data-hidden="offscreen-scroller" />
+      </div>
+      <input type="tel" data-hidden="off-right" style="position: absolute; left: 9999px" />
+      <input name="name" data-hidden="off-top" style="position: absolute; top: -9999px" />
+      <input name="name" data-hidden="fixed-below" style="position: fixed; top: 9999px" />
+      <div style="overflow: auto; width: 300px; height: 40px; position: relative">
+        <input type="email" data-hidden="scroller-off-left" style="position: absolute; left: -9999px" />
+      </div>
+      <div style="overflow: auto; width: 300px; height: 60px">
+        <input name="name" data-hidden="scroller-fixed-below" style="position: fixed; top: 9999px" />
+      </div>
+      <div style="overflow: auto; width: 300px; height: 60px">
+        <input name="name" data-hidden="scroller-fixed-right" style="position: fixed; left: 9999px" />
+      </div>
+      <div style="overflow: auto; width: 300px; height: 60px">
+        <input name="name" data-hidden="scroller-escaped-right" style="position: absolute; left: 9999px" />
+      </div>
+      <div style="overflow: hidden; width: 300px; height: 60px">
+        <div style="height: 200px"></div>
+        <input name="name" data-hidden="below-in-hidden-box" />
+      </div>
+      <div style="contain: paint; width: 0; height: 0">
+        <input name="name" data-hidden="paint-containment" />
+      </div>
+      <div style="contain: strict"><input name="name" data-hidden="strict-containment" /></div>
+      <div style="content-visibility: auto; width: 0; height: 0">
+        <input name="name" data-hidden="content-visibility-auto" />
+      </div>
+      <div style="content-visibility: hidden"><input name="name" data-hidden="content-visibility-hidden" /></div>
+      <div style="will-change: transform; overflow: auto; width: 0; height: 0">
+        <input name="name" data-hidden="will-change-block" style="position: absolute" />
+      </div>
+      <div style="translate: 1px; overflow: auto; width: 0; height: 0">
+        <input name="name" data-hidden="translate-block" style="position: absolute" />
+      </div>
+      <div style="contain: layout; overflow: auto; width: 0; height: 0">
+        <input name="name" data-hidden="layout-containment-block" style="position: absolute" />
+      </div>
+      <details><summary>x</summary><input name="name" data-hidden="closed-details" /></details>
+      <div style="position: relative; width: 300px; height: 40px">
+        <input name="name" data-hidden="covered" />
+        <div style="position: absolute; inset: 0; background: #fff"></div>
+      </div>
+      <div data-shadow="open" data-wrapper="width: 0; height: 0; overflow: hidden">
+        <input name="name" data-hidden="slot-zero-size" />
+      </div>
+      <div data-shadow="closed" data-wrapper="width: 0; height: 0; overflow: hidden">
+        <input name="name" data-hidden="closed-slot-zero-size" />
+      </div>
+      <div data-shadow="closed" data-wrapper="opacity: 0.01">
+        <input name="name" data-hidden="closed-slot-faint" />
+      </div>
+      <input name="name" data-hidden="sr-only" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0" />
+      <div style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0"><input name="name" data-hidden="ancestor-sr-only" /></div>
+      <input name="name" data-hidden="clip-rect" style="position: absolute; clip: rect(0, 0, 0, 0)" />
+      <input name="name" data-hidden="clip-path" style="clip-path: inset(100%)" />
+      <div style="clip-path: inset(100%)"><input name="name" data-hidden="ancestor-clip-path" /></div>
+      <input name="name" data-hidden="filter-opacity" style="filter: opacity(0)" />
+      <div style="filter: opacity(0)"><input name="name" data-hidden="ancestor-filter-opacity" /></div>
+      <div style="mask-image: linear-gradient(transparent, transparent)">
+        <input name="name" data-hidden="masked" />
+      </div>
+      <input name="name" data-hidden="mask-box-image" style="-webkit-mask-box-image: linear-gradient(transparent, transparent)" />
+      <div style="-webkit-mask-box-image: linear-gradient(transparent, transparent)">
+        <input name="name" data-hidden="ancestor-mask-box-image" />
+      </div>
+      <input type="hidden" name="email" data-hidden="type-hidden" />
+
+      <div style="overflow: auto; height: 60px; width: 300px">
+        <div style="height: 200px"></div>
+        <input name="name" data-visible="name-in-scroller" />
+      </div>
+      <div style="overflow: auto; position: relative; width: 300px; height: 60px">
+        <input name="name" data-visible="name-scrolled-sideways" style="position: absolute; left: 600px" />
+      </div>
+      <div style="height: 3000px"></div>
+      <input type="email" name="email" data-visible="email-below-fold" />
+    </form>
+    <form>
+      <input name="cpf" data-sensitive />
+    </form>
+    <script>
+      for (const host of document.querySelectorAll('[data-shadow]')) {
+        const root = host.attachShadow({ mode: host.dataset.shadow });
+        root.innerHTML = `<div style="${host.dataset.wrapper}"><slot></slot></div>`;
+      }
+    </script>
+  </body>
+</html>

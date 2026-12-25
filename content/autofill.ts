@@ -16,6 +16,7 @@
 import { getFieldKey } from '../shared/fieldKey';
 import type { AutofillFieldsMessage } from '../shared/messages';
 import { getDetectableFields } from './formDetection';
+import { isVisible, scrollToVisible } from './visibility';
 
 function setNativeValue(
   el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
@@ -44,30 +45,25 @@ function setNativeValue(
 }
 
 /**
- * Applies one AUTOFILL_FIELDS message to the live document. Silently does
- * nothing for a formIndex that no longer exists (the tab may have
- * navigated away between the request and the response) or a key with no
- * matching live field -- there's no useful recovery action from a content
- * script here for Phase 3's own automatic/manual paths, which never check
- * this return value. Returns whether at least one value was actually
- * written, though, since Phase 5 M5's manual Fill action DOES need to
- * know: without it, a stale cached formIndex/fieldKey (the page changed
- * since detection) would silently report success with nothing actually
- * filled (a /code-review finding).
+ * Applies one AUTOFILL_FIELDS message to the live document, skipping each
+ * field that fails the visibility check -- automatic and click-driven alike. Only a
+ * click-driven fill scrolls to a field first.
+ * Every field is checked before the first one is written: writing runs the
+ * page's listeners, which could reveal a hidden field just in time.
+ * Returns the keys actually written, so background records and reports only
+ * what really reached the page. Empty for a formIndex that no longer exists
+ * (the tab may have navigated away between the request and the response).
  */
-export function applyAutofill(doc: Document, message: AutofillFieldsMessage): boolean {
+export function applyAutofill(doc: Document, message: AutofillFieldsMessage): string[] {
   const form = doc.forms[message.payload.formIndex];
-  if (!form) return false;
+  if (!form) return [];
 
-  const fields = getDetectableFields(form);
-  let appliedAny = false;
-  fields.forEach((field, index) => {
+  const canSee = message.payload.userClicked ? scrollToVisible : isVisible;
+  const approved = getDetectableFields(form).flatMap((field, index) => {
     const key = getFieldKey({ name: field.name || null, id: field.id || null }, index);
     const value = message.payload.values[key];
-    if (value !== undefined) {
-      setNativeValue(field, value);
-      appliedAny = true;
-    }
+    return value !== undefined && canSee(field) ? [{ field, key, value }] : [];
   });
-  return appliedAny;
+  for (const { field, value } of approved) setNativeValue(field, value);
+  return approved.map(({ key }) => key);
 }

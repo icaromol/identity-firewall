@@ -281,7 +281,7 @@ describe('handleFillCredential (Phase 5 M5)', () => {
     await recordFormDetection(normalizeOrigin('https://example.com'), [loginForm], 1, 0);
     const sendMessageSpy = vi
       .spyOn(fakeBrowser.tabs, 'sendMessage')
-      .mockResolvedValue(true as never);
+      .mockResolvedValue(['1:password'] as never);
 
     const message: FillCredentialMessage = {
       type: 'FILL_CREDENTIAL',
@@ -299,6 +299,7 @@ describe('handleFillCredential (Phase 5 M5)', () => {
       payload: {
         formIndex: 0,
         values: { '0:email': 'alice@example.com', '1:password': 'hunter2' },
+        userClicked: true,
       },
     });
   });
@@ -310,7 +311,7 @@ describe('handleFillCredential (Phase 5 M5)', () => {
     await recordFormDetection(normalizeOrigin('https://example.com'), [loginForm], 1, 0);
     // The live page no longer matches the cached form (e.g. it navigated) --
     // applyAutofill's own reply says so.
-    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(false as never);
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue([] as never);
 
     const message: FillCredentialMessage = {
       type: 'FILL_CREDENTIAL',
@@ -330,7 +331,7 @@ describe('handleFillCredential (Phase 5 M5)', () => {
     await recordFormDetection(normalizeOrigin('https://example.com'), [loginForm], 1, 0);
     const sendMessageSpy = vi
       .spyOn(fakeBrowser.tabs, 'sendMessage')
-      .mockResolvedValue(true as never);
+      .mockResolvedValue(['1:password'] as never);
 
     const message: FillCredentialMessage = {
       type: 'FILL_CREDENTIAL',
