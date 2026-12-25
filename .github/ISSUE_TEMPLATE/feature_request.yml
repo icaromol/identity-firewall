@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest a change. It must fit the project's scope.
+title: "feat: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Decisions follow the order in [Contributing](https://github.com/icaromol/identity-firewall/blob/main/CONTRIBUTING.md#how-decisions-are-made).
+
+        Please open this issue before writing code. A pull request for a feature without an accepted issue is likely to be closed.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do that you can't do now? Describe the situation, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should Identity Firewall do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other tools or workarounds you use today, and what they do better.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and the [roadmap](https://github.com/icaromol/identity-firewall/blob/main/docs/roadmap.md).
+          required: true

@@ -84,6 +84,13 @@ limitations), see [`tests/manual/README.md`](tests/manual/README.md).
 
 Recommended IDE setup: [VS Code](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar).
 
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request, and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately, as described in
+[SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md), and
+third-party material in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## License
 
 [AGPL-3.0](LICENSE) — chosen so that any hosted fork or derivative of this privacy tool
