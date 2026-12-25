@@ -29,18 +29,19 @@ async function getServiceWorker(context: BrowserContext) {
 }
 
 export const test = base.extend<{
+  extensionPath: string;
   context: BrowserContext;
   extensionId: string;
   restartServiceWorker: () => Promise<void>;
 }>({
+  extensionPath: [EXTENSION_PATH, { option: true }],
   // Playwright requires the first parameter to be an actual (possibly
   // empty) object-destructuring pattern -- it's how Playwright detects
   // which other fixtures this one depends on. This fixture needs none.
-  // biome-ignore lint/correctness/noEmptyPattern: required by Playwright, see above
-  context: async ({}, use) => {
+  context: async ({ extensionPath }, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     });
     await use(context);
     await context.close();

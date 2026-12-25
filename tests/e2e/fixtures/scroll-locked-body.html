@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — scroll-locked-body</title>
+    <style>
+      body {
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <form>
+      <input type="email" name="email" data-visible="email" />
+      <input name="name" data-hidden="unreachable" style="position: absolute; top: 9999px" />
+    </form>
+  </body>
+</html>

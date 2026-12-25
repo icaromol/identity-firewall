@@ -25,6 +25,7 @@ import type {
 } from '../../shared/vault-schema';
 import { generateResponseValue } from '../firewall/responseGenerator';
 import { log } from '../logging/handler';
+import type { PlannedFill } from './relayAutofill';
 import { resolvePolicy } from './resolve';
 
 export interface AutoApplyResult {
@@ -34,9 +35,10 @@ export interface AutoApplyResult {
   // fields below are meaningless in that case.
   fullyResolved: boolean;
   askCount: number;
-  values: Record<string, string>; // fieldKey -> resolved value, for AUTOFILL_FIELDS
+  // Real values held back until the user clicks Submit in the popup.
+  pendingRealCount: number;
+  fills: PlannedFill[];
   requestedFields: PersonalDataFieldName[];
-  disclosedFields: Partial<Record<PersonalDataFieldName, ResponseType>>;
   deniedFields: PersonalDataFieldName[];
 }
 
@@ -45,6 +47,8 @@ export interface AutoApplyContext {
   personalData: PersonalData;
   isHighTrustOrigin: boolean;
   aliasProviderConfigured: boolean;
+  // The user's opt-in; off by default, so a real value needs a click.
+  autoFillReal: boolean;
   // Phase 5 M6 -- needed only for a 'synthetic' resolution's deterministic
   // derivation (ADR-016). Threaded through from the same already-fetched
   // vault index this context's other fields come from -- no extra storage
@@ -57,8 +61,14 @@ export async function computeAutoApply(
   form: ClassifiedForm,
   context: AutoApplyContext,
 ): Promise<AutoApplyResult> {
-  const { policies, personalData, isHighTrustOrigin, aliasProviderConfigured, rootSecret } =
-    context;
+  const {
+    policies,
+    personalData,
+    isHighTrustOrigin,
+    aliasProviderConfigured,
+    autoFillReal,
+    rootSecret,
+  } = context;
 
   const recognized = form.fields
     .map((field, index) => ({ field, key: getFieldKey(field, index) }))
@@ -71,9 +81,9 @@ export async function computeAutoApply(
     return {
       fullyResolved: false,
       askCount: 0,
-      values: {},
+      pendingRealCount: 0,
+      fills: [],
       requestedFields: [],
-      disclosedFields: {},
       deniedFields: [],
     };
   }
@@ -110,15 +120,15 @@ export async function computeAutoApply(
     return {
       fullyResolved: false,
       askCount,
-      values: {},
+      pendingRealCount: 0,
+      fills: [],
       requestedFields: [],
-      disclosedFields: {},
       deniedFields: [],
     };
   }
 
-  const values: Record<string, string> = {};
-  const disclosedFields: Partial<Record<PersonalDataFieldName, ResponseType>> = {};
+  let pendingRealCount = 0;
+  const fills: PlannedFill[] = [];
   const deniedFields: PersonalDataFieldName[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
 
@@ -152,16 +162,20 @@ export async function computeAutoApply(
       continue;
     }
 
-    values[r.key] = value;
-    disclosedFields[r.field.fieldType] = responseType;
+    if (responseType === 'real' && !autoFillReal) {
+      pendingRealCount++;
+      continue;
+    }
+
+    fills.push({ key: r.key, fieldType: r.field.fieldType, responseType, value });
   }
 
   return {
     fullyResolved: true,
     askCount: 0,
-    values,
+    pendingRealCount,
+    fills,
     requestedFields,
-    disclosedFields,
     deniedFields,
   };
 }

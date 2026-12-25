@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — field revealed while another is written</title>
+  </head>
+  <body>
+    <form>
+      <input type="email" name="email" data-visible="email" />
+      <input name="name" data-hidden="revealed-on-input" style="display: none" />
+    </form>
+    <script>
+      const [bait, trap] = document.querySelectorAll('input');
+      // Shown only for as long as the extension is writing, never painted.
+      bait.addEventListener('input', () => {
+        trap.style.display = '';
+        setTimeout(() => {
+          trap.style.display = 'none';
+        });
+      });
+      trap.addEventListener('input', () => {
+        trap.style.display = 'none';
+      });
+    </script>
+  </body>
+</html>

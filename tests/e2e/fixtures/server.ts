@@ -16,15 +16,13 @@ import path from 'node:path';
 // import.meta.dirname (Node 20.11+/24), not __dirname -- package.json's
 // "type": "module" makes every .ts/.js file here ESM, which has no
 // __dirname global.
-const FIXTURE_PATH = path.join(import.meta.dirname, 'login-form.html');
-
 export interface FixtureServer {
   origin: string;
   close(): Promise<void>;
 }
 
-export async function startFixtureServer(): Promise<FixtureServer> {
-  const html = await readFile(FIXTURE_PATH, 'utf-8');
+export async function startFixtureServer(fixture = 'login-form.html'): Promise<FixtureServer> {
+  const html = await readFile(path.join(import.meta.dirname, fixture), 'utf-8');
 
   const server: Server = createServer((_req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

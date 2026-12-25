@@ -1,8 +1,6 @@
-import { browser } from 'wxt/browser';
 import { base64ToBytes } from '../../shared/bytes';
 import { getFieldKey } from '../../shared/fieldKey';
 import type {
-  AutofillFieldsMessage,
   ClassifiedForm,
   GetPendingRequestMessage,
   GetPendingRequestResponse,
@@ -18,6 +16,7 @@ import type {
 } from '../../shared/vault-schema';
 import { log } from '../logging/handler';
 import { recordDisclosure } from '../policy/ledger';
+import { type PlannedFill, relayAutofill } from '../policy/relayAutofill';
 import { resolvePolicy } from '../policy/resolve';
 import { getSessionState } from '../session/state';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
@@ -171,9 +170,8 @@ export async function handleSubmitFieldDecisions(
   const [personalData, policyContext] = await Promise.all([getPersonalData(), loadPolicyContext()]);
   const aliasProviderConfigured = policyContext.aliasProviderConfigured;
 
-  const resolvedValues: Record<string, string> = {};
+  const fills: PlannedFill[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
-  const disclosedFields: Partial<Record<PersonalDataFieldName, ResponseType>> = {};
   const deniedFields: PersonalDataFieldName[] = [];
 
   // for...of, not .forEach() -- a Synthetic value's derivation (ADR-016)
@@ -224,22 +222,22 @@ export async function handleSubmitFieldDecisions(
       disclosed: value !== null,
     });
     if (value !== null) {
-      resolvedValues[key] = value;
-      disclosedFields[field.fieldType] = responseType;
+      fills.push({ key, fieldType: field.fieldType, responseType, value });
     } else {
       deniedFields.push(field.fieldType);
     }
   }
 
-  const autofillMessage: AutofillFieldsMessage = {
-    type: 'AUTOFILL_FIELDS',
-    payload: { formIndex, values: resolvedValues },
-  };
   // Tab-scoped via browser.tabs.sendMessage, not browser.runtime.sendMessage
   // -- this reaches the ONE tab's content script directly, never
   // background/router/dispatch.ts's own listener (that only ever receives
   // content-script/popup -> background traffic).
-  await browser.tabs.sendMessage(tabId, autofillMessage);
+  const { values: resolvedValues, disclosedFields } = await relayAutofill(
+    tabId,
+    formIndex,
+    fills,
+    true,
+  );
   await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields);
   log('info', 'Identity Firewall: firewall applied field decisions', {
     origin,

@@ -30,6 +30,7 @@ const baseContext = {
   personalData: {} as PersonalData,
   isHighTrustOrigin: false,
   aliasProviderConfigured: false,
+  autoFillReal: false,
   // Phase 5 M6 -- only actually consumed by a 'synthetic' resolution's
   // ADR-016 derivation; every other branch below ignores it.
   rootSecret: new Uint8Array(32).fill(7),
@@ -79,12 +80,14 @@ describe('computeAutoApply', () => {
 
     expect(result.fullyResolved).toBe(true);
     expect(result.deniedFields).toEqual(['phone']);
-    expect(result.disclosedFields).toEqual({});
+    expect(result.fills).toEqual([]);
   });
 
   it('discloses a field with a global "real" policy when PersonalData has a value', async () => {
+    // the opt-in; without it the value waits for a click (tested below)
     const context = {
       ...baseContext,
+      autoFillReal: true,
       policies: [
         { scope: { kind: 'global' as const }, fieldType: 'name' as const, action: 'real' as const },
       ],
@@ -93,8 +96,8 @@ describe('computeAutoApply', () => {
     const result = await computeAutoApply('https://example.com', form([field('name')]), context);
 
     expect(result.fullyResolved).toBe(true);
-    expect(result.disclosedFields).toEqual({ name: 'real' });
-    expect(Object.values(result.values)).toEqual(['Ícaro']);
+    expect(result.fills).toMatchObject([{ responseType: 'real', value: 'Ícaro' }]);
+    expect(result.pendingRealCount).toBe(0);
   });
 
   it('treats a "real" policy with nothing on file as denied, not as a crash', async () => {
@@ -109,7 +112,7 @@ describe('computeAutoApply', () => {
 
     expect(result.fullyResolved).toBe(true);
     expect(result.deniedFields).toEqual(['name']);
-    expect(result.disclosedFields).toEqual({});
+    expect(result.fills).toEqual([]);
   });
 
   it('is not fullyResolved when even one recognized field still needs "ask"', async () => {
@@ -192,6 +195,52 @@ describe('computeAutoApply', () => {
     const second = await computeAutoApply('https://example.com', form([field('email')]), context);
 
     expect(first.fullyResolved).toBe(true);
-    expect(Object.values(first.values)).toEqual(Object.values(second.values));
+    expect(first.fills).toHaveLength(1);
+    expect(first.fills).toEqual(second.fills);
+  });
+
+  const mixed = {
+    ...baseContext,
+    policies: (
+      [
+        ['name', 'real'],
+        ['email', 'synthetic'],
+        ['phone', 'nonsense'],
+      ] as const
+    ).map(([fieldType, action]) => ({ scope: { kind: 'global' as const }, fieldType, action })),
+    personalData: { name: 'Ícaro', phone: '11999990000' } as PersonalData,
+  };
+  const mixedForm = form([field('name'), field('email'), field('phone')]);
+
+  it('holds a real value back for a click while fake values fill', async () => {
+    const result = await computeAutoApply('https://example.com', mixedForm, mixed);
+
+    expect(result.fullyResolved).toBe(true);
+    expect(result.pendingRealCount).toBe(1);
+    expect(result.fills.map((f) => f.fieldType)).toEqual(['email', 'phone']);
+    expect(result.fills.map((f) => f.value)).not.toContain('Ícaro');
+    expect(result.deniedFields).toEqual([]);
+  });
+
+  it('fills the real value too once the user opted in', async () => {
+    const result = await computeAutoApply('https://example.com', mixedForm, {
+      ...mixed,
+      autoFillReal: true,
+    });
+
+    expect(result.pendingRealCount).toBe(0);
+    expect(result.fills.map((f) => f.fieldType)).toEqual(['name', 'email', 'phone']);
+  });
+
+  it('keeps a highly sensitive field on "ask" even with the real opt-in', async () => {
+    const result = await computeAutoApply('https://example.com', form([field('nationalId')]), {
+      ...baseContext,
+      autoFillReal: true,
+      policies: [{ scope: { kind: 'global' }, fieldType: 'nationalId', action: 'real' }],
+      personalData: { nationalId: '123' } as PersonalData,
+    });
+
+    expect(result.fullyResolved).toBe(false);
+    expect(result.fills).toEqual([]);
   });
 });

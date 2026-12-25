@@ -6,6 +6,18 @@ import type { AutofillFieldsMessage } from '../../../shared/messages';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+  // jsdom has no layout: give every element its own row and make it the one on
+  // top there. The visibility rules themselves are proven in a real browser
+  // (tests/e2e/autofill.test.ts).
+  HTMLElement.prototype.checkVisibility = () => true;
+  // No shadow roots here, and the fake browser's chrome.dom only throws.
+  Object.assign(globalThis, { chrome: { dom: { openOrClosedShadowRoot: () => null } } });
+  const all = () => Array.from(document.querySelectorAll('*'));
+  Element.prototype.getBoundingClientRect = function () {
+    const top = all().indexOf(this) * 100;
+    return { left: 0, top, width: 100, height: 20 } as DOMRect;
+  };
+  Document.prototype.elementFromPoint = (_x, y) => all()[Math.floor(y / 100)] ?? null;
 });
 
 function message(formIndex: number, values: Record<string, string>): AutofillFieldsMessage {
@@ -99,29 +111,47 @@ describe('applyAutofill', () => {
     expect(() => applyAutofill(document, message(0, { [key]: 'x@example.com' }))).not.toThrow();
   });
 
-  it('returns true when at least one value was actually applied (Phase 5 M5 regression guard)', () => {
+  it('returns the keys that were actually written', () => {
     document.body.innerHTML = `
       <form>
         <input type="email" name="email" />
       </form>
     `;
     const key = getFieldKey({ name: 'email', id: null }, 0);
-    expect(applyAutofill(document, message(0, { [key]: 'user@example.com' }))).toBe(true);
+    expect(applyAutofill(document, message(0, { [key]: 'user@example.com' }))).toEqual([key]);
   });
 
-  it('returns false when the formIndex does not exist', () => {
+  it('returns no keys when the formIndex does not exist', () => {
     document.body.innerHTML = '<div>no forms here</div>';
     const key = getFieldKey({ name: 'email', id: null }, 0);
-    expect(applyAutofill(document, message(0, { [key]: 'x@example.com' }))).toBe(false);
+    expect(applyAutofill(document, message(0, { [key]: 'x@example.com' }))).toEqual([]);
   });
 
-  it('returns false when the form exists but no key matches any live field (a stale cached form)', () => {
+  it('returns no keys when the form exists but no key matches any live field (a stale cached form)', () => {
     document.body.innerHTML = `
       <form>
         <input type="email" name="email" />
       </form>
     `;
-    expect(applyAutofill(document, message(0, { '0:phone': '555-1234' }))).toBe(false);
+    expect(applyAutofill(document, message(0, { '0:phone': '555-1234' }))).toEqual([]);
+  });
+
+  it('reads ancestors natively, even when a field is named after a DOM property', () => {
+    document.body.innerHTML = `
+      <div style="opacity: 0"><form id="f"><input name="email" /></form></div>
+      <input form="f" name="parentElement" />
+    `;
+    const key = getFieldKey({ name: 'email', id: null }, 0);
+
+    expect(applyAutofill(document, message(0, { [key]: 'x@example.com' }))).toEqual([]);
+  });
+
+  it('never writes to type=hidden, even when its key has a value', () => {
+    document.body.innerHTML = '<form><input type="hidden" name="email" /></form>';
+    const key = getFieldKey({ name: 'email', id: null }, 0);
+
+    expect(applyAutofill(document, message(0, { [key]: 'x@example.com' }))).toEqual([]);
+    expect((document.querySelector('input') as HTMLInputElement).value).toBe('');
   });
 
   it('fills a textarea and select using their own native setters', () => {

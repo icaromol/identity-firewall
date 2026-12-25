@@ -1,7 +1,5 @@
 import type { Browser } from 'wxt/browser';
-import { browser } from 'wxt/browser';
 import type {
-  AutofillFieldsMessage,
   DetectedField,
   FormDetectedMessage,
   FormSubmittedMessage,
@@ -13,6 +11,7 @@ import { detectLoginForm } from '../firewall/loginDetector';
 import { log } from '../logging/handler';
 import { computeAutoApply } from '../policy/autoApply';
 import { recordDisclosure } from '../policy/ledger';
+import { relayAutofill } from '../policy/relayAutofill';
 import { recordFormDetection } from '../session/state';
 import { getAppSettings } from '../settings/storage';
 import { setAutoSaveNotice } from '../vault/credentials/autoSaveNotice';
@@ -38,6 +37,7 @@ export async function handleFormDetected(
 
   const tabId = ctx.sender.tab?.id;
   const autoApplyInputs = await tryLoadAutoApplyInputs();
+  const { autoFillReal } = await getAppSettings();
 
   // The actual auto-apply SIDE EFFECTS (relay AUTOFILL_FIELDS, record a
   // disclosure) happen here, per-form, in this one pass -- and this same
@@ -60,6 +60,7 @@ export async function handleFormDetected(
       personalData: autoApplyInputs.personalData,
       isHighTrustOrigin: autoApplyInputs.isHighTrustOrigin(origin),
       aliasProviderConfigured: autoApplyInputs.aliasProviderConfigured,
+      autoFillReal,
       rootSecret: autoApplyInputs.rootSecret,
     });
     log('info', 'Identity Firewall: resolved auto-apply for a form', {
@@ -75,21 +76,14 @@ export async function handleFormDetected(
     }
 
     // Every recognized field on this form has a non-'ask' policy action --
-    // act immediately, no popup involved (design decision 4). The Privacy
-    // Ledger entry is what keeps this inspectable after the fact.
-    if (tabId !== undefined && Object.keys(result.values).length > 0) {
-      const autofillMessage: AutofillFieldsMessage = {
-        type: 'AUTOFILL_FIELDS',
-        payload: { formIndex: form.formIndex, values: result.values },
-      };
-      await browser.tabs.sendMessage(tabId, autofillMessage);
+    // act immediately, no popup involved (design decision 4), except for
+    // real values still waiting on a click. The Privacy Ledger entry is what
+    // keeps this inspectable after the fact.
+    askCount += result.pendingRealCount;
+    const { disclosedFields } = await relayAutofill(tabId, form.formIndex, result.fills);
+    if (Object.keys(disclosedFields).length > 0 || result.deniedFields.length > 0) {
+      await recordDisclosure(origin, result.requestedFields, disclosedFields, result.deniedFields);
     }
-    await recordDisclosure(
-      origin,
-      result.requestedFields,
-      result.disclosedFields,
-      result.deniedFields,
-    );
   }
 
   await recordFormDetection(normalizeOrigin(origin), classified, detectedAt, askCount);

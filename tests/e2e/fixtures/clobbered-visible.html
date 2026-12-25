@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — clobbered-visible</title>
+  </head>
+  <body>
+    <!-- Same shadowed properties, nothing hidden: the field must still fill. -->
+    <div>
+      <form id="f">
+        <input name="name" data-visible="name" />
+      </form>
+    </div>
+    <input form="f" name="parentElement" />
+    <input form="f" name="getRootNode" />
+    <input form="f" name="shadowRoot" />
+    <input form="f" name="scrollTop" />
+    <input form="f" name="openOrClosedShadowRoot" />
+  </body>
+</html>
