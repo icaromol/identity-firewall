@@ -12,19 +12,48 @@ This is a personal project, not a company or startup. No cloud backend, no accou
 
 ## Status
 
-Phase 1 (extension foundation) in progress — see
-[`docs/plans/phase-1-extension-foundation.md`](docs/plans/phase-1-extension-foundation.md)
-for milestone-by-milestone status. The full architecture, threat model, data model, and
-phased roadmap live under [`docs/`](docs/). Start with
-[`docs/product-vision.md`](docs/product-vision.md) for the *why*, and
-[`docs/roadmap.md`](docs/roadmap.md) for the *what's next*.
+Early development, not released. Phases 1–6 of the [roadmap](docs/roadmap.md) are
+complete and Phase 7 is partly done: auto-lock and the Configuration tab are built, and
+biometric authorization is not started. The roadmap is the source of truth for status.
+
+### What works today
+
+- A local encrypted vault, unlocked with a WebAuthn passkey (PRF) or a passphrase, with
+  auto-lock after a configurable period of inactivity. Nothing leaves the browser.
+- A per-site identity derived from a root secret, with a unique generated password saved
+  per site (capture on submit, save, and fill from the popup).
+- Detection of signup and login forms, classification of six personal-data fields (name,
+  email, phone, national ID, address, birth date), and apparently-required vs. optional
+  detection. Optional fields are denied by default.
+- An approval flow in the popup with four responses per field: real, synthetic (derived
+  per site), nonsense, and deny.
+- A Policy Engine with global per-field default rules, editable in the Dashboard, and a
+  per-site safe mode toggle that forces every field to be asked about.
+- A local Privacy Ledger and a Dashboard (Options page) with a "Who knows what about me"
+  view across all sites, Personal Data, Backup & Recovery, and Configuration tabs.
+
+### Not built yet
+
+- Email aliases (needs an alias provider integration) and passkeys for sites.
+- Biometric authorization of sensitive fields. The ledger's authorization method is
+  always empty today.
+- Automatic detection of government and financial sites; safe mode is marked by hand.
+- In-page autofill UI, and detection of dynamically rendered or multi-step forms.
+  Known limits: single-page-app signup forms are not detected, a multi-step form can fill
+  a hidden step, and a login form from a third-party widget may not be fillable.
+- Revoking an identity, a privacy score, and a disclosure-reduction metric. These are
+  unscheduled.
+
+The full architecture, threat model, data model, and phased roadmap live under
+[`docs/`](docs/). Start with [`docs/product-vision.md`](docs/product-vision.md) for the
+*why*, and [`docs/roadmap.md`](docs/roadmap.md) for the *what's next*.
 
 If you're working on this with Claude Code, [`CLAUDE.md`](CLAUDE.md) has standing
 instructions and a full index of the docs.
 
 ## Development
 
-The extension is a [WXT](https://wxt.dev) + Vue 3 + TypeScript project, pinned to `wxt@0.21.4`. See [`docs/plans/phase-1-extension-foundation.md`](docs/plans/phase-1-extension-foundation.md) for the current implementation plan.
+The extension is a [WXT](https://wxt.dev) + Vue 3 + TypeScript project, pinned to `wxt@0.21.4`. The per-phase execution plans are under [`docs/plans/`](docs/plans/).
 
 ```bash
 pnpm install

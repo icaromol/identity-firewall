@@ -2,6 +2,8 @@
 
 This document describes what the Identity Firewall actually does with a site's data request: how it detects and classifies fields, what the user can choose to hand over, how that choice is remembered so the user isn't asked the same question twice, and — just as important — what this system does **not** do. It is the *what is disclosed, to whom, under what policy* companion to [security-model.md](security-model.md) (*how* it's technically secured) and [threat-model.md](threat-model.md) (*which attacker* each control answers).
 
+Sections below mix what is built with what is designed but not built yet. Each one says which is which, and anything labelled **Planned** does not exist in the code today. For the current phase status see [roadmap.md](roadmap.md).
+
 The philosophy behind everything below fits in one sentence:
 
 > **The site does not decide which data you hand over. You do.**
@@ -34,7 +36,9 @@ Site
 
 The Firewall detects each field a site is asking for, classifies it by type (email, name, phone, national ID, etc.) and by **apparent** requirement — "apparently required" vs. "apparently optional." The word "apparent" matters: HTML form markup does not reliably reflect what a backend actually enforces, so a field marked `optional` in the DOM is presented to the user as *apparently* optional, never as a guaranteed fact. **Fields flagged as optional are blocked/denied by default** — the user has to deliberately opt back in, rather than opt out of a wall of pre-checked fields.
 
-### Example approval UI
+### Example approval UI (design mockups)
+
+The two mockups below are design sketches, not screenshots. The built popup is simpler: a "Pending request" section lists each detected field with its sensitivity, an "(optional)" tag where it applies, and a dropdown of the responses available for that field. The Policy Engine pre-fills every field it can resolve, a field it leaves at Ask starts at Deny, and a "Deny optional" button sets every optional field to Deny in one click. Gender, company, and other field types outside the six stored personal-data fields are not classified today.
 
 A site requesting seven fields might surface like this:
 
@@ -79,11 +83,11 @@ A variant surfaced elsewhere in the design frames the same idea with explicit pe
 └──────────────────────────────────┘
 ```
 
-Both are expressions of the same rule: **required fields get reviewed and consciously authorized; optional fields are denied unless the user asks otherwise.** The three top-level actions available to the user are: **Approve all**, **Approve selected**, **Deny**.
+Both are expressions of the same rule: **required fields get reviewed and consciously authorized; optional fields are denied unless the user asks otherwise.** The design sketched three top-level actions: **Approve all**, **Approve selected**, **Deny**. Only the per-field choice and "Deny optional" were built; there is no "Approve all" button, because the Policy Engine already pre-fills what it can resolve.
 
 ## The five response types
 
-For each field the user chooses to act on, the Firewall supports five distinct response types — not just yes/no:
+For each field the user chooses to act on, the Firewall supports five distinct response types — not just yes/no. Real, Synthetic, Nonsense, and Deny are implemented. **Alias is planned:** it is only offered for email once an alias provider is configured, the provider setting is always `none` today, and generating an alias throws until the provider integration exists (see [roadmap.md](roadmap.md), Phase 9). National ID is only ever offered as Real or Deny, never Synthetic or Nonsense.
 
 ### 🟢 Real
 
@@ -105,7 +109,7 @@ This is particularly useful for later identifying which site leaked or sold a pi
 
 ### 🟣 Synthetic
 
-Delivers a plausible-looking but fabricated value — something that looks like real data of the right shape, without being either the user's real value or an obviously fake one.
+Delivers a plausible-looking but fabricated value — something that looks like real data of the right shape, without being either the user's real value or an obviously fake one. The value is derived deterministically per site ([ADR-016](adr/ADR-016-deterministic-synthetic-values.md)), so the same site always receives the same fabricated value.
 
 ```text
 Name → João Silva
@@ -137,19 +141,17 @@ Phone → NOT SENT
 - contracts;
 - official identification.
 
-The system does not prevent the user from choosing Synthetic or Nonsense on such a site, but it must make the risk visible before they do — which is exactly what the high-trust exception below exists to do.
+The system does not prevent the user from choosing Synthetic or Nonsense on such a site. Safe mode, below, is the mechanism that keeps those sites from being filled automatically; the popup does not otherwise warn about fabricated values.
 
 ## The high-trust / government site exception
 
-Certain sites are classified as **high trust / sensitive** — detected via domain, TLS certificate, community-maintained lists, or manual classification. Examples: `gov.br`, banks, the tax authority (Receita Federal).
+Certain sites are meant to be treated as **high trust / sensitive**. Examples: `gov.br`, banks, the tax authority (Receita Federal).
 
-For these sites, the system enters a **safe mode**:
-
-> **Automatic identity fill is disabled by default.**
-
-Rather than auto-deciding anything, the system explicitly warns the user and requires a conscious, reviewed decision every time:
+**Implemented:** safe mode is a per-site toggle in the popup. The user marks a site manually, and the origin is stored in the vault index (`highTrustOrigins`). For a site in safe mode, the Policy Engine returns Ask for every field, overriding any stored rule, so nothing is filled automatically and every field needs a conscious, reviewed decision. The popup shows:
 
 > ⚠️ This site has been identified as a government/financial service. Automatic identity autofill has been disabled.
+
+**Planned:** automatic detection of such sites via domain, TLS certificate, or community-maintained lists. None of that exists. The warning above appears only because the user turned safe mode on, and it does not claim any detection happened. Detection would need an external data source, which this project does not have and, per [ADR-001](adr/ADR-001-local-first.md) and [ADR-007](adr/ADR-007-no-server-dependency.md), should not depend on.
 
 ```text
 ⚠️ Highly sensitive service
@@ -166,20 +168,22 @@ The rule this encodes: the more consequential the site, the less the system shou
 
 ## The Privacy Ledger
 
-Every data-sharing event — approved, denied, or fabricated — is written to a local, append-only log: the **Privacy Ledger**. It is local, not a blockchain; there is no distributed or shared ledger involved, just a durable local record.
+Every data-sharing event — approved, denied, or fabricated — is written to a local, append-only log: the **Privacy Ledger**. It is local, not a blockchain; there is no distributed or shared ledger involved, just a durable local record. It is stored in the vault index, and both the manual path (the user submits decisions) and the automatic path (the Policy Engine resolved every field) record an entry.
 
-Each entry records:
+Each entry records (`PrivacyLedgerEntry` in `shared/vault-schema.ts`):
 
-- `timestamp`
+- `at` (timestamp)
 - `origin` (the requesting site)
-- `identity` (which Service Identity was used)
-- `requested_fields`
-- `approved_fields`
-- `denied_fields`
-- the **value type** given per approved field (real / alias / synthetic / nonsense)
-- `authorization_method` (e.g. biometric, PIN)
+- `requestedFields`
+- `disclosedFields` (each disclosed field with the **value type** given: real / synthetic / nonsense)
+- `deniedFields`
+- `authorizationMethod`, which is always `null` today. The field exists so a future biometric or PIN gate has somewhere to record itself, but no such gate exists yet.
 
-### Example entry
+An entry does not record which Service Identity was used, and Alias cannot appear as a value type until an alias provider integration exists.
+
+### Example entry (design mockup)
+
+The authorization line in this mockup is **planned**; today an entry has no authorization method.
 
 ```text
 08/27/2026 — 14:31
@@ -202,9 +206,7 @@ Authorization:
 Fingerprint
 ```
 
-A per-service view aggregates this history into a standing answer to:
-
-> **What does this site know about me?**
+Two views aggregate this history into a standing answer to **"What does this site know about me?"**: a per-site section in the popup, and a "Who knows what about me" tab in the Dashboard (Options page) that lists every origin with a recorded disclosure or denial. The sketch below is a mockup; it shows an identity name and a username field that the built views do not have.
 
 ```text
 GITHUB
@@ -229,29 +231,24 @@ This turns the product from "where are my passwords?" into something considerabl
 
 ## The Policy Engine
 
-Re-authorizing every field on every site would make the Firewall unusable. The **Policy Engine** holds user-defined default rules per field type so the user is interrupted only when a request falls **outside** their standing policy:
+Re-authorizing every field on every site would make the Firewall unusable. The **Policy Engine** holds user-defined default rules per field type so the user is interrupted only when a request falls **outside** their standing policy.
 
-| Field | Classification | Default |
+Resolution order, per field: safe mode (always Ask) → a rule scoped to that origin → a global rule for that field type → the baseline below. A field that looks optional and has no stored rule resolves to Deny. A stored rule for National ID can only be Deny; anything else is clamped to Ask. Global rules are editable per field in the Dashboard's Personal Data tab. Per-origin rules exist in the engine and the messages (`SET_POLICY`), but no UI creates them yet.
+
+The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.ts`:
+
+| Field | Classification | Baseline |
 |---|---|---|
-| Country | Public | Allow |
-| Language | Public | Allow |
-| Email | Private | Alias |
+| Email | Private | Ask (Alias is planned, once an alias provider exists) |
 | Name | Sensitive | Ask |
 | Phone | Sensitive | Deny |
-| National ID (CPF) | Highly sensitive | Ask + biometric |
-| Official document | Highly sensitive | Ask + biometric |
+| Address | Sensitive | Ask |
+| Birth date | Sensitive | Ask |
+| National ID (CPF) | Highly sensitive | Ask (the planned "+ biometric" gate does not exist) |
 
-More example rules the design calls out directly:
+Country, language, and official-document fields appeared in the original design table. None of them is a stored field today.
 
-```text
-email → alias by default
-phone → deny
-CPF → always ask
-name → ask
-address → always ask
-```
-
-A user can also set contextual rules, e.g. *"shopping sites may receive name + address, but never CPF."* Once a policy exists for a field/site combination, the flow collapses to:
+A user can in principle set rules per site, e.g. *"this shopping site may receive name + address, but never CPF."* Rules for a whole category of sites ("shopping sites") are planned, not implemented. Once a policy exists for a field/site combination, the flow collapses to:
 
 ```text
 Site
@@ -265,9 +262,11 @@ Automatic decision — only asks what falls outside the rules
 
 Field sensitivity classification itself (what makes a field Public vs. Private vs. Sensitive vs. Highly Sensitive) is owned by [data-model.md](data-model.md); the Policy Engine consumes that classification to decide default behavior.
 
-## Sensitivity-based authorization levels
+## Sensitivity-based authorization levels (planned)
 
-Every disclosure decision is gated by an authorization level tied to the sensitivity of the data involved (classification table itself lives in [data-model.md](data-model.md)):
+**Planned, not implemented.** The code classifies each field by sensitivity (public / private / sensitive / highlySensitive) and the sensitivity drives the Policy Engine's defaults, but no authorization gate exists: no PIN, no biometric prompt, and no scope bundles. Biometric authorization is Part B of Phase 7 in [roadmap.md](roadmap.md). The only access control on the vault today is unlocking it with a passkey or passphrase, plus auto-lock.
+
+The design ties every disclosure decision to an authorization level (classification table itself lives in [data-model.md](data-model.md)):
 
 | Level | Name | Authorization required | Examples |
 |---|---|---|---|
@@ -276,9 +275,9 @@ Every disclosure decision is gated by an authorization level tied to the sensiti
 | 🟠 2 | Sensitive | Biometric (fingerprint/face) | full name, CPF, address |
 | 🔴 3 | Highly sensitive | Biometric + possibly another factor | official documents, financial data, official identity |
 
-### Scoped authorization bundles
+### Scoped authorization bundles (planned)
 
-Rather than prompting for biometrics field-by-field, the design groups fields into named **scopes** the user authorizes as a bundle:
+Selective-disclosure scopes are Phase 13 territory and bundles like the ones below are not implemented. Rather than prompting for biometrics field-by-field, the design groups fields into named **scopes** the user authorizes as a bundle:
 
 ```text
 Scope: identity.basic
@@ -357,9 +356,9 @@ Each layer solves a distinct problem. A direct consequence for scope: **this pro
 
 > We control what a site knows about your **identity**. Other tools control what it knows about your **connection** and your **device**.
 
-### Privacy Status
+### Privacy Status (planned)
 
-Rather than implying blanket protection, the product should surface a per-site, per-layer honesty check:
+**Not implemented, and unscheduled.** No Privacy Status view exists, and the percentages below were never computed from anything; they are an illustration. The Privacy Score idea was dropped from Phase 6 (see [roadmap.md](roadmap.md)). Rather than implying blanket protection, the idea was a per-site, per-layer honesty check:
 
 ```text
 IDENTITY       ██████████ 100%
