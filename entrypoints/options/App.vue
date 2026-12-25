@@ -28,8 +28,10 @@ import UiToastHost from '../../components/ui/UiToastHost.vue';
 import UiToggle from '../../components/ui/UiToggle.vue';
 import UiTooltip from '../../components/ui/UiTooltip.vue';
 import VaultLockedNotice from '../../components/ui/VaultLockedNotice.vue';
-// biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 import type { LogEntry, LogLevel } from '../../shared/messages';
+// biome-ignore-end lint/correctness/noUnusedImports: used in <template>
+// biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
+import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { LogThreshold } from '../../shared/settings';
 import { isAutoLockDisabled } from '../../shared/settings';
 import type {
@@ -701,13 +703,14 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               type="password"
               placeholder="Choose a new passphrase"
             />
+            <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
             <UiButton
               type="submit"
               variant="secondary"
               :disabled="
                 !restoreFile ||
                 restoreBackupPassphrase.length === 0 ||
-                restoreNewPassphrase.length === 0
+                restoreNewPassphrase.length < MIN_PASSPHRASE_LENGTH
               "
               :loading="vault.status === 'loading'"
             >
@@ -731,10 +734,11 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             type="password"
             placeholder="Choose a backup passphrase"
           />
+          <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
           <UiButton
             type="submit"
             variant="secondary"
-            :disabled="exportPassphrase.length === 0"
+            :disabled="exportPassphrase.length < MIN_PASSPHRASE_LENGTH"
             :loading="vault.status === 'loading'"
           >
             Download backup

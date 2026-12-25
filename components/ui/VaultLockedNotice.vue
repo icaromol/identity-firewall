@@ -19,6 +19,7 @@
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
 import { Lock } from '@lucide/vue';
 import { onMounted, ref, watch } from 'vue';
+import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import { useVaultStore } from '../../stores/vault.store';
 import UiButton from './UiButton.vue';
 import UiSpinner from './UiSpinner.vue';
@@ -129,10 +130,11 @@ async function submitUnlockPassphrase(): Promise<void> {
           type="password"
           placeholder="Or choose a passphrase instead"
         />
+        <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
         <UiButton
           type="submit"
           variant="secondary"
-          :disabled="setupPassphrase.length === 0"
+          :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
           :loading="vault.status === 'loading'"
         >
           Set up with Passphrase
