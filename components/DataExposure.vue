@@ -14,11 +14,13 @@ import {
   type Outcome,
   summarizeExposure,
 } from '../stores/shared/dataExposure';
+import UiButton from './ui/UiButton.vue';
 import UiTextInput from './ui/UiTextInput.vue';
 
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 
 const props = defineProps<{ entries: PrivacyLedgerEntry[]; submissions: SubmissionEntry[] }>();
+defineEmits<{ deleteSite: [origin: string]; deleteAll: [] }>();
 
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 const OUTCOMES: { value: Outcome; label: string }[] = [
@@ -35,6 +37,14 @@ const sites = computed(() => summarizeExposure(props.entries, props.submissions)
 const shown = computed(() => filterExposure(sites.value, filter));
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 const byType = computed(() => groupByType(shown.value));
+
+// Sites with records but no recognized data type still have to be deletable.
+// biome-ignore lint/correctness/noUnusedVariables: used in <template>
+const otherSites = computed(() => {
+  const listed = new Set(sites.value.map((site) => site.origin));
+  const all = [...props.entries, ...props.submissions].map((entry) => entry.origin);
+  return [...new Set(all)].filter((origin) => !listed.has(origin));
+});
 
 function how(record: DataRecord): string {
   const ways = [record.filled && 'filled by extension', record.typed && 'typed'];
@@ -111,7 +121,12 @@ function details(record: DataRecord): string {
         data-testid="exposure-site"
         class="rounded border border-if-hairline p-3"
       >
-        <h2 class="break-all font-heading font-bold text-if-navy">{{ site.origin }}</h2>
+        <div class="flex items-start justify-between gap-2">
+          <h2 class="break-all font-heading font-bold text-if-navy">{{ site.origin }}</h2>
+          <UiButton variant="secondary" size="sm" :block="false" @click="$emit('deleteSite', site.origin)">
+            Delete records
+          </UiButton>
+        </div>
         <ul class="mt-2 space-y-1">
           <li v-for="record in site.records" :key="record.type">
             <span class="font-bold">{{ DATA_TYPE_LABELS[record.type] }}</span> <span class="text-xs text-if-faint">{{ details(record) }}</span>
@@ -138,4 +153,29 @@ function details(record: DataRecord): string {
       </article>
     </template>
   </div>
+
+  <div v-if="otherSites.length > 0" class="mt-4 space-y-2">
+    <p class="text-xs text-if-faint">Sites with records but no recognized type of data:</p>
+    <div
+      v-for="origin in otherSites"
+      :key="origin"
+      data-testid="other-site"
+      class="flex items-center justify-between gap-2 rounded border border-if-hairline p-3"
+    >
+      <span class="break-all font-bold text-if-navy">{{ origin }}</span>
+      <UiButton variant="secondary" size="sm" :block="false" @click="$emit('deleteSite', origin)">
+        Delete records
+      </UiButton>
+    </div>
+  </div>
+
+  <UiButton
+    v-if="entries.length + submissions.length > 0"
+    variant="secondary"
+    :block="false"
+    class="mt-4"
+    @click="$emit('deleteAll')"
+  >
+    Delete all records
+  </UiButton>
 </template>

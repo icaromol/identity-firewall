@@ -73,7 +73,10 @@ describe('credentials handlers', () => {
       type: 'DELETE_CREDENTIAL',
       payload: { origin: 'https://example.com', kind: 'password' },
     };
-    await handleDeleteCredential(deleteMessage);
+    vi.spyOn(fakeBrowser.runtime, 'getURL').mockReturnValue('chrome-extension://self/');
+    await handleDeleteCredential(deleteMessage, {
+      sender: { url: 'chrome-extension://self/options.html' },
+    });
 
     const getMessage: GetCredentialMessage = {
       type: 'GET_CREDENTIAL',

@@ -22,6 +22,7 @@ import { DatabaseBackup, ScrollText, Settings, Shield, UserRound } from '@lucide
 import { computed, onMounted, reactive, ref } from 'vue';
 import { browser } from 'wxt/browser';
 import DataExposure from '../../components/DataExposure.vue';
+import SavedLogins from '../../components/SavedLogins.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
@@ -32,7 +33,7 @@ import UiTooltip from '../../components/ui/UiTooltip.vue';
 import UnlockMethods from '../../components/ui/UnlockMethods.vue';
 import VaultLockedNotice from '../../components/ui/VaultLockedNotice.vue';
 import VaultOutdatedNotice from '../../components/ui/VaultOutdatedNotice.vue';
-import type { LogEntry, LogLevel } from '../../shared/messages';
+import type { LogEntry, LogLevel, SavedLogin } from '../../shared/messages';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
@@ -46,10 +47,12 @@ import { useAppSettingsStore } from '../../stores/appSettings.store';
 import { useLogsStore } from '../../stores/logs.store';
 import { usePersonalDataStore } from '../../stores/personalData.store';
 import { usePoliciesStore } from '../../stores/policies.store';
+import { useSavedLoginsStore } from '../../stores/savedLogins.store';
 import { useToastStore } from '../../stores/shared/toast.store';
 import { useVaultStore } from '../../stores/vault.store';
 
 const allSitesLedger = useAllSitesLedgerStore();
+const savedLogins = useSavedLoginsStore();
 const personalData = usePersonalDataStore();
 const vault = useVaultStore();
 const toast = useToastStore();
@@ -94,8 +97,33 @@ function fetchPersonalDataTab(): void {
   policies.fetchPolicies();
 }
 
-onMounted(() => {
+function fetchLedgerTab(): void {
   allSitesLedger.fetchLedger();
+  savedLogins.fetchLogins();
+}
+
+const LOCAL_ONLY =
+  'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
+const KEPT = 'Your firewall rules, Safe Mode choices and saved logins are kept.';
+
+// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
+async function deleteRecords(origin: string | null): Promise<void> {
+  const what = origin === null ? 'all records of every site' : `all records of ${origin}`;
+  const question = `Delete ${what}?\n\nThis removes the disclosure ledger and the history of forms sent. ${KEPT}\n\n${LOCAL_ONLY}`;
+  if (!window.confirm(question)) return;
+  if (await allSitesLedger.deleteRecords(origin)) toast.push('Records deleted.', 'success');
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
+async function deleteLogin(login: SavedLogin): Promise<void> {
+  const who = login.username ? ` (${login.username})` : '';
+  const question = `Delete the saved login for ${login.origin}${who}?\n\nOnly the login is removed: records and firewall rules are kept, and your account on the site is not touched.\n\n${LOCAL_ONLY}`;
+  if (!window.confirm(question)) return;
+  if (await savedLogins.deleteLogin(login)) toast.push('Login deleted.', 'success');
+}
+
+onMounted(() => {
+  fetchLedgerTab();
   // GET_LOGS itself never checks the vault (background/logging/storage.ts
   // is plain browser.storage.local, not vault-encrypted) -- the Logs card's
   // gate is a UI-only courtesy tied to vault.locked, so fetching only
@@ -455,18 +483,26 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <VaultLockedNotice
         v-else-if="allSitesLedger.status === 'error' && allSitesLedger.error === 'VAULT_LOCKED'"
         description="Site disclosure history is stored in your encrypted vault."
-        @unlocked="allSitesLedger.fetchLedger()"
+        @unlocked="fetchLedgerTab()"
       />
 
       <p v-else-if="allSitesLedger.status === 'error'" class="text-red-600">
         {{ allSitesLedger.error }}
       </p>
 
-      <DataExposure
-        v-else
-        :entries="allSitesLedger.entries"
-        :submissions="allSitesLedger.submissions"
-      />
+      <div v-else class="space-y-6">
+        <p v-if="allSitesLedger.deleteError" class="text-red-600">{{ allSitesLedger.deleteError }}</p>
+        <div>
+          <DataExposure
+            :entries="allSitesLedger.entries"
+            :submissions="allSitesLedger.submissions"
+            @delete-site="deleteRecords($event)"
+            @delete-all="deleteRecords(null)"
+          />
+        </div>
+        <p v-if="savedLogins.error" class="text-red-600">{{ savedLogins.error }}</p>
+        <SavedLogins :logins="savedLogins.logins" @delete="deleteLogin($event)" />
+      </div>
     </section>
 
     <section v-if="activeTab === 'personalData'" class="mt-6 max-w-md">

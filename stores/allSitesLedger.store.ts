@@ -11,6 +11,8 @@
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
 import type {
+  DeleteAllRecordsMessage,
+  DeleteSiteRecordsMessage,
   GetAllExposureMessage,
   GetAllExposureResponse,
   MessageResponse,
@@ -23,6 +25,7 @@ export interface AllSitesLedgerStoreState {
   submissions: SubmissionEntry[];
   status: 'idle' | 'loading' | 'loaded' | 'error';
   error: string | null;
+  deleteError: string | null;
   /** Bumped on every lock: a reply asked for before it is discarded. */
   generation: number;
 }
@@ -35,11 +38,30 @@ export const useAllSitesLedgerStore = defineStore('allSitesLedger', {
     submissions: [],
     status: 'idle',
     error: null,
+    deleteError: null,
     generation: 0,
   }),
   actions: {
-    async fetchLedger(): Promise<void> {
-      this.status = 'loading';
+    /** Every site's records when origin is null. True once they are gone. */
+    async deleteRecords(origin: string | null): Promise<boolean> {
+      this.deleteError = null;
+      const message: DeleteSiteRecordsMessage | DeleteAllRecordsMessage =
+        origin === null
+          ? { type: 'DELETE_ALL_RECORDS' }
+          : { type: 'DELETE_SITE_RECORDS', payload: { origin } };
+      try {
+        const response: MessageResponse<undefined> = await browser.runtime.sendMessage(message);
+        if (!response.ok) this.deleteError = response.error;
+      } catch (err) {
+        this.deleteError = err instanceof Error ? err.message : String(err);
+      }
+      // Quiet: the view and its filters stay on screen while it reloads.
+      await this.fetchLedger(true);
+      return this.deleteError === null;
+    },
+
+    async fetchLedger(quiet = false): Promise<void> {
+      if (!quiet) this.status = 'loading';
       this.error = null;
 
       stopWatchingLock?.();

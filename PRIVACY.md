@@ -104,10 +104,13 @@ settings allow.
 ## Deleting your data
 
 Removing the extension removes its stored data from your browser. Within the extension,
-you can clear the dev log and change your personal data and rules. There is no delete
-button yet for saved logins, the Privacy Ledger or the record of submitted fields. The
-record of submitted fields can be switched off, which stops new entries but does not remove
-old ones.
-A backup file you saved stays where you saved it.
+you can clear the dev log and change your personal data and rules. In the Dashboard, with
+the vault unlocked, you can delete the records of one site or of all sites (the Privacy
+Ledger and the record of submitted fields) and any saved login. Switching the record of
+submitted fields off stops new entries but does not remove old ones.
+
+Deleting is local. A site keeps what it already received. The dev log is cleared
+separately, and the list of sites that have an identity is not removed.
+A backup file you saved stays where you saved it, with what it held at the time.
 
 Report a privacy problem as described in [SECURITY.md](SECURITY.md).

@@ -229,6 +229,25 @@ Details of the record of submitted fields:
 The filters are not a guarantee. See [Limitations](limitations.md) for what can still end
 up in a label.
 
+### Delete records and saved logins
+
+Dashboard, *Who knows what about me* tab, with the vault unlocked. Every button asks you to
+confirm first.
+
+- **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
+  recorded as sent to it.
+- **Delete all records**: the same for every site.
+- **Delete login**, under **Saved logins**: removes that one saved login.
+
+Deleting records keeps your firewall rules, Safe Mode choices and saved logins. Deleting a
+login keeps the records. All of it is local: **the site keeps whatever it already
+received**, and your account there is not touched. It cannot be undone, except by restoring
+a backup made earlier.
+
+After a site's records are deleted, the extension no longer knows it had filled that site,
+so from then on only fields recognized as personal data are recorded, until it fills there
+again. A new login you submit can be saved again.
+
 ## 10. Other settings
 
 - **Local dev log** (Configuration): Off, Info or Debug. Default is Off, so nothing is

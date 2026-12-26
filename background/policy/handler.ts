@@ -1,6 +1,10 @@
+import type { Browser } from 'wxt/browser';
 import type {
+  DeleteAllRecordsMessage,
   DeletePolicyMessage,
   DeletePolicyResponse,
+  DeleteRecordsResponse,
+  DeleteSiteRecordsMessage,
   GetAllExposureMessage,
   GetAllExposureResponse,
   GetPoliciesMessage,
@@ -18,11 +22,13 @@ import {
   type PersonalDataFieldName,
   type ResponseType,
 } from '../../shared/vault-schema';
+import { assertExtensionPage } from '../extensionPageGuard';
 import { availableResponses } from '../firewall/responseAvailability';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
 import { readVaultIndex } from '../vault/storage';
 import { deletePolicy, setHighTrustOrigin, setPolicy } from './storage';
+import { deleteRecords } from './submissions';
 
 // PERSONAL_DATA_FIELD_DEFAULT_ACTION is a Record keyed by every
 // PersonalDataFieldName -- reusing its keys instead of a fourth hardcoded
@@ -95,4 +101,20 @@ export async function handleGetAllExposure(
 ): Promise<GetAllExposureResponse> {
   const { privacyLedger, submissionHistory } = await readVaultIndex();
   return { entries: privacyLedger, submissions: submissionHistory };
+}
+
+export async function handleDeleteSiteRecords(
+  message: DeleteSiteRecordsMessage,
+  ctx: { sender: Browser.runtime.MessageSender },
+): Promise<DeleteRecordsResponse> {
+  assertExtensionPage(ctx.sender);
+  await deleteRecords(normalizeOrigin(message.payload.origin));
+}
+
+export async function handleDeleteAllRecords(
+  _message: DeleteAllRecordsMessage,
+  ctx: { sender: Browser.runtime.MessageSender },
+): Promise<DeleteRecordsResponse> {
+  assertExtensionPage(ctx.sender);
+  await deleteRecords(null);
 }
