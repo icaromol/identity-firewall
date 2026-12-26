@@ -2,7 +2,7 @@
 // of a bare console.debug/console.error -- it keeps the exact same
 // console output (zero change to DevTools visibility) and additionally
 // persists the entry to the bounded log (storage.ts), gated on the
-// user's own logLevel threshold (default 'debug' -- persist everything).
+// user's own logLevel threshold (default 'off' -- persist nothing).
 // Never throws into its caller, matching background/badge.ts's own "never
 // throws" contract for this exact class of non-critical, catch-block side
 // effect.
