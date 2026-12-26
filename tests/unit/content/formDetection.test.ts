@@ -30,6 +30,7 @@ describe('extractForms', () => {
         id: 'email-field',
         required: true,
         autocomplete: 'email',
+        label: 'email',
       },
     ]);
   });
@@ -77,6 +78,7 @@ describe('extractForms', () => {
         id: null,
         required: false,
         autocomplete: null,
+        label: 'first-form-field',
       },
     ]);
     expect(forms[1]?.formIndex).toBe(1);
@@ -88,6 +90,7 @@ describe('extractForms', () => {
         id: null,
         required: false,
         autocomplete: null,
+        label: 'second-form-field',
       },
     ]);
   });
@@ -164,6 +167,7 @@ describe('buildFormDetectedMessage', () => {
                 id: null,
                 required: true,
                 autocomplete: null,
+                label: 'email',
               },
             ],
           },

@@ -22,6 +22,7 @@ import {
   handleSetHighTrustOrigin,
   handleSetPolicy,
 } from '../policy/handler';
+import { handleFieldsSubmitted, handleGetSubmissionHistory } from '../policy/submissions';
 import { handleGetOriginState, handleGetSessionState } from '../session/handler';
 import { handleGetAppSettings, handleSetAppSettings } from '../settings/handler';
 import {
@@ -31,6 +32,7 @@ import {
   handleFillCredential,
   handleGetCredential,
   handleGetPendingCredential,
+  handlePreviewCredentialFill,
   handleSaveCredential,
   handleTakeAutoSaveNotice,
 } from '../vault/credentials/handler';
@@ -81,6 +83,14 @@ export const registry: Registry = {
   FORM_SUBMITTED: {
     capability: 'formDetection',
     handle: (message, ctx) => handleFormSubmitted(message, ctx),
+  },
+  FIELDS_SUBMITTED: {
+    capability: 'policy',
+    handle: (message) => handleFieldsSubmitted(message),
+  },
+  GET_SUBMISSION_HISTORY: {
+    capability: 'policy',
+    handle: (message) => handleGetSubmissionHistory(message),
   },
   GET_SESSION_STATE: {
     capability: 'session',
@@ -161,6 +171,10 @@ export const registry: Registry = {
   FILL_CREDENTIAL: {
     capability: 'vault',
     handle: (message) => handleFillCredential(message),
+  },
+  PREVIEW_CREDENTIAL_FILL: {
+    capability: 'vault',
+    handle: (message) => handlePreviewCredentialFill(message),
   },
   EXPORT_VAULT_BACKUP: {
     capability: 'vault',

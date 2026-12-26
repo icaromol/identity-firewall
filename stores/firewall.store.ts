@@ -22,6 +22,7 @@ import { browser } from 'wxt/browser';
 import { getFieldKey } from '../shared/fieldKey';
 import type {
   ClassifiedForm,
+  FilledField,
   GetPendingRequestMessage,
   MessageResponse,
   PendingRequest,
@@ -41,6 +42,7 @@ export interface FirewallStoreState {
   origin: string | null;
   tabId: number | null;
   forms: ClassifiedForm[];
+  autoFilled: FilledField[];
   availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>;
   // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
   // server-side by background/firewall/handler.ts's handleGetPendingRequest
@@ -72,6 +74,7 @@ export const useFirewallStore = defineStore('firewall', {
     origin: null,
     tabId: null,
     forms: [],
+    autoFilled: [],
     availableResponses: {},
     resolvedActions: {},
     isHighTrustOrigin: false,
@@ -99,6 +102,7 @@ export const useFirewallStore = defineStore('firewall', {
       // instead of throwing partway through and landing in the generic
       // catch-block error state.
       this.forms = data.forms ?? [];
+      this.autoFilled = data.autoFilled ?? [];
       this.availableResponses = data.availableResponses ?? {};
       this.resolvedActions = data.resolvedActions ?? {};
       this.isHighTrustOrigin = data.isHighTrustOrigin ?? false;

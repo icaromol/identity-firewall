@@ -4,8 +4,12 @@
 // over document.forms, or nothing at all if the page has no forms. See
 // content/formDetection.ts for the pure extraction logic this composes.
 import { browser } from 'wxt/browser';
-import { applyAutofill } from '../content/autofill';
-import { buildFormDetectedMessage, buildFormSubmittedMessage } from '../content/formDetection';
+import { applyAutofill, wasFilledByExtension } from '../content/autofill';
+import {
+  buildFieldsSubmittedMessage,
+  buildFormDetectedMessage,
+  buildFormSubmittedMessage,
+} from '../content/formDetection';
 import { reportLog } from '../content/log';
 import type { MessageResponse } from '../shared/messages';
 import { AutofillFieldsMessageSchema } from '../shared/messages';
@@ -82,6 +86,9 @@ export default defineContentScript({
         if (!(event.target instanceof HTMLFormElement)) return;
         const formIndex = Array.from(document.forms).indexOf(event.target);
         if (formIndex === -1) return;
+
+        const sent = buildFieldsSubmittedMessage(event.target, location.href, wasFilledByExtension);
+        if (sent) browser.runtime.sendMessage(sent).catch(() => {});
 
         const submittedMessage = buildFormSubmittedMessage(event.target, formIndex, location.href);
         if (!submittedMessage) return; // no password field -- nothing this module cares about

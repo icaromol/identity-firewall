@@ -296,6 +296,20 @@ export const PrivacyLedgerEntrySchema = z.object({
 });
 export type PrivacyLedgerEntry = z.infer<typeof PrivacyLedgerEntrySchema>;
 
+// --- Submitted forms (ADR-021) ---
+// Labels only. There is deliberately no place here for a value.
+export const SubmittedLabelSchema = z.object({
+  label: z.string(),
+  filledByExtension: z.boolean(),
+});
+
+export const SubmissionEntrySchema = z.object({
+  origin: z.string(),
+  at: z.number(),
+  fields: z.array(SubmittedLabelSchema),
+});
+export type SubmissionEntry = z.infer<typeof SubmissionEntrySchema>;
+
 // --- Vault Index (Tier 1, ADR-015) ---
 // Supersedes the pre-tiering-refactor VaultDataSchema, which held
 // RootIdentity, PersonalData, and every origin's full credential/alias
@@ -315,6 +329,8 @@ export const VaultIndexSchema = z.object({
   aliasProviderConfig: AliasProviderConfigSchema,
   policies: z.array(PolicyRuleSchema),
   privacyLedger: z.array(PrivacyLedgerEntrySchema),
+  // Defaulted so a vault or backup written before this field still opens.
+  submissionHistory: z.array(SubmissionEntrySchema).default([]),
   // Government/financial safe mode (Phase 4) -- a user-maintained list,
   // not automatic domain/TLS/community-list detection (privacy-model.md
   // mentions that as one option among several; it needs an external data

@@ -9,6 +9,7 @@ import type {
   FillCredentialMessage,
   GetCredentialMessage,
   MessageResponse,
+  PreviewCredentialFillMessage,
 } from '../shared/messages';
 import type { CredentialRecord } from '../shared/vault-schema';
 import { resolveActiveTab } from './shared/activeTab';
@@ -21,6 +22,8 @@ export interface SavedCredentialsStoreState {
   error: string | null;
   filling: CredentialRecord | null;
   fillError: string | null;
+  // What Fill would write on this page; null until known.
+  fillLabels: string[] | null;
 }
 
 export const useSavedCredentialsStore = defineStore('savedCredentials', {
@@ -32,6 +35,7 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
     error: null,
     filling: null,
     fillError: null,
+    fillLabels: null,
   }),
   actions: {
     async fetchCredentials(): Promise<void> {
@@ -53,6 +57,7 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
         if (response.ok) {
           this.credentials = response.data;
           this.status = 'loaded';
+          if (response.data.some((c) => c.kind === 'password')) await this.fetchFillLabels();
         } else {
           this.error = response.error;
           this.status = 'error';
@@ -61,6 +66,20 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
         this.error = err instanceof Error ? err.message : String(err);
         this.status = 'error';
       }
+    },
+
+    // A failure here only costs the preview, never the list itself.
+    async fetchFillLabels(): Promise<void> {
+      this.fillLabels = null;
+      if (this.origin === null) return;
+      try {
+        const message: PreviewCredentialFillMessage = {
+          type: 'PREVIEW_CREDENTIAL_FILL',
+          payload: { origin: this.origin },
+        };
+        const response: MessageResponse<string[]> = await browser.runtime.sendMessage(message);
+        if (response.ok) this.fillLabels = response.data;
+      } catch {}
     },
 
     async fill(credential: CredentialRecord): Promise<void> {
