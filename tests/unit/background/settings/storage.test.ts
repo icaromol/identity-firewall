@@ -29,7 +29,7 @@ describe('app settings storage', () => {
     expect(result).toEqual({
       autoLockSeconds: 60,
       credentialSaveMode: 'auto',
-      logLevel: 'debug',
+      logLevel: 'off',
       autoFillReal: false,
       recordSubmissions: true,
     });
@@ -49,7 +49,7 @@ describe('app settings storage', () => {
     expect(result).toEqual({
       autoLockSeconds: 60,
       credentialSaveMode: 'ask',
-      logLevel: 'debug',
+      logLevel: 'off',
       autoFillReal: false,
       recordSubmissions: true,
     });

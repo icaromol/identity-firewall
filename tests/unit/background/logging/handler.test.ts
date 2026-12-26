@@ -9,9 +9,28 @@ import {
 import { setAppSettings } from '../../../../background/settings/storage';
 
 describe('logging handler', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     fakeBrowser.reset();
     vi.restoreAllMocks();
+    await setAppSettings({ logLevel: 'debug' });
+  });
+
+  it('a fresh install persists nothing until the user turns the log on', async () => {
+    fakeBrowser.reset();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const set = vi.spyOn(fakeBrowser.storage.local, 'set');
+
+    for (const level of ['debug', 'info', 'error'] as const) {
+      log(level, 'from the background');
+      await handleRecordLogEntry({
+        type: 'RECORD_LOG_ENTRY',
+        payload: { level, message: 'from a content script' },
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(set).not.toHaveBeenCalled();
+    expect(await handleGetLogs({ type: 'GET_LOGS', payload: {} })).toEqual([]);
   });
 
   it('log() still calls the real console method with the original arguments', () => {

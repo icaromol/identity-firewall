@@ -80,11 +80,8 @@ export function isAutoLockDisabled(autoLockSeconds: number | null): autoLockSeco
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   autoLockSeconds: 30,
   credentialSaveMode: 'ask',
-  // 'debug' (most verbose), not 'info' -- preserves the exact behavior the
-  // original logsEnabled: true default already had (persisting both
-  // levels that existed at the time). Defaulting quieter would silently
-  // hide the new per-field debug tracing this was built for.
-  logLevel: 'debug',
+  // Nothing is persisted until the user turns the log on in Configuration.
+  logLevel: 'off',
   autoFillReal: false,
   recordSubmissions: true,
 };

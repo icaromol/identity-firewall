@@ -153,7 +153,7 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 - The popup shows saved passwords in plain text.
 - A captured login waits, unencrypted, in the browser's session memory until you save or
   discard it.
-- The local dev log is not encrypted and is on by default, at the Debug level. It holds
+- The local dev log is not encrypted. It is off by default; if you turn it on, it holds
   site origins and field types, not your values.
 - While the vault is unlocked, the key that opens it is in the browser's session memory.
   What the extension does and does not defend against on a compromised computer is in the

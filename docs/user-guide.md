@@ -210,7 +210,8 @@ up in a label.
 
 ## 10. Other settings
 
-- **Local dev log** (Configuration): Off, Info or Debug. Default is Debug. It is for
+- **Local dev log** (Configuration): Off, Info or Debug. Default is Off, so nothing is
+  recorded until you choose Info or Debug. It is for
   troubleshooting, stays on your device, and can be viewed, cleared and downloaded in the
   Configuration tab. Downloading asks for your passphrase or passkey again. See
   [Privacy](../PRIVACY.md).
