@@ -94,7 +94,7 @@ Other limits of this record:
 - The kind of data is a guess from the field's type, name, id and autocomplete hint. It can
   be wrong (`company_name` counts as a name) or missed. Values prefilled by the site or by a
   password manager count as typed.
-- Turning it off does not delete what is already stored.
+- Turning it off does not delete what is already stored; the Dashboard's delete buttons do.
 
 ## Forms it does not see
 
@@ -143,6 +143,15 @@ personal-data fields are answered; it does not affect capturing or filling a sav
 - **Passkeys for websites.** The extension does not create, store or use passkeys for
   the sites you visit. Its only passkey is the one that unlocks its own vault.
 
+## What deleting does not do
+
+- It is local. A site keeps what it already received, and your account there stays.
+- Backup files made earlier still hold what was deleted, and restoring one brings it back.
+- The dev log (cleared separately) and the list of sites that have an identity can still
+  name a site whose records and login were deleted.
+- Records are deleted per site or all at once, not one entry at a time. There is no button
+  to delete a site identity.
+
 ## Not built yet
 
 - **E-mail aliases.** The "alias" answer exists in the design and is not offered, because
@@ -153,8 +162,6 @@ personal-data fields are answered; it does not affect capturing or filling a sav
   popup and the Dashboard.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
   create them. You can set rules per field type, for all sites.
-- **Deleting items.** There is no delete button for saved logins, the Privacy Ledger or the
-  record of submitted fields.
 - **Revoking a site identity**, and sync between devices (use a backup file).
 
 ## What is stored in plain form

@@ -446,6 +446,29 @@ export const DeleteCredentialMessageSchema = z.object({
 });
 export type DeleteCredentialMessage = z.infer<typeof DeleteCredentialMessageSchema>;
 
+// --- Dashboard -> Background: list and delete stored records ---
+// Accepted from the extension's own pages only (background/extensionPageGuard.ts).
+export const GetSavedLoginsMessageSchema = z.object({ type: z.literal('GET_SAVED_LOGINS') });
+export type GetSavedLoginsMessage = z.infer<typeof GetSavedLoginsMessageSchema>;
+
+/** Never carries the password. */
+export interface SavedLogin {
+  origin: string;
+  kind: CredentialRecord['kind'];
+  username: string | null;
+}
+export type GetSavedLoginsResponse = SavedLogin[];
+
+export const DeleteSiteRecordsMessageSchema = z.object({
+  type: z.literal('DELETE_SITE_RECORDS'),
+  payload: z.object({ origin: z.string() }),
+});
+export type DeleteSiteRecordsMessage = z.infer<typeof DeleteSiteRecordsMessageSchema>;
+
+export const DeleteAllRecordsMessageSchema = z.object({ type: z.literal('DELETE_ALL_RECORDS') });
+export type DeleteAllRecordsMessage = z.infer<typeof DeleteAllRecordsMessageSchema>;
+export type DeleteRecordsResponse = undefined;
+
 // --- Popup -> Background: pending (unconfirmed) captured credential
 // (Phase 5 M4) ---
 // A captured login is staged here -- session state, never the encrypted
@@ -580,6 +603,9 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   GetCredentialMessageSchema,
   SaveCredentialMessageSchema,
   DeleteCredentialMessageSchema,
+  GetSavedLoginsMessageSchema,
+  DeleteSiteRecordsMessageSchema,
+  DeleteAllRecordsMessageSchema,
   FillCredentialMessageSchema,
   PreviewCredentialFillMessageSchema,
   GetPendingCredentialMessageSchema,

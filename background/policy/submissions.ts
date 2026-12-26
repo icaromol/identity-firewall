@@ -104,6 +104,22 @@ export function flushPendingSubmissions(): Promise<void> {
   });
 }
 
+// The ledger and the history of one origin, or of all of them when null. Same
+// queue as the writes above, so it never interleaves with an append or a flush.
+export function deleteRecords(origin: string | null): Promise<void> {
+  const keep = (entry: { origin: string }) =>
+    origin !== null && normalizeOrigin(entry.origin) !== origin;
+  return enqueue(async () => {
+    await updateVaultIndex((draft) => ({
+      ...draft,
+      privacyLedger: draft.privacyLedger.filter(keep),
+      submissionHistory: draft.submissionHistory.filter(keep),
+    }));
+    // Entries still waiting for an unlock would bring the records back.
+    await browser.storage.session.set({ [PENDING_KEY]: (await readPending()).filter(keep) });
+  });
+}
+
 export async function handleGetSubmissionHistory(
   message: GetSubmissionHistoryMessage,
 ): Promise<GetSubmissionHistoryResponse> {

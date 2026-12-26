@@ -15,7 +15,9 @@ import { handleFormDetected, handleFormSubmitted } from '../formDetection/handle
 import { handleCreateServiceIdentity, handleGetServiceIdentity } from '../identity/handler';
 import { handleClearLogs, handleGetLogs, handleRecordLogEntry } from '../logging/handler';
 import {
+  handleDeleteAllRecords,
   handleDeletePolicy,
+  handleDeleteSiteRecords,
   handleGetAllExposure,
   handleGetPolicies,
   handleGetPrivacyLedger,
@@ -32,6 +34,7 @@ import {
   handleFillCredential,
   handleGetCredential,
   handleGetPendingCredential,
+  handleGetSavedLogins,
   handlePreviewCredentialFill,
   handleSaveCredential,
   handleTakeAutoSaveNotice,
@@ -165,7 +168,19 @@ export const registry: Registry = {
   },
   DELETE_CREDENTIAL: {
     capability: 'vault',
-    handle: (message) => handleDeleteCredential(message),
+    handle: (message, ctx) => handleDeleteCredential(message, ctx),
+  },
+  GET_SAVED_LOGINS: {
+    capability: 'vault',
+    handle: (message, ctx) => handleGetSavedLogins(message, ctx),
+  },
+  DELETE_SITE_RECORDS: {
+    capability: 'policy',
+    handle: (message, ctx) => handleDeleteSiteRecords(message, ctx),
+  },
+  DELETE_ALL_RECORDS: {
+    capability: 'policy',
+    handle: (message, ctx) => handleDeleteAllRecords(message, ctx),
   },
   GET_PENDING_CREDENTIAL: {
     capability: 'vault',

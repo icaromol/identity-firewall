@@ -115,4 +115,23 @@ describe('useAllSitesLedgerStore', () => {
     expect(store.submissions).toEqual([]);
     expect(store.error).toBe('VAULT_LOCKED');
   });
+
+  it('reports each overlapping delete by its own outcome', async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockImplementation(((message: { type: string }) =>
+      message.type === 'GET_ALL_EXPOSURE'
+        ? Promise.resolve(reply)
+        : new Promise((resolve) => {
+            answers.push(resolve);
+          })) as never);
+    const store = useAllSitesLedgerStore();
+
+    const failing = store.deleteRecords('https://a.example');
+    const succeeding = store.deleteRecords('https://b.example');
+    answers[0]?.({ ok: false, error: 'boom' });
+    answers[1]?.({ ok: true });
+
+    expect(await failing).toBe(false);
+    expect(await succeeding).toBe(true);
+  });
 });

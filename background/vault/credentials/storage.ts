@@ -4,6 +4,7 @@
 // other sites' payloads.
 
 import { base64ToBytes } from '../../../shared/bytes';
+import type { SavedLogin } from '../../../shared/messages';
 import type { CanonicalOrigin } from '../../../shared/origin';
 import type { CredentialRecord, ServiceIdentityMeta } from '../../../shared/vault-schema';
 import { createServiceIdentity } from '../../identity/storage';
@@ -40,6 +41,27 @@ export async function getCredentials(origin: CanonicalOrigin): Promise<Credentia
   }
   const payload = await readSitePayload(site.meta.payloadStorageKey, site.siteKey);
   return payload.credentials;
+}
+
+// Every saved login across sites, without the passwords. The index's
+// credentialKinds is not maintained, so each site's payload is read.
+export async function listSavedLogins(): Promise<SavedLogin[]> {
+  const index = await readVaultIndex();
+  const rootSecret = base64ToBytes(index.rootIdentity.rootSecretB64);
+  const perSite = await Promise.all(
+    Object.entries(index.serviceIdentities)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(async ([origin, meta]) => {
+        const siteKey = await deriveSitePayloadKey(rootSecret, origin as CanonicalOrigin);
+        const { credentials } = await readSitePayload(meta.payloadStorageKey, siteKey);
+        return credentials.map((credential) => ({
+          origin,
+          kind: credential.kind,
+          username: credential.kind === 'password' ? credential.username : null,
+        }));
+      }),
+  );
+  return perSite.flat();
 }
 
 export async function saveCredential(

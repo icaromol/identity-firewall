@@ -1,4 +1,4 @@
-import { browser } from 'wxt/browser';
+import { type Browser, browser } from 'wxt/browser';
 import { getFieldKey } from '../../../shared/fieldKey';
 import type {
   AutofillFieldsMessage,
@@ -14,6 +14,8 @@ import type {
   GetCredentialResponse,
   GetPendingCredentialMessage,
   GetPendingCredentialResponse,
+  GetSavedLoginsMessage,
+  GetSavedLoginsResponse,
   PreviewCredentialFillMessage,
   PreviewCredentialFillResponse,
   SaveCredentialMessage,
@@ -24,12 +26,13 @@ import type {
 import { normalizeOrigin } from '../../../shared/origin';
 import type { CredentialRecord } from '../../../shared/vault-schema';
 import { updateBadgeForTab } from '../../badge';
+import { assertExtensionPage } from '../../extensionPageGuard';
 import { detectLoginForm } from '../../firewall/loginDetector';
 import { getSessionState } from '../../session/state';
 import { assertTabShowsOrigin } from '../../tabOriginGuard';
 import { takeAutoSaveNotice } from './autoSaveNotice';
 import { clearPendingCredential, getPendingCredential } from './pendingCapture';
-import { deleteCredential, getCredentials, saveCredential } from './storage';
+import { deleteCredential, getCredentials, listSavedLogins, saveCredential } from './storage';
 
 export async function handleGetCredential(
   message: GetCredentialMessage,
@@ -43,9 +46,19 @@ export async function handleSaveCredential(
   return saveCredential(normalizeOrigin(message.payload.origin), message.payload.credential);
 }
 
+export async function handleGetSavedLogins(
+  _message: GetSavedLoginsMessage,
+  ctx: { sender: Browser.runtime.MessageSender },
+): Promise<GetSavedLoginsResponse> {
+  assertExtensionPage(ctx.sender);
+  return listSavedLogins();
+}
+
 export async function handleDeleteCredential(
   message: DeleteCredentialMessage,
+  ctx: { sender: Browser.runtime.MessageSender },
 ): Promise<DeleteCredentialResponse> {
+  assertExtensionPage(ctx.sender);
   await deleteCredential(normalizeOrigin(message.payload.origin), message.payload.kind);
 }
 
