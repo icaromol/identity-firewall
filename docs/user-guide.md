@@ -1,0 +1,217 @@
+# User guide
+
+This guide covers everyday use of the extension. To install it, see the
+[README](../README.md). For what it cannot do, read [Limitations](limitations.md).
+
+The extension has two screens:
+
+- The **popup**, opened from the toolbar icon. It is about the site in the current tab.
+- The **Dashboard**, opened with the gear icon in the popup. It has four tabs: *Who knows
+  what about me*, *Personal data*, *Backup & recovery* and *Configuration*.
+
+## 1. Create the vault
+
+Open the popup. Until a vault exists, it only shows the Vault card. Choose one way to
+unlock it:
+
+- **Passkey** ("Set up with Passkey (recommended)"). The browser asks you to create a
+  passkey and the vault key is derived from it. This needs a passkey that supports the
+  WebAuthn PRF extension. If yours does not, setup fails and you can use a passphrase
+  instead. Passkeys are not available in the Firefox build.
+- **Passphrase** of **at least 12 characters**. The button stays disabled until you reach
+  12.
+
+There is no password reset and no server that can recover the vault for you. If you lose
+the passphrase, or the passkey is deleted, the vault cannot be opened. Make a backup
+(see [Backup and recovery](backup-and-recovery.md)) before you rely on it.
+
+Once the vault is unlocked, the Vault card disappears and the lock icon in the popup
+header takes over: click it to lock, or, for a passkey vault, to unlock. A passphrase
+vault is unlocked from the Vault card, which shows the passphrase field while locked.
+While the vault is locked the popup shows nothing but that card.
+
+## 2. Fill in your personal data
+
+Dashboard, **Personal data** tab. Enter the values the extension may send when you choose
+"real": name, e-mail, phone, address, birth date and national ID, then press Save. You do
+not have to fill all of them. A field you leave empty cannot be sent as "real".
+
+## 3. Answer per field
+
+On a page with a form, the popup's **Pending request** section lists the fields the
+extension recognized. It recognizes six kinds: name, e-mail, phone, national ID, address
+and birth date. Other fields on the form are left alone. Next to each field you see its
+type, its sensitivity and "(optional)" if the form does not seem to require it.
+
+For each field you pick one answer:
+
+| Answer | What the site receives |
+|---|---|
+| Real | The value from your Personal data tab. Only offered if you saved one. |
+| Synthetic | A fake value derived from your vault and the site. It is the same every time for that site and different between sites. |
+| Nonsense | A random-looking fake value. |
+| Deny | Nothing. The field is left empty. |
+
+National ID is highly sensitive: it only offers Real or Deny, never a fake. An "alias"
+answer for e-mail exists in the design but is not available, because no alias provider
+can be configured yet.
+
+The popup pre-selects what your rules say. A field that no rule answers starts on Deny.
+**Deny optional** sets every optional field on the form to Deny in one click.
+
+Press **Submit** to fill. Before you press it, the popup lists what it is about to write
+("Submit will fill (hidden fields are skipped)"). After you press it, the popup confirms
+with a short message, and what the site received is recorded (see section 9).
+
+### Fields shown before and after filling
+
+- **Before:** "Submit will fill" under each form, with each field's name and the answer
+  chosen. For a saved login, "Fill will fill" lists the fields it would write. Fields the
+  extension would skip are not listed.
+- **After, when it filled by itself:** a "Filled automatically" list with each field and
+  its answer.
+- **After, in every case:** the section "What this site knows about you" and the
+  Dashboard's *Who knows what about me* tab, which show what each site received or was
+  denied (section 9).
+
+The extension skips a field that is not visible and records only what it really wrote.
+
+## 4. Rules (automatic answers)
+
+Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used
+for every site: **Default**, Real, Synthetic, Nonsense, Deny or **Ask**. The built-in
+defaults are:
+
+| Field | Default |
+|---|---|
+| Name | Ask |
+| E-mail | Ask |
+| Phone | Deny |
+| National ID | Ask |
+| Address | Ask |
+| Birth date | Ask |
+
+How an answer is chosen for a field, in order:
+
+1. **Safe Mode** for the site: always Ask (section 5).
+2. A rule for that specific site. The engine supports these, but there is no screen to
+   create one yet.
+3. Your rule for the field type (the dropdown above).
+4. If the field looks optional: Deny.
+5. The built-in default above.
+
+National ID never resolves automatically to a real value. Unless the rule is Deny, it
+still asks.
+
+If every recognized field on a form has an answer other than Ask, the form is handled
+without the popup. If even one field still needs an answer, nothing is filled
+automatically and the popup asks. The toolbar badge shows how many fields are waiting
+for you, plus one for a captured login you have not saved yet.
+
+## 5. Safe Mode
+
+Safe Mode makes the extension ask about every field and ignore your saved rules for the
+site. It is meant for sites where a mistake is costly.
+
+- **Manual:** in the popup, use the **Safe mode** switch for the current site. The popup
+  warns that automatic identity autofill is disabled.
+- **Automatic:** the extension turns Safe Mode on by itself for addresses that look like
+  government or financial sites, using a fixed list built into the extension (no network
+  lookup). It covers the `.gov`, `.mil` and `.jus` domains, government branches under a
+  country domain (such as `gov.br`, `gov.uk`, `gob.mx` and `gouv.fr`), the `.bank` and
+  `.b.br` domains, and a short list of well-known financial companies. The popup says
+  "Safe mode is on automatically" and the switch cannot be turned off. The list is kept in
+  [`shared/autoSafeMode.ts`](../shared/autoSafeMode.ts).
+
+The list is not complete, so a bank or government site that is not on it is not
+protected automatically. Turn Safe Mode on by hand for those. Safe Mode only changes how
+the six personal-data fields are answered. It does not stop a login from being captured
+or filled when you ask.
+
+## 6. Your real data needs a click
+
+By default, a "real" value is never written on its own. When a rule says Real, that
+value waits, and it is filled only after you press **Submit** in the popup. Fake values
+(synthetic and nonsense) can be filled on page load without a click, once every
+recognized field on the form has an answer.
+
+The extension also skips any field it cannot confirm is visible: hidden, covered, tiny or
+off screen. A field that needs scrolling is not filled automatically, but pressing Submit
+scrolls to it.
+
+### The opt-in toggle, and its risk
+
+Dashboard, **Configuration** tab, **Fill real data automatically**. It is off by default.
+When on, fields whose rule is Real are filled when the page loads, without a click.
+National ID still asks.
+
+The risk: a malicious page can contain a field that is invisible to you but looks
+visible to the extension's check, and read what is written into it. With this toggle on,
+that includes your real data, and you would not see it. See
+[Limitations](limitations.md). Leave it off unless you trust the sites you visit.
+
+## 7. Logins
+
+The extension keeps one login per site.
+
+- **Capture:** when you submit a form that has a password field and the extension
+  recognizes the login, the popup shows **Save this login?** with Save and Discard. The
+  captured password is held in the browser's session storage, not saved, until you press
+  Save.
+- **Auto-save:** Configuration, **Auto-save without asking**. When on, the login is saved
+  to the vault immediately and the popup tells you the next time you open it. If the
+  vault is locked at that moment, the login is held and you are asked once you unlock.
+- **Generate password:** the popup's **Generate password** section creates a random
+  20-character password. You can copy it, or enter a site (prefilled with the current
+  one) and a username and press **Save credential**.
+- **Saved logins:** the popup lists the login saved for the current site. It shows the
+  username and the password in plain text, and a **Fill** button. Fill writes into the
+  login form it detected and lists the fields it would write first.
+
+A saved login is only filled when you press Fill. There is no automatic login fill yet.
+
+## 8. Auto-lock
+
+Dashboard, **Configuration** tab, **Auto-lock after**: 30 seconds, 1 minute, 5 minutes,
+15 minutes, 30 minutes, 1 hour or Never. The default is **30 seconds**.
+
+It uses the browser's idle detection for the whole computer, not only activity in the
+extension. The vault also locks right away when the operating system's screen locks, even
+if you chose Never. While it is locked, the popup asks you to unlock before it shows
+anything about the current site. The key that unlocks the vault is kept in the browser's
+session storage, which the browser clears when it closes.
+
+## 9. What each site knows, and the record of submitted fields
+
+- **What this site knows about you** in the popup, and **Who knows what about me** in the
+  Dashboard, list per site which fields were sent and with which answer (real,
+  synthetic, nonsense), which were denied, and the time of the last access. They hold
+  field names and answers, not the values.
+- **Forms sent to this site** in the popup shows, for each form you submitted, the time
+  and the name of each field with the word "extension" or "typed", telling you whether
+  the extension filled it or you did. It only holds the **label** of each field, **never
+  its value** (see [ADR-021](adr/ADR-021-submission-history-labels-only.md)).
+
+Details of the record of submitted fields:
+
+- It is kept only for sites where the extension has filled something.
+- It keeps the last 500 entries per site, encrypted in the vault, and it is part of
+  backups.
+- E-mail addresses, numbers of 5 or more digits and masked numbers are replaced with `…`
+  in labels. A label that repeats something you typed in the same form shows
+  `(label hidden)`. So an ordinary label may look blank at times.
+- A ticked checkbox appears in the list, so a listed checkbox was checked.
+- Forms that never fire a browser `submit` event are not recorded.
+- It can be turned off: Configuration, **Record which fields are sent**. This stops new
+  entries. It does not delete the ones already stored.
+
+The filters are not a guarantee. See [Limitations](limitations.md) for what can still end
+up in a label.
+
+## 10. Other settings
+
+- **Local dev log** (Configuration): Off, Info or Debug. Default is Debug. It is for
+  troubleshooting, stays on your device, and can be viewed, cleared and downloaded in the
+  Configuration tab. Downloading asks for your passphrase or passkey again. See
+  [Privacy](../PRIVACY.md).
+- **Backup & recovery**: see [Backup and recovery](backup-and-recovery.md).

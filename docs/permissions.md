@@ -1,0 +1,59 @@
+# Permissions
+
+The extension asks the browser for three permissions and runs one content script. This
+page lists each and why it is needed. The source is [`wxt.config.ts`](../wxt.config.ts) and
+[`entrypoints/content.ts`](../entrypoints/content.ts); the Chrome build's `manifest.json`
+shows the same values.
+
+## Manifest permissions
+
+| Permission | Why | What it does not give |
+|---|---|---|
+| `storage` | Keeps the encrypted vault, the settings and the dev log in `storage.local`, and short-lived state (the unlock key, forms detected this session, a captured login not yet saved) in `storage.session`. | It does not sync anything. `storage.local` stays on this device. |
+| `activeTab` | Lets the popup read the URL and title of the tab you are looking at, so it knows which site its sections are about. It applies only to the current tab, after you open the extension. | It is not the broader `tabs` permission: no standing view of every open tab, and no "read your browsing history" warning. |
+| `idle` | Lets the background process learn when the computer has been idle or its screen has locked, so the vault can auto-lock. | It sees only that state (active, idle or locked), not what you do. It raises no permission warning in Chrome. |
+
+There are no `host_permissions`. The extension does not ask for access to specific sites
+or to all sites through a permission. The content script's match patterns (below) are what
+put code on pages.
+
+## Content script
+
+One content script is declared:
+
+| Setting | Value | Why |
+|---|---|---|
+| `matches` | `http://*/*`, `https://*/*` | Forms can be on any site, and a site's address is not known in advance. Only web pages are matched, not `file:`, browser pages or other extensions. |
+| `run_at` | `document_idle` | It scans after the page has loaded. |
+| Frames | top-level frame only (the default; `all_frames` is not set) | Forms inside iframes are not seen. See [Limitations](limitations.md). |
+| World | the content script's own isolated world | The page's scripts cannot call into it or read its variables. |
+
+What the content script does on a page:
+
+- Reads the structure of each form (field types, names, ids, autocomplete hints, labels)
+  and reports it to the extension's background process.
+- Listens for `submit` events, to record which fields were sent (labels only) and to
+  capture a login from a form that has a password field.
+- Writes values into form fields when the background process tells it to, after checking
+  that each field is visible.
+
+It makes no network requests. See [Privacy](../PRIVACY.md) for what is stored.
+
+## Extension pages
+
+The manifest also declares the popup (the toolbar icon) and the Dashboard (an options page
+that opens in its own tab). These are the extension's own pages and need no extra
+permission.
+
+## Not requested
+
+- `tabs`, `cookies`, `history`, `webRequest`, `downloads`, `clipboardRead`,
+  `clipboardWrite`, `notifications`, `unlimitedStorage` and `identity`.
+- Any `host_permissions`, `externally_connectable` entry or `web_accessible_resources`.
+
+The Copy button for a generated password uses the page's clipboard API from the popup, and
+the backup and log downloads are saved through the browser's normal download of a file
+the Dashboard creates. Neither needs a permission.
+
+The Firefox build is produced from the same configuration. This page was checked against the
+Chrome build.

@@ -149,6 +149,25 @@ describe('handleGetPendingRequest', () => {
     expect(result?.resolvedActions.email).toBe('ask');
   });
 
+  it('forces "ask" with a stored real policy on an automatic safe mode origin, with no manual flag', async () => {
+    await detectEmailForm('https://www.receita.gov.br');
+    await setPersonalData({ email: 'user@example.com' });
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'email', action: 'real' });
+    await setPolicy({
+      scope: { kind: 'origin', origin: 'https://www.receita.gov.br' },
+      fieldType: 'email',
+      action: 'real',
+    });
+
+    const result = await handleGetPendingRequest({
+      type: 'GET_PENDING_REQUEST',
+      payload: { origin: 'https://www.receita.gov.br' },
+    });
+
+    expect(result.isHighTrustOrigin).toBe(true);
+    expect(result.resolvedActions.email).toBe('ask');
+  });
+
   it('reports isHighTrustOrigin: false for an ordinary origin', async () => {
     await detectEmailForm('https://example.com');
 

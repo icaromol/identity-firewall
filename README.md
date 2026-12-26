@@ -1,61 +1,123 @@
 # Identity Firewall
 
-A local-first, open-source, privacy-first browser extension that lets you use a distinct
-identity, credential, and/or alias per website instead of reusing one identity
-(Google/Apple/Microsoft login, or one email/password) everywhere — and puts you in
-explicit control of exactly what data each site receives.
+A browser extension that decides what each website gets to know about you. Instead of
+handing every site your real name, e-mail, phone and the same password, you answer per
+field: send the real value, send a fake one that is stable for that site, send nonsense,
+or send nothing.
 
-This is a personal project, not a company or startup. No cloud backend, no account with
-"us" required, no funding sought.
+It is local-first and open source. Everything lives in an encrypted vault inside your
+browser. There is no server, no account with the project and nothing to sign up for. This
+is a personal project, not a company.
 
 > Your identity is yours. Every disclosure is an explicit authorization.
 
-## Status
+## What it does
 
-Phase 1 (extension foundation) in progress — see
-[`docs/plans/phase-1-extension-foundation.md`](docs/plans/phase-1-extension-foundation.md)
-for milestone-by-milestone status. The full architecture, threat model, data model, and
-phased roadmap live under [`docs/`](docs/). Start with
-[`docs/product-vision.md`](docs/product-vision.md) for the *why*, and
-[`docs/roadmap.md`](docs/roadmap.md) for the *what's next*.
+- **Keeps an encrypted vault in your browser**, unlocked with a passkey or a passphrase of
+  at least 12 characters, and locks it again after inactivity (30 seconds by default).
+- **Detects forms and classifies six kinds of personal data**: name, e-mail, phone,
+  national ID, address and birth date. It also guesses which fields the site seems to
+  require. Optional fields are denied unless you have a rule saying otherwise.
+- **Asks what to send, per field.** The answers are real, synthetic (a fake value that is
+  the same every time for the same site), nonsense, or deny. Your real data is only sent
+  after you click, unless you turn on an opt-in setting.
+- **Applies your rules.** A default answer per field type can be set in the Dashboard.
+  When every field on a form has a rule, the form is filled without asking.
+- **Switches to Safe Mode on government and financial sites**, where it ignores your
+  saved rules and asks about every field. You can also turn Safe Mode on by hand for any
+  site.
+- **Remembers logins per site**: it can capture a login when you submit it, generate a
+  random password, and fill a saved login on request.
+- **Keeps a local record of what each site received** (the Privacy Ledger) and of which
+  form fields you submitted to a site, by field name only, never by value.
+- **Exports an encrypted backup** and restores it into an empty vault.
 
-If you're working on this with Claude Code, [`CLAUDE.md`](CLAUDE.md) has standing
-instructions and a full index of the docs.
+## What it does not do
 
-## Development
+- It does **not make you anonymous**. It does not hide your IP address, fingerprint, DNS,
+  cookies or network traffic, and it is not a VPN or Tor. It controls what identity data
+  a form receives, nothing more.
+- It does not stop a site from keeping data you chose to send, or from collecting what you
+  type yourself.
+- It does not create e-mail aliases or site passkeys yet. Both are planned.
+- It does not authorize anything with biometrics yet. Planned.
+- It does not sync between devices. Moving to another device is done with a backup file.
+- It does not cover forms that appear after the page has loaded, or every step of a
+  multi-step form. See [Limitations](docs/limitations.md).
 
-The extension is a [WXT](https://wxt.dev) + Vue 3 + TypeScript project, pinned to `wxt@0.21.4`. See [`docs/plans/phase-1-extension-foundation.md`](docs/plans/phase-1-extension-foundation.md) for the current implementation plan.
+## Install from source
+
+There is no store release yet. You need Node.js (CI uses 24) and [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
-pnpm dev            # Chrome, with hot reload
-pnpm dev:firefox    # Firefox, with hot reload
-pnpm build          # production build -> .output/
-pnpm compile        # type-check only (vue-tsc)
-pnpm check          # lint + compile + unit tests -- what Husky's pre-commit hook runs
+pnpm build            # Chrome / Chromium -> .output/chrome-mv3
+pnpm build:firefox    # Firefox -> .output/firefox-mv2
 ```
 
-Load the built extension unpacked: `chrome://extensions` → enable Developer mode → "Load unpacked" → select `.output/chrome-mv3` (or `.output/chrome-mv3-dev` when running via `pnpm dev`). For Firefox: `about:debugging#/runtime/this-firefox` → "Load Temporary Add-on" → select `manifest.json` inside `.output/firefox-mv2`.
+- **Chrome, Edge, Brave:** open `chrome://extensions`, turn on Developer mode, choose
+  "Load unpacked" and select `.output/chrome-mv3`.
+- **Firefox:** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary
+  Add-on" and select `manifest.json` inside `.output/firefox-mv2`. The add-on is removed
+  when Firefox closes. Passkeys do not work in the Firefox build; use a passphrase.
 
-### Testing
+Then open the extension's toolbar icon to create your vault. The next step is the
+[user guide](docs/user-guide.md).
 
-Unit tests (Vitest, mocking the browser API via `fakeBrowser`) run as part of `pnpm check`.
-End-to-end tests (Playwright, driving the real built extension in an actual Chromium
-instance) are separate — they're slower and need a browser binary not guaranteed present
-on every machine, so they're not part of the pre-commit hook:
+## Documentation
+
+For users:
+
+- [User guide](docs/user-guide.md): create the vault, answer per field, rules, Safe Mode,
+  logins, auto-lock, history.
+- [Backup and recovery](docs/backup-and-recovery.md): what you lose without a backup and
+  how to restore.
+- [Privacy](PRIVACY.md): what is stored, where, and what leaves your device.
+- [Limitations](docs/limitations.md): what it cannot do and the risks that remain.
+- [Permissions](docs/permissions.md): every browser permission and why it is needed.
+
+For the design: [`docs/product-vision.md`](docs/product-vision.md),
+[`docs/threat-model.md`](docs/threat-model.md) and the phased
+[`docs/roadmap.md`](docs/roadmap.md), which is the source of truth for status. If you work
+on this with Claude Code, [`CLAUDE.md`](CLAUDE.md) has standing instructions and an index
+of the docs.
+
+## Status
+
+Early development, not released. Phases 1 to 6 of the roadmap are done, and Phase 7 is
+partly done (auto-lock and the Configuration tab; biometric authorization is not
+started).
+
+## Development
+
+The extension is a [WXT](https://wxt.dev) + Vue 3 + TypeScript project.
+
+```bash
+pnpm dev            # Chrome, with hot reload
+pnpm dev:firefox    # Firefox, with hot reload
+pnpm compile        # type-check only
+pnpm check          # lint + type-check + unit tests, run by the pre-commit hook
+```
+
+Unit tests (Vitest) run as part of `pnpm check`. End-to-end tests (Playwright, in a real
+Chromium) are separate:
 
 ```bash
 pnpm exec playwright install chromium   # one-time setup
 pnpm test:e2e                           # builds the extension, then runs tests/e2e/
 ```
 
-For clicking through the extension by hand against real-shaped forms (signup, login,
-required/optional field mixes, Safe Mode, and the two documented dynamic-rendering
-limitations), see [`tests/manual/README.md`](tests/manual/README.md).
+To click through the extension by hand against test pages, see
+[`tests/manual/README.md`](tests/manual/README.md). Per-phase execution plans are under
+[`docs/plans/`](docs/plans/).
 
-Recommended IDE setup: [VS Code](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar).
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request, and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately, as described in
+[SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md), and
+third-party material in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-[AGPL-3.0](LICENSE) — chosen so that any hosted fork or derivative of this privacy tool
-stays open, in the same spirit as other privacy-focused projects (e.g. Bitwarden).
+[AGPL-3.0](LICENSE).

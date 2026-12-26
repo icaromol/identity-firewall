@@ -4,7 +4,9 @@
 
 A **local-first, open-source, privacy-first** browser extension that sits between a person and the internet. It gives every website a unique, isolated identity instead of one that can be correlated across services, and it puts the person in explicit control of exactly what data each site receives.
 
-This is a personal project, not a company. It began as a brainstorm that was framed as a startup pitch (market sizing, investors, go-to-market) before the direction was corrected: *"Não é startup. Estou criando um produto pra mim... open source"* — "This isn't a startup. I'm building a product for myself... open source." Everything in this document reflects that corrected direction. The discarded business/startup framing is preserved for historical reference in [`docs/archive/business-context.md`](./archive/business-context.md), so the reasoning behind it is understandable, but it is **not** the active direction of the project.
+This is a personal project, not a company. It began as a brainstorm that was framed as a startup pitch (market sizing, investors, go-to-market) before the direction was corrected: *"Não é startup. Estou criando um produto pra mim... open source"* — "This isn't a startup. I'm building a product for myself... open source." Everything in this document reflects that corrected direction. The discarded business/startup framing is not kept in this repository and is **not** the active direction of the project (see [ADR-009](adr/ADR-009-personal-oss-project-not-startup.md)).
+
+This document describes the product vision, which is larger than what is built. Each section below says what is implemented and what is planned; [roadmap.md](roadmap.md) holds the current phase status.
 
 ---
 
@@ -128,7 +130,9 @@ These were defined before any technical architecture, specifically so implementa
 
 The product is built in three levels, each of which delivers value on its own — the project doesn't need to wait for level 3 to be useful.
 
-### Level 1 — Privacy Vault (available today)
+### Level 1 — Privacy Vault (partly built)
+
+Built: a per-site identity derived from the root secret, a unique generated password per site, and local encrypted storage. Planned: the unique email alias, which needs an alias provider integration that does not exist yet (Phase 9).
 
 ```text
 Service
@@ -142,7 +146,9 @@ Unique credential
 
 Local. Open source.
 
-### Level 2 — Passwordless
+### Level 2 — Passwordless (planned)
+
+Not built. Today a passkey is used only to unlock the vault itself, never to sign in to a site.
 
 ```text
 Service
@@ -154,7 +160,9 @@ Device authentication
 
 No password at all.
 
-### Level 3 — Private Identity
+### Level 3 — Private Identity (planned)
+
+Not built; see Phases 12–14 in [roadmap.md](roadmap.md).
 
 ```text
 Service
@@ -170,11 +178,11 @@ Without needing to reveal the user's real identity.
 
 ## 7. Killer features
 
-> Scheduling note: 7.1 is delivered partially (per-active-tab only) in Phase 4, then extended to every site in Phase 6 (Extension Dashboard). Phase 6 was briefly scoped to also cover 7.2, 7.3, and 7.4, but that was narrowed directly with the user during Phase 6's own planning — **7.2 (Revoke Identity), 7.3 (Privacy Score), and 7.4 (the disclosure-reduction metric) were dropped from Phase 6 entirely and currently have no scheduled phase.** See `docs/roadmap.md` for current status.
+> Status: **only 7.1 is implemented.** It shipped per-active-tab in Phase 4 and for every site in Phase 6 (Extension Dashboard). Phase 6 was briefly scoped to also cover 7.2, 7.3, and 7.4, but that was narrowed during Phase 6's own planning — **7.2 (Revoke Identity), 7.3 (Privacy Score), and 7.4 (the disclosure-reduction metric) were dropped and currently have no scheduled phase. They are planned ideas, not features.** See [roadmap.md](roadmap.md) for current status.
 
-### 7.1 — "Who knows what about me?"
+### 7.1 — "Who knows what about me?" (implemented)
 
-A per-site dashboard that turns abstract security into something visual:
+A per-site dashboard that turns abstract security into something visual. It is the Dashboard's "Who knows what about me" tab, built from the Privacy Ledger. The sketch below shows the idea; the built view lists, per site, what was disclosed and denied, and does not track payment data or alias values:
 
 ```text
 Netflix
@@ -193,11 +201,11 @@ Store X
 ✕ birth date
 ```
 
-### 7.2 — "Delete my identity"
+### 7.2 — "Delete my identity" (planned, unscheduled)
 
 A single **Revoke identity** action makes that specific service-identity invalid. This is far more intuitive to a user than "change your password" — it maps directly to the mental model of "this relationship is over," rather than requiring the user to understand what a password rotation actually protects.
 
-### 7.3 — Privacy Score
+### 7.3 — Privacy Score (planned, unscheduled)
 
 A dashboard that turns the product into a kind of **fitness tracker for your digital identity**:
 
@@ -211,9 +219,9 @@ Reused creds   0
 Trackability   Low
 ```
 
-### 7.4 — Data disclosure reduction metric
+### 7.4 — Data disclosure reduction metric (planned, unscheduled)
 
-A concrete, user-facing measurement of what the system actually accomplishes. Example, based on 100 logins:
+A concrete, user-facing measurement of what the system actually accomplishes. The figures below are an illustration of the idea, not measured results:
 
 ```text
 Without the system: 1,240 data fields disclosed
@@ -226,7 +234,7 @@ Result: **73% less personal data shared.**
 
 ## 8. The Identity Firewall consent flow
 
-This is the interaction model at the heart of the product. When a site tries to collect data, the extension intercepts the request and shows exactly what's being asked for, distinguishing required from optional fields:
+This is the interaction model at the heart of the product, and it is implemented. The extension detects the forms on a page and shows exactly what's being asked for, distinguishing required from optional fields. It does not intercept network requests; it reads the page's form fields and fills them. The mockup below is a design sketch. The built popup lists each detected field with a response dropdown and a "Deny optional" button, and only classifies the six stored personal-data fields (name, email, phone, national ID, address, birth date):
 
 ```text
 ┌──────────────────────────────────┐
@@ -253,12 +261,12 @@ Because HTML form markup doesn't reliably reflect what the backend truly require
 
 ### Response types per field
 
-For each requested field, the user can choose:
+For each requested field, the user can choose one of the responses below. **Alias is planned**: it needs an email alias provider integration that does not exist yet (Phase 9), so it is not offered today. The other four are implemented.
 
 | Response | Behavior | Example |
 |---|---|---|
 | **Real** | Delivers the real value | `Name → Icaro` |
-| **Alias** | Delivers a valid but artificial value (useful for detecting who leaked your data) | `Email → a8f92@alias` |
+| **Alias** (planned) | Delivers a valid but artificial value (useful for detecting who leaked your data) | `Email → a8f92@alias` |
 | **Synthetic** | Delivers a plausible but fabricated value | `Name → John Smith` |
 | **Nonsense** | Delivers a deliberately fake value | `Name → Xablau 9000` |
 | **Deny** | Delivers nothing | `Phone → NOT SENT` |
@@ -281,11 +289,13 @@ Using fabricated data in these contexts isn't a privacy win — it can cause rea
 
 ## 9. Safe mode for government and high-trust sites
 
-Government, banking, and tax-authority domains (the gov.br pattern, and equivalents elsewhere) are treated as a distinct **HIGH TRUST / SENSITIVE** category, detected via domain, certificate, community-maintained lists, or manual classification.
+Government, banking, and tax-authority domains (the gov.br pattern, and equivalents elsewhere) are meant to be a distinct **HIGH TRUST / SENSITIVE** category.
 
-For these sites, **automatic filling and automated field responses are disabled by default.** The system instead surfaces an explicit warning:
+**Implemented:** the user turns safe mode on per site with a toggle in the popup. For a site in safe mode, automatic filling is disabled: every field is asked about, whatever the saved policies say. The popup shows:
 
-> ⚠️ This site has been identified as a government or financial service. Automatic identity filling is disabled.
+> ⚠️ This site has been identified as a government/financial service. Automatic identity autofill has been disabled.
+
+**Planned:** detecting such sites automatically, via domain, certificate, or community-maintained lists. Today nothing is detected, and the user must mark each site.
 
 The user reviews and authorizes consciously rather than relying on defaults that were designed for e-commerce and social sites.
 
@@ -309,7 +319,7 @@ This product protects **identity and account data** — it does not make the use
 - DNS queries (depending on configuration)
 - network-level data (e.g. WebRTC), in some cases
 
-The product should actively show the user what it does and doesn't cover, rather than imply blanket anonymity:
+The design intent is to show the user what the product does and doesn't cover, rather than imply blanket anonymity. **Privacy Status is planned and unscheduled; no such view exists, and the percentages below are illustrative.**
 
 ```text
 Privacy Status
@@ -384,4 +394,4 @@ The brainstorm's own assessment was that **option D is probably the strongest fo
 
 ## 12. Project history
 
-This project's brainstorm began as a startup exploration — complete with TAM/SAM/SOM market sizing, investor targets, competitive positioning against Okta/Auth0/1Password, and a B2C → B2B2C → infrastructure business model. Partway through, the direction was explicitly corrected to a personal, local-first, open-source tool with no company, no users to acquire, and no monetization. The discarded business-framing material is archived at [`docs/archive/business-context.md`](./archive/business-context.md) for context; it does not reflect the current direction of the project.
+This project's brainstorm began as a startup exploration — complete with TAM/SAM/SOM market sizing, investor targets, competitive positioning against Okta/Auth0/1Password, and a B2C → B2B2C → infrastructure business model. Partway through, the direction was explicitly corrected to a personal, local-first, open-source tool with no company, no users to acquire, and no monetization. The discarded business-framing material was removed from the repository on purpose; it does not reflect the current direction of the project.

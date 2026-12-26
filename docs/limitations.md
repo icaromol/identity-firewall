@@ -1,0 +1,162 @@
+# Limitations
+
+What this extension cannot do, and the risks that remain after its protections. The
+design reasons are in [ADR-020](adr/ADR-020-autofill-visible-only-real-needs-click.md),
+[ADR-021](adr/ADR-021-submission-history-labels-only.md) and the
+[threat model](threat-model.md).
+
+## It does not make you anonymous
+
+The extension protects the identity data a form receives. It does not hide:
+
+- your IP address,
+- your browser or device fingerprint,
+- your DNS lookups,
+- your cookies, or tracking by third parties,
+- your network traffic.
+
+It is not a VPN, Tor or a tracker blocker. A site can still recognize you by those
+means, and by anything you type yourself.
+
+## A malicious site can read what is filled
+
+The extension fills fields only if its visibility check says they are visible. The check
+is a best effort, not proof that a person sees the field. Because it rejects on doubt, it
+is cautious, but a hostile page can still get a value written into a field you cannot see.
+
+Fields that are still filled:
+
+- A field under an opaque overlay that has `pointer-events: none` or `inert`.
+- A field painted over by a neighbour's `box-shadow` or `outline`.
+- A field that `mix-blend-mode` blends into its background.
+- A field whose text, border and background all have the page's colour.
+- A small but real field (8x8 px) or a faint one (opacity 0.1).
+- A field with a cover that leaves the five sampled points free.
+- A field the page hides after it was checked, whether before it is written (by a
+  listener that runs on an earlier field's write) or after.
+
+Two known attacks:
+
+- **Across two forms.** The checks run per form and forms are filled one after another. A
+  listener on a write to the first form can reveal a hidden field in a second form just in
+  time for its check, and hide it again afterwards.
+- **On load.** A page can show a field for about 30 ms while it loads, long enough for it to
+  pass the check and be filled, then hide it.
+
+So a malicious site can capture what is filled without you seeing it. This risk is
+accepted. What you can do:
+
+- Keep **Fill real data automatically** off (the default). Then a real value is only
+  written after you click, and the automatic fills are fake values.
+- Prefer synthetic, nonsense or deny for sites you do not trust.
+- Be aware that with the toggle on, real values can be captured this way without a click.
+  National ID still asks.
+
+## Some legitimate fields are not filled
+
+The visibility check rejects when in doubt, so you may have to type some fields yourself:
+
+- A field only reachable by scrolling is not filled automatically. Pressing Submit in
+  the popup scrolls to it.
+- A field only partly on screen, or partly covered at a sampled point (a floating label or
+  a badge over the input, a sticky header).
+- A field further to the side than the viewport.
+- A field inside a container with a `filter` (as in some dark modes and transitions), a
+  `mask-image` or a `-webkit-mask-box-image`.
+- A custom control drawn over a transparent or tiny native input.
+
+The browser tests for this cover Chrome only. The Firefox build is built, not tested in a
+browser.
+
+## What the record of submitted fields can still contain
+
+The history of submitted fields records field labels, never values. It cleans each label,
+but the cleaning is not a guarantee. A label may still carry:
+
+- a proper name, address or other short text that the site writes into a label on a new
+  page load, or that was never sent from this page;
+- a number of 4 digits or fewer in the same situation;
+- a value the page rewrites (abbreviated, translated, partly masked, or cut by the
+  80-character limit) so that it no longer matches what you typed.
+
+The page already has that data, but then it also sits in the history and in backups.
+
+Other limits of this record:
+
+- A listed checkbox was checked. An unchecked one is not listed.
+- A form submitted without a browser `submit` event is not recorded. Some single-page
+  apps submit this way.
+- A submission made while the vault is locked waits in memory and is written on the next
+  unlock. If the browser session ends before you unlock, it is lost.
+- The cleaning also removes information. Some ordinary labels show `…` or `(label hidden)`.
+- It is kept only for sites where the extension has filled something.
+- Turning it off does not delete what is already stored.
+
+## Forms it does not see
+
+The extension scans the page once, shortly after it loads, and only in the top-level
+frame.
+
+- **Single-page apps and dynamic forms.** A form that is added to the page after that scan,
+  such as a signup form rendered by JavaScript, is never detected, so there is no
+  approval or autofill for it.
+- **Multi-step forms.** If every step is in the page from the start, the extension asks
+  about the fields of later steps too, even though you have not seen them. A hidden step
+  is skipped when filling, because its fields are not visible. A step that the page
+  renders only after a click is not detected.
+- **Forms inside frames.** A login form served from a third-party widget in an iframe is
+  not seen, so it may not be fillable.
+- **Fields outside a `<form>`.** Only fields inside a `<form>` element are looked at.
+- **Submissions without a `submit` event.** A login captured on submit needs a real
+  `submit` event. A page that sends the form from a button click without one is not
+  captured.
+- **Field recognition is a heuristic.** It looks at a field's type, `autocomplete`, name
+  and id, using English and Portuguese words. Fields it does not recognize are left alone,
+  and the "required or optional" guess is also a guess. It recognizes six kinds of data:
+  name, e-mail, phone, national ID, address and birth date. A form's other fields are not
+  managed.
+
+## Safe Mode is incomplete
+
+Automatic Safe Mode uses a fixed list of government and financial domains, kept inside the
+extension. It does not look anything up, so many banks, governments and payment sites are
+missing. Turn Safe Mode on by hand for those. It also only changes how the six
+personal-data fields are answered; it does not affect capturing or filling a saved login.
+
+## Passkeys
+
+- **Firefox.** The extension's passkey unlock does not work in Firefox: the
+  browser rejects the WebAuthn call from the extension's popup. The Firefox build disables
+  the passkey buttons in the popup. Use a passphrase there.
+- **Authenticators.** Passkey unlock needs one that supports the WebAuthn PRF extension.
+- **Passkeys for websites.** The extension does not create, store or use passkeys for
+  the sites you visit. Its only passkey is the one that unlocks its own vault.
+
+## Not built yet
+
+- **E-mail aliases.** The "alias" answer exists in the design and is not offered, because
+  no alias provider can be configured.
+- **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
+  The Privacy Ledger's authorization field is always empty.
+- **In-page interface.** There is no icon or prompt inside web pages. Everything is in the
+  popup and the Dashboard.
+- **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
+  create them. You can set rules per field type, for all sites.
+- **Deleting items.** There is no delete button for saved logins, the Privacy Ledger or the
+  record of submitted fields.
+- **Revoking a site identity**, and sync between devices (use a backup file).
+
+## What is stored in plain form
+
+These weaknesses are stated in [Privacy](../PRIVACY.md) too:
+
+- The popup shows saved passwords in plain text.
+- A captured login waits, unencrypted, in the browser's session memory until you save or
+  discard it.
+- The local dev log is not encrypted and is on by default, at the Debug level. It holds
+  site origins and field types, not your values.
+- While the vault is unlocked, the key that opens it is in the browser's session memory.
+  What the extension does and does not defend against on a compromised computer is in the
+  [threat model](threat-model.md) and the [security model](security-model.md).
+- With auto-lock set to Never, the vault stays unlocked until the operating system's screen
+  locks or the browser closes.

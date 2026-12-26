@@ -6,9 +6,11 @@ This document covers how the project relates to the rest of the web: how it work
 
 The project is designed around a hard split between two operating modes, so that the product is useful immediately and improves later rather than depending on a future that may never arrive.
 
-### Legacy mode (today, ~100% of the web)
+### Legacy mode (the only mode that exists today)
 
 Legacy mode requires *zero* cooperation from the site. The extension detects the site's ordinary signup/login form, classifies its fields, and fills in a generated identity: an email alias, a per-service username, a random password, or — where supported — a passkey.
+
+Implemented today: form detection, field classification, real/synthetic/nonsense values, and a generated random password saved per site. Planned: the email alias (needs a provider integration, Phase 9) and passkeys for sites. The sketch below shows the full intended flow.
 
 ```text
 Browser Extension
@@ -24,7 +26,7 @@ saves the credential locally
 
 From the site's point of view, this looks like an ordinary account. The site never needs to know this system exists. This is what makes the product usable on day one, on the web as it actually exists, rather than only on a hypothetical future web that has adopted a new standard.
 
-### Native mode (future, opt-in per site)
+### Native mode (planned, opt-in per site; nothing is built)
 
 Sites that choose to adopt the project's future Private Identity SDK get a fundamentally more capable relationship with the vault:
 
@@ -46,38 +48,38 @@ Native mode unlocks things legacy mode structurally cannot do:
 - attribute verification (e.g. proof of age) without handing over the underlying data
 - revocation
 
-## The four-phase evolution
+## The four-stage evolution
 
-The source brainstorm frames this as a four-phase progression, and the key point is the one at the end: **the user never has to wait for the internet to change.** Each phase delivers standalone value; later phases are additive, not prerequisites for the earlier ones being useful.
+The original design frames this as a four-stage progression, and the key point is the one at the end: **the user never has to wait for the internet to change.** Each stage delivers standalone value; later stages are additive, not prerequisites for the earlier ones being useful. These are stages of how sites authenticate, not the numbered build phases in [roadmap.md](roadmap.md).
 
 ```text
-Phase 1
+Stage 1
 Password + email
         ↓
 Our extension protects it
 
-Phase 2
+Stage 2
 Passkeys
         ↓
 Our identity layer protects it
 
-Phase 3
+Stage 3
 Private Identity SDK
         ↓
 Sites understand our identity
 
-Phase 4
+Stage 4
 Selective Disclosure
         ↓
 Sites receive only what's necessary
 ```
 
-- **Phase 1** — the site still only knows "email + password." The extension's value is entirely in isolation and generation: a different alias and password per site, so a breach on one site doesn't cascade to others.
-- **Phase 2** — passkeys replace the password as the authentication mechanism, but the identity layer (which site gets which identity, what data is disclosed) is still ours to manage.
-- **Phase 3** — sites that adopt the SDK get a real protocol relationship with the vault instead of a form-filling relationship.
-- **Phase 4** — the protocol is expressive enough that sites can ask for a specific claim (e.g. "is this person over 18") and get a proof, not the underlying personal data.
+- **Stage 1** — the site still only knows "email + password." The extension's value is entirely in isolation and generation: a different alias and password per site, so a breach on one site doesn't cascade to others. This is the only stage with any implementation today, and the per-site alias part of it is still planned.
+- **Stage 2** — passkeys replace the password as the authentication mechanism, but the identity layer (which site gets which identity, what data is disclosed) is still ours to manage.
+- **Stage 3** — sites that adopt the SDK get a real protocol relationship with the vault instead of a form-filling relationship.
+- **Stage 4** — the protocol is expressive enough that sites can ask for a specific claim (e.g. "is this person over 18") and get a proof, not the underlying personal data.
 
-This progression is why the roadmap (`docs/roadmap.md`) treats Phases 9–11 as later, optional extensions rather than MVP requirements: the MVP is fully useful while sitting entirely in Phase 1 of this evolution.
+This progression is why the roadmap treats Phases 12–14 (Private Identity Protocol, Selective Disclosure, Experimental SDK) as later, optional extensions rather than MVP requirements: the MVP is fully useful while sitting entirely in Stage 1 of this evolution.
 
 ## Selective disclosure: adopt SD-JWT, don't invent a scheme
 
@@ -102,7 +104,7 @@ Result:
 ✕ name/email not revealed
 ```
 
-For the MVP, the data model should be *structured* so SD-JWT can slot in later (claims as discrete, independently-disclosable fields) even before the disclosure mechanism itself is implemented — see `docs/data-model.md` for the current shape of that structure. The actual SD-JWT integration is Phase 10 of the roadmap.
+For the MVP, the data model should be *structured* so SD-JWT can slot in later (claims as discrete, independently-disclosable fields) even before the disclosure mechanism itself is implemented — see `docs/data-model.md` for the current shape of that structure. The actual SD-JWT integration is Phase 13 of the roadmap and is not started.
 
 ## Deliberately deferred: DID / VC infrastructure
 
@@ -130,7 +132,7 @@ That combination already gets isolation, non-correlation between services, and c
 
 ## The eventual Private Login Protocol
 
-Once the project has its own native protocol (Phase 9), the login ceremony is designed to look like this:
+Once the project has its own native protocol (Phase 12; not started), the login ceremony is designed to look like this:
 
 ```text
 Site
@@ -175,7 +177,7 @@ Identity.request({
 })
 ```
 
-The roadmap's Phase 11 deliverable is a demo site that proves the whole loop end to end: signup, attribute request, authentication, and selective disclosure, all through this API. Until that demo exists and works, the SDK should be treated as a sketch, not a commitment to a specific shape.
+The roadmap's Phase 14 deliverable is a demo site that proves the whole loop end to end: signup, attribute request, authentication, and selective disclosure, all through this API. Until that demo exists and works, the SDK should be treated as a sketch, not a commitment to a specific shape.
 
 ## Why blockchain isn't in the core
 

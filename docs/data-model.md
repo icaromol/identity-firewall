@@ -45,12 +45,14 @@ Every attribute the vault might hold is assigned a sensitivity level, and each l
 
 | Level | Examples | Default behavior |
 |---|---|---|
-| **Public** | country, language, timezone | Allow automatically |
-| **Private** | email, username | Alias, if an alias provider is configured (`AliasProviderConfig.provider != "none"`); otherwise Ask |
-| **Sensitive** | full name, phone, address | Ask |
-| **Highly Sensitive** | national ID/CPF, official documents, financial information | Ask + require biometric authorization |
+| **Public** | country, language, timezone (planned; no stored field has this level yet) | Allow automatically |
+| **Private** | email (`username` is planned, not a stored field yet) | Ask today. Planned: Alias once an alias provider integration exists (`AliasProviderConfig.provider` is always `none` today) |
+| **Sensitive** | full name, phone, address, birth date | Name, address, and birth date: Ask. Phone: Deny |
+| **Highly Sensitive** | national ID/CPF (implemented). Official documents and financial information are planned | Ask (never auto-resolved to a real or fabricated value). Planned: require biometric authorization |
 
-These defaults are exactly that — defaults. The Policy Engine (`docs/privacy-model.md`, sibling doc) can override them per site or per user rule (e.g. "never share phone automatically," "shopping sites can get name + address but never CPF"), and government/financial sites are treated as a distinct high-trust category that disables automatic responses entirely regardless of field sensitivity — see `docs/threat-model.md` and `docs/privacy-model.md` (sibling docs) for that behavior.
+The stored `PersonalData` fields today are exactly six: name, email, phone, national ID, address, and birth date. The sensitivity levels and default actions above live in `shared/vault-schema.ts` (`PERSONAL_DATA_FIELD_SENSITIVITY`, `PERSONAL_DATA_FIELD_DEFAULT_ACTION`).
+
+These defaults are exactly that — defaults. The Policy Engine (`docs/privacy-model.md`, sibling doc) can override them per field globally or per site (a rule per field type, optionally scoped to one origin), and a site the user has put in safe mode always resolves to Ask regardless of any stored rule — see `docs/privacy-model.md` for that behavior. Rules that bundle several fields (e.g. "name + address but never CPF" for a category of sites) are planned, not implemented.
 
 ## Response types per field
 
@@ -64,7 +66,7 @@ When a site requests a given field, the vault can respond in one of five ways:
 | **Nonsense** | A deliberately implausible or garbage value | Name → `Xablau 9000` |
 | **Deny** | Nothing is sent | Phone → *not sent* |
 
-**Caveat that must hold everywhere this model is applied:** synthetic and nonsense values must never be used where a real value is legally or functionally required. This specifically includes banking, government, healthcare, insurance, payments, contracts, and official-ID contexts. Feeding a fabricated CPF or name into a financial or government system is not a privacy feature — it's a way to break the user's own account or run afoul of a legal requirement. The Identity Firewall is expected to recognize these high-trust categories and disable automatic synthetic/nonsense responses for them by default (see `docs/threat-model.md`, sibling doc, for the "government/financial sites" handling).
+**Caveat that must hold everywhere this model is applied:** synthetic and nonsense values must never be used where a real value is legally or functionally required. This specifically includes banking, government, healthcare, insurance, payments, contracts, and official-ID contexts. Feeding a fabricated CPF or name into a financial or government system is not a privacy feature — it's a way to break the user's own account or run afoul of a legal requirement. For sites the user has marked as safe mode, the Identity Firewall asks for every field instead of resolving anything automatically. It does not detect such sites by itself; see `docs/privacy-model.md` for how safe mode works today.
 
 ## "Optional" is not ground truth
 
@@ -74,7 +76,7 @@ Consequently, the classifier's job is to report a field as **"apparently optiona
 
 ## Generated passwords (Phase 5)
 
-The local password generator (`background/vault/credentials/passwordGenerator.ts`) produces a 20-character string by default, drawn from a fixed 80-character set: uppercase and lowercase Latin letters, digits, and 18 symbols (``!@#$%^&*()-_=+[]{}``) chosen to be broadly accepted by real-world password policies — no space, no quote/backslash characters that occasionally trip up naive form validators. `crypto.getRandomValues` (Web Crypto) is the only randomness source, with rejection sampling to keep every charset character equally likely rather than a plain modulo, which would slightly favor the charset's first 16 entries (256 isn't evenly divisible by 80). 20 characters against an 80-character alphabet is roughly 126 bits of entropy (log2(80) ≈ 6.32 bits/char × 20) — comfortably beyond what any realistic offline attack budget threatens, and long enough that trimming the charset for readability was judged not worth the entropy cost.
+The local password generator (`shared/passwordGenerator.ts`) produces a 20-character string by default, drawn from a fixed 80-character set: uppercase and lowercase Latin letters, digits, and 18 symbols (``!@#$%^&*()-_=+[]{}``) chosen to be broadly accepted by real-world password policies — no space, no quote/backslash characters that occasionally trip up naive form validators. `crypto.getRandomValues` (Web Crypto) is the only randomness source, with rejection sampling to keep every charset character equally likely rather than a plain modulo, which would slightly favor the charset's first 16 entries (256 isn't evenly divisible by 80). 20 characters against an 80-character alphabet is roughly 126 bits of entropy (log2(80) ≈ 6.32 bits/char × 20) — comfortably beyond what any realistic offline attack budget threatens, and long enough that trimming the charset for readability was judged not worth the entropy cost.
 
 ## Where the rest of this lives
 

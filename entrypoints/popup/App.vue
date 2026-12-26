@@ -58,6 +58,7 @@ import UiToastHost from '../../components/ui/UiToastHost.vue';
 import UiToggle from '../../components/ui/UiToggle.vue';
 import UiTooltip from '../../components/ui/UiTooltip.vue';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
+import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
 import { getFieldKey } from '../../shared/fieldKey';
 import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
@@ -261,8 +262,13 @@ function onDecisionChange(formIndex: number, fieldKey: string, event: Event): vo
   if (value) firewall.setDecision(formIndex, fieldKey, value as ResponseType);
 }
 
+const autoSafeModeReason = computed(() =>
+  firewall.origin ? getAutoSafeModeReason(firewall.origin) : null,
+);
+
 // biome-ignore lint/correctness/noUnusedVariables: called from @change in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function toggleHighTrust(): Promise<void> {
+  if (autoSafeModeReason.value) return;
   // Mirrors the store's own re-entrancy guard (toggleHighTrust's early
   // `if (... this.togglingHighTrust) return;`) -- without duplicating it
   // here, a double-click racing ahead of the checkbox's own :disabled
@@ -585,7 +591,7 @@ async function submitUnlockPassphrase() {
         <UiTooltip v-slot="{ id }" text="Always ask, ignore saved policies for this site.">
           <UiToggle
             :model-value="firewall.isHighTrustOrigin"
-            :disabled="firewall.togglingHighTrust"
+            :disabled="firewall.togglingHighTrust || autoSafeModeReason !== null"
             :aria-describedby="id"
             @update:model-value="toggleHighTrust()"
           >
@@ -602,8 +608,15 @@ async function submitUnlockPassphrase() {
 
       <p v-if="firewall.isHighTrustOrigin" class="mt-2 flex items-start gap-1.5 text-amber-600">
         <TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        This site has been identified as a government/financial service. Automatic identity
-        autofill has been disabled.
+        <template v-if="autoSafeModeReason">
+          Safe mode is on automatically: this site's address matches a
+          {{ autoSafeModeReason }} service. It cannot be turned off, and automatic
+          identity autofill has been disabled.
+        </template>
+        <template v-else>
+          You marked this site as a government/financial service. Automatic identity autofill has
+          been disabled.
+        </template>
       </p>
 
       <div v-if="firewall.autoFilled.length > 0" class="mt-2" data-testid="auto-filled">
