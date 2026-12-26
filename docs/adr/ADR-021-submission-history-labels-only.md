@@ -20,7 +20,7 @@ The user wants to see what was sent to each site, and to answer "which sites hav
 - The Dashboard deletes one site's records or all of them: Privacy Ledger entries and submitted-field entries, including any still waiting in `storage.session`. Firewall rules, Safe Mode choices and saved logins are separate and stay; a saved login is deleted on its own. Deleting needs the vault unlocked, is accepted only from the extension's own pages (a content script is refused), and runs in the same queue as the appends, so a concurrent submission is not lost.
 
 ## Consequences
-- The vault now lists sites the extension never filled, where personal data was typed. The number of sites is not capped; records stay until the user deletes them.
+- The vault now lists sites the extension never filled, where personal data was typed. The number of sites is not capped, but each site keeps at most 500 entries: the oldest go first, with the exception above for the newest entry of each data type typed and each filled by the extension.
 - The type is a guess from the page's markup. A field called `company_name` counts as a name; a phone field with an unrecognizable name is missed. A value the site itself prefilled, or one a password manager filled, counts as typed.
 - A checkbox being listed implies it was checked.
 - Deleting is local: the site keeps what it received, and earlier backup files keep what was deleted. A site whose records were deleted counts as never filled until the extension fills it again.

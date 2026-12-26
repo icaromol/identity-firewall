@@ -18,6 +18,8 @@ export const useSavedLoginsStore = defineStore('savedLogins', {
     error: null as string | null,
     /** Bumped on every lock: a reply asked for before it is discarded. */
     generation: 0,
+    /** Only the reply to the newest fetch is applied. */
+    latestRequest: 0,
   }),
   actions: {
     async fetchLogins(): Promise<void> {
@@ -28,13 +30,16 @@ export const useSavedLoginsStore = defineStore('savedLogins', {
         this.logins = [];
       });
       const generation = this.generation;
+      this.latestRequest += 1;
+      const request = this.latestRequest;
       const message: GetSavedLoginsMessage = { type: 'GET_SAVED_LOGINS' };
       try {
         const response: MessageResponse<SavedLogin[]> = await browser.runtime.sendMessage(message);
-        if (generation !== this.generation) return;
+        if (generation !== this.generation || request !== this.latestRequest) return;
         if (response.ok) this.logins = response.data;
         else this.error = response.error;
       } catch (err) {
+        if (request !== this.latestRequest) return;
         this.error = err instanceof Error ? err.message : String(err);
       }
     },

@@ -44,20 +44,21 @@ export const useAllSitesLedgerStore = defineStore('allSitesLedger', {
   actions: {
     /** Every site's records when origin is null. True once they are gone. */
     async deleteRecords(origin: string | null): Promise<boolean> {
-      this.deleteError = null;
+      let failure: string | null = null;
       const message: DeleteSiteRecordsMessage | DeleteAllRecordsMessage =
         origin === null
           ? { type: 'DELETE_ALL_RECORDS' }
           : { type: 'DELETE_SITE_RECORDS', payload: { origin } };
       try {
         const response: MessageResponse<undefined> = await browser.runtime.sendMessage(message);
-        if (!response.ok) this.deleteError = response.error;
+        if (!response.ok) failure = response.error;
       } catch (err) {
-        this.deleteError = err instanceof Error ? err.message : String(err);
+        failure = err instanceof Error ? err.message : String(err);
       }
+      this.deleteError = failure;
       // Quiet: the view and its filters stay on screen while it reloads.
       await this.fetchLedger(true);
-      return this.deleteError === null;
+      return failure === null;
     },
 
     async fetchLedger(quiet = false): Promise<void> {

@@ -244,9 +244,10 @@ login keeps the records. All of it is local: **the site keeps whatever it alread
 received**, and your account there is not touched. It cannot be undone, except by restoring
 a backup made earlier.
 
-After a site's records are deleted, the extension no longer knows it had filled that site,
-so from then on only fields recognized as personal data are recorded, until it fills there
-again. A new login you submit can be saved again.
+After a site's records are deleted, the history no longer counts that site as filled, so
+new submissions there record only fields recognized as personal data, until the extension
+fills it again. The list of fields filled in the current browser session, shown in the
+popup, is not cleared. A new login you submit can be saved again.
 
 ## 10. Other settings
 
