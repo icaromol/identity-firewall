@@ -297,10 +297,12 @@ export const PrivacyLedgerEntrySchema = z.object({
 export type PrivacyLedgerEntry = z.infer<typeof PrivacyLedgerEntrySchema>;
 
 // --- Submitted forms (ADR-021) ---
-// Labels only. There is deliberately no place here for a value.
+// Labels and data types only. There is deliberately no place here for a value.
 export const SubmittedLabelSchema = z.object({
   label: z.string(),
   filledByExtension: z.boolean(),
+  // null: not personal data. Absent: recorded before types were, so unknown.
+  dataType: PersonalDataFieldNameSchema.nullable().optional(),
 });
 
 export const SubmissionEntrySchema = z.object({

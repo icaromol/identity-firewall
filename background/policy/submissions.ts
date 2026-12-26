@@ -1,5 +1,5 @@
-// The per-site history of submitted forms (ADR-021): labels, who filled each
-// field and when -- never a value. It lives in the vault index next to the
+// The per-site history of submitted forms (ADR-021): labels, data types, who
+// filled each field and when -- never a value. It lives in the vault index next to the
 // Privacy Ledger, so it is encrypted and backed up with it.
 
 import { browser } from 'wxt/browser';
@@ -26,23 +26,46 @@ async function readPending(): Promise<SubmissionEntry[]> {
   return (stored[PENDING_KEY] as SubmissionEntry[] | undefined) ?? [];
 }
 
-// Only sites where the extension has filled something are recorded.
+// Over the limit, the newest entry of each data type and route stays: the
+// filter below and the exposure summary read their evidence from this history.
+function withinLimit(entries: SubmissionEntry[]): Set<SubmissionEntry> {
+  const newest = new Map<string, SubmissionEntry>();
+  for (const entry of entries) {
+    for (const { dataType, filledByExtension } of entry.fields) {
+      if (dataType === null && !filledByExtension) continue;
+      newest.set(`${dataType ?? 'unknown'}:${filledByExtension}`, entry);
+    }
+  }
+  const kept = new Set(newest.values());
+  for (const entry of entries.toReversed()) {
+    if (kept.size >= MAX_ENTRIES_PER_ORIGIN) break;
+    kept.add(entry);
+  }
+  return kept;
+}
+
+// A site the extension has filled keeps every field sent to it. Any other site
+// keeps only the fields recognized as personal data.
 async function append(entries: SubmissionEntry[]): Promise<number> {
   const { privacyLedger, submissionHistory } = await readVaultIndex();
   const filledSites = new Set([
     ...privacyLedger.filter((e) => Object.keys(e.disclosedFields).length > 0).map((e) => e.origin),
-    ...submissionHistory.map((e) => e.origin),
-    ...entries.filter((e) => e.fields.some((f) => f.filledByExtension)).map((e) => e.origin),
+    ...[...submissionHistory, ...entries]
+      .filter((e) => e.fields.some((f) => f.filledByExtension))
+      .map((e) => e.origin),
   ]);
-  const kept = entries.filter((e) => filledSites.has(e.origin));
+  const kept = entries.flatMap((entry) => {
+    if (filledSites.has(entry.origin)) return [entry];
+    const fields = entry.fields.filter((f) => f.dataType);
+    return fields.length > 0 ? [{ ...entry, fields }] : [];
+  });
   if (kept.length === 0) return 0;
 
   await updateVaultIndex((draft) => {
     let history = [...draft.submissionHistory, ...kept];
     for (const origin of new Set(kept.map((e) => e.origin))) {
-      const ofOrigin = history.filter((e) => e.origin === origin);
-      const dropped = new Set(ofOrigin.slice(0, -MAX_ENTRIES_PER_ORIGIN));
-      history = history.filter((e) => !dropped.has(e));
+      const keep = withinLimit(history.filter((e) => e.origin === origin));
+      history = history.filter((e) => e.origin !== origin || keep.has(e));
     }
     return { ...draft, submissionHistory: history };
   });

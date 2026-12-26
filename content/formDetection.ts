@@ -12,6 +12,7 @@
 // roots, everything testable lives in a plain module a Vitest test can
 // import directly without going through WXT's entrypoint machinery.
 
+import { classifyField } from '../background/firewall/classifier';
 import type {
   DetectedField,
   DetectedForm,
@@ -22,6 +23,7 @@ import type {
 } from '../shared/messages';
 import { MAX_SUBMITTED_FIELDS } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
+import type { PersonalDataFieldName } from '../shared/vault-schema';
 import { fieldLabel, typedValues } from './fieldLabel';
 
 // Named once and reused by both functions below, rather than duplicating
@@ -96,11 +98,18 @@ function carriesData(el: DetectableFieldElement): boolean {
   return el.value !== '';
 }
 
+// Which of the user's data a field takes, by the same rules that fill it. A tick
+// or a choice is not the data itself, whatever the control is called.
+function dataTypeOf(el: DetectableFieldElement): PersonalDataFieldName | null {
+  if (el.type === 'checkbox' || el.type === 'radio') return null;
+  return classifyField(extractField(el)).fieldType;
+}
+
 // What this page already sent, in memory only: a later step of the same page
 // may name it in a label.
 const sentValues = new Set<string>();
 
-/** The FIELDS_SUBMITTED message: labels of what was sent, never values. */
+/** The FIELDS_SUBMITTED message: labels and data types of what was sent, never values. */
 export function buildFieldsSubmittedMessage(
   form: HTMLFormElement,
   href: string,
@@ -112,6 +121,7 @@ export function buildFieldsSubmittedMessage(
   const fields = sent.slice(0, MAX_SUBMITTED_FIELDS).map((el) => ({
     label: fieldLabel(el, typed),
     filledByExtension: filledByExtension(el),
+    dataType: dataTypeOf(el),
   }));
   if (fields.length === 0) return null;
   for (const value of typedValues(sent)) sentValues.add(value);

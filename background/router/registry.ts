@@ -16,7 +16,7 @@ import { handleCreateServiceIdentity, handleGetServiceIdentity } from '../identi
 import { handleClearLogs, handleGetLogs, handleRecordLogEntry } from '../logging/handler';
 import {
   handleDeletePolicy,
-  handleGetAllPrivacyLedger,
+  handleGetAllExposure,
   handleGetPolicies,
   handleGetPrivacyLedger,
   handleSetHighTrustOrigin,
@@ -219,9 +219,9 @@ export const registry: Registry = {
     capability: 'policy',
     handle: (message) => handleGetPrivacyLedger(message),
   },
-  GET_ALL_PRIVACY_LEDGER: {
+  GET_ALL_EXPOSURE: {
     capability: 'policy',
-    handle: (message) => handleGetAllPrivacyLedger(message),
+    handle: (message) => handleGetAllExposure(message),
   },
   GET_APP_SETTINGS: {
     capability: 'settings',

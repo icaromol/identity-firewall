@@ -191,10 +191,19 @@ session storage, which the browser clears when it closes.
 
 ## 9. What each site knows, and the record of submitted fields
 
-- **What this site knows about you** in the popup, and **Who knows what about me** in the
-  Dashboard, list per site which fields were sent and with which answer (real,
-  synthetic, nonsense), which were denied, and the time of the last access. They hold
-  field names and answers, not the values.
+- **What this site knows about you** in the popup lists which fields were sent and with
+  which answer (real, synthetic, nonsense), which were denied, and the time of the last
+  access. It holds field names and answers, not the values.
+- **Who knows what about me** in the Dashboard answers "which sites have my data, and which
+  data". At the top, how many sites have your real data, have fake data, or were denied (one
+  site can count in more than one). Below, **By site** shows each kind of data with the
+  answers given, whether it was typed or filled, and the first and last date. **By data
+  type** shows, for example, every site that has your phone. Both can be filtered by data
+  type and by real, fake or denied, and searched by site address.
+  - **Real** means the extension filled your real value or a saved login, or you typed into
+    a field of that kind and sent it. What you typed is not compared with your stored data.
+  - Once a site got real data it stays in Real, even if you deny it later.
+  - **Unknown** is history recorded before the kind of data was kept.
 - **Forms sent to this site** in the popup shows, for each form you submitted, the time
   and the name of each field with the word "extension" or "typed", telling you whether
   the extension filled it or you did. It only holds the **label** of each field, **never
@@ -202,9 +211,13 @@ session storage, which the browser clears when it closes.
 
 Details of the record of submitted fields:
 
-- It is kept only for sites where the extension has filled something.
-- It keeps the last 500 entries per site, encrypted in the vault, and it is part of
-  backups.
+- It is kept for every site where you send a form, typed by hand included. On a site the
+  extension has never filled, only fields recognized as personal data are kept.
+- The kind of data is guessed from the field's markup, so it can be wrong or missed. A value
+  the site prefilled, or that a password manager filled, counts as typed.
+- It keeps up to 500 entries per site, encrypted in the vault, and it is part of
+  backups. Past that the oldest are removed, but the most recent evidence of each kind of
+  data, typed or filled by the extension, is kept.
 - E-mail addresses, numbers of 5 or more digits and masked numbers are replaced with `…`
   in labels. A label that repeats something you typed in the same form shows
   `(label hidden)`. So an ordinary label may look blank at times.

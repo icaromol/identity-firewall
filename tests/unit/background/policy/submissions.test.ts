@@ -11,6 +11,7 @@ import {
   clearCachedUnlockKey,
   initializeVaultIndex,
   setCachedUnlockKey,
+  updateVaultIndex,
 } from '../../../../background/vault/storage';
 import { bytesToBase64 } from '../../../../shared/bytes';
 import { FieldsSubmittedMessageSchema } from '../../../../shared/messages';
@@ -19,10 +20,10 @@ import { VaultIndexSchema } from '../../../../shared/vault-schema';
 const ORIGIN = 'https://example.com';
 const bits = new Uint8Array(32).fill(7);
 
-const submit = (filledByExtension: boolean, origin = ORIGIN) =>
+const submit = (filledByExtension: boolean, dataType: 'name' | null = null) =>
   handleFieldsSubmitted({
     type: 'FIELDS_SUBMITTED',
-    payload: { origin, fields: [{ label: 'Name', filledByExtension }] },
+    payload: { origin: ORIGIN, fields: [{ label: 'Name', filledByExtension, dataType }] },
   });
 
 const history = () =>
@@ -48,7 +49,23 @@ beforeEach(async () => {
 });
 
 describe('submission history', () => {
-  it('records only sites the extension has filled, typed forms included afterwards', async () => {
+  it('keeps only personal-data fields until the extension has filled the site', async () => {
+    const message = (label: string, dataType: 'email' | null) => ({
+      label,
+      filledByExtension: false,
+      dataType,
+    });
+    await handleFieldsSubmitted({
+      type: 'FIELDS_SUBMITTED',
+      payload: { origin: ORIGIN, fields: [message('Search', null), message('Mail', 'email')] },
+    });
+    // A typed record does not make the site a filled one.
+    expect(await submit(false)).toEqual({ recorded: false });
+
+    expect((await history()).map((e) => e.fields)).toEqual([[message('Mail', 'email')]]);
+  });
+
+  it('records every field of a filled site, typed forms included afterwards', async () => {
     expect(await submit(false)).toEqual({ recorded: false });
     expect(await submit(true)).toEqual({ recorded: true });
     expect(await submit(false)).toEqual({ recorded: true });
@@ -76,13 +93,58 @@ describe('submission history', () => {
   });
 });
 
+describe('submission history over the per-site limit', () => {
+  const entry = (at: number, filledByExtension: boolean, dataType: 'name' | 'email' | null) => ({
+    origin: ORIGIN,
+    at,
+    fields: [{ label: 'Field', filledByExtension, dataType }],
+  });
+  const seed = (first: ReturnType<typeof entry>) =>
+    updateVaultIndex((draft) => ({
+      ...draft,
+      submissionHistory: [
+        first,
+        ...Array.from({ length: 499 }, (_, i) => entry(i + 2, false, 'name')),
+      ],
+    }));
+
+  it('keeps the only proof that the extension filled the site', async () => {
+    await seed(entry(1, true, null));
+    await submit(false, 'name');
+
+    const kept = await history();
+    expect(kept).toHaveLength(500);
+    expect(kept[0]?.at).toBe(1);
+    expect(kept[1]?.at).toBe(3);
+    // Still a filled site: a field with no data type is recorded.
+    expect(await submit(false)).toEqual({ recorded: true });
+    expect((await history())[0]?.at).toBe(1);
+  });
+
+  it('keeps the only proof of a typed data type', async () => {
+    await seed(entry(1, false, 'email'));
+    await submit(false, 'name');
+
+    const kept = await history();
+    expect(kept).toHaveLength(500);
+    expect(kept[0]).toEqual(entry(1, false, 'email'));
+    expect(kept[1]?.at).toBe(3);
+  });
+});
+
 describe('FIELDS_SUBMITTED labels', () => {
   it('are cleaned again by the background, whatever the sender did', () => {
     const { payload } = FieldsSubmittedMessageSchema.parse({
       type: 'FIELDS_SUBMITTED',
       payload: {
         origin: 'https://example.com',
-        fields: [{ label: 'Sent to a@example.com, +55 11 98765-4321', filledByExtension: false }],
+        fields: [
+          {
+            label: 'Sent to a@example.com, +55 11 98765-4321',
+            filledByExtension: false,
+            dataType: null,
+          },
+        ],
       },
     });
     expect(payload.fields[0]?.label).toBe('Sent to …, …');

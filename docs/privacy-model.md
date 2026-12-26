@@ -206,7 +206,7 @@ Authorization:
 Fingerprint
 ```
 
-Two views aggregate this history into a standing answer to **"What does this site know about me?"**: a per-site section in the popup, and a "Who knows what about me" tab in the Dashboard (Options page) that lists every origin with a recorded disclosure or denial. The sketch below is a mockup; it shows an identity name and a username field that the built views do not have.
+The Dashboard view also joins it with the record of submitted fields ([ADR-021](adr/ADR-021-submission-history-labels-only.md)), by site and by data type. Two views aggregate this history into a standing answer to **"What does this site know about me?"**: a per-site section in the popup, and a "Who knows what about me" tab in the Dashboard (Options page) that lists every origin with a recorded disclosure or denial. The sketch below is a mockup; it shows an identity name and a username field that the built views do not have.
 
 ```text
 GITHUB

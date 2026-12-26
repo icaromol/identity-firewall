@@ -32,7 +32,7 @@ What the content script does on a page:
 
 - Reads the structure of each form (field types, names, ids, autocomplete hints, labels)
   and reports it to the extension's background process.
-- Listens for `submit` events, to record which fields were sent (labels only) and to
+- Listens for `submit` events, to record which fields were sent (labels and kind of data, never values) and to
   capture a login from a form that has a password field.
 - Writes values into form fields when the background process tells it to, after checking
   that each field is visible.

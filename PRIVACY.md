@@ -38,8 +38,12 @@ under each passkey you add. Three parts, each encrypted separately:
 
 - **Index:** the root secret, the list of sites that have an identity, your rules, the Safe
   Mode sites you chose, the Privacy Ledger (per site: which fields were sent with which
-  answer, which were denied, and when) and the record of submitted fields (labels only,
-  never values, at most 500 per site; see [ADR-021](docs/adr/ADR-021-submission-history-labels-only.md)).
+  answer, which were denied, and when) and the record of submitted fields (labels and the
+  kind of data, such as e-mail or phone, never values, at most 500 per site; see
+  [ADR-021](docs/adr/ADR-021-submission-history-labels-only.md)). "Record which fields are
+  sent" is on by default and covers **every site** where you send a form, including what you
+  typed by hand: on a site the extension never filled, only the fields recognized as personal
+  data are recorded.
 - **Personal data:** name, e-mail, phone, address, birth date and national ID, as you
   entered them.
 - **One block per site:** that site's saved logins (username and password).
@@ -82,7 +86,8 @@ A content script runs on every `http` and `https` page. It reads:
   labels. Labels are untrusted page text and are cleaned of e-mail addresses and long
   numbers before they are recorded.
 - On submit, only for the submitted-field record: the label of each field that carries
-  data, and whether the extension filled it. The values are not sent.
+  data, its kind of personal data if recognized, and whether the extension filled it. This
+  happens for what you type by hand too. The values are not sent.
 - On submit of a form that has a password field: the typed values, to offer to save a login.
   They go to the extension's own background process, not to the page or the network.
 
