@@ -175,7 +175,7 @@ Each entry records (`PrivacyLedgerEntry` in `shared/vault-schema.ts`):
 - `at` (timestamp)
 - `origin` (the requesting site)
 - `requestedFields`
-- `disclosedFields` (each disclosed field with the **value type** given: real / synthetic / nonsense)
+- `disclosedFields` (each disclosed field with the **value type** given: real / alias / synthetic / nonsense)
 - `deniedFields`
 - `authorizationMethod`, which is always `null` today. The field exists so a future biometric or PIN gate has somewhere to record itself, but no such gate exists yet.
 

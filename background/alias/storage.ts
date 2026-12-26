@@ -28,7 +28,6 @@ async function openSite(index: VaultIndex, origin: CanonicalOrigin) {
 }
 
 async function readAlias(index: VaultIndex, origin: CanonicalOrigin): Promise<AliasRecord | null> {
-  if (!index.serviceIdentities[origin]?.aliasCount) return null;
   const site = await openSite(index, origin);
   if (!site) return null;
   const { aliases } = await readSitePayload(site.meta.payloadStorageKey, site.siteKey);
@@ -60,10 +59,20 @@ function requireAccount(index: VaultIndex): { apiKey: string; domain: string } {
   return { apiKey, domain };
 }
 
+// Another account may have been connected while a request was in flight.
+async function assertSameAccount(account: ReturnType<typeof requireAccount>): Promise<void> {
+  const { provider, apiKey, domain } = (await readVaultIndex()).aliasProviderConfig;
+  if (provider !== 'addy' || apiKey !== account.apiKey || domain !== account.domain) {
+    throw new Error('The addy.io account changed while creating the alias. Try again.');
+  }
+}
+
+const DISABLED = 'The alias for this site is disabled. Enable it on addy.io to use it.';
+
 // The alias this site can be filled with right now, without any network call.
 export async function findSiteAlias(origin: CanonicalOrigin): Promise<string | null> {
   const record = await readAlias(await readVaultIndex(), origin);
-  return record?.active ? record.value : null;
+  return record?.active && !record.pendingDisable ? record.value : null;
 }
 
 // Creates at addy.io: call it only for a fill the user clicked.
@@ -71,14 +80,21 @@ export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
   return enqueue(async () => {
     const index = await readVaultIndex();
     const record = await readAlias(index, origin);
-    if (record?.active) return record.value;
+    if (record?.active && !record.pendingDisable) return record.value;
 
-    const { apiKey, domain } = requireAccount(index);
+    const account = requireAccount(index);
+    const { apiKey, domain } = account;
     if (record?.providerAliasId) {
       const remote = await getAlias(apiKey, record.providerAliasId);
-      if (!remote.active) {
-        throw new Error('The alias for this site is disabled. Enable it on addy.io to use it.');
+      if (record.pendingDisable) {
+        if (remote.active) {
+          throw new Error(
+            'Disabling the alias for this site did not finish. Press Disable again on the Dashboard.',
+          );
+        }
+        await writeAlias(origin, { ...record, active: false, pendingDisable: undefined });
       }
+      if (!remote.active) throw new Error(DISABLED);
       await writeAlias(origin, { ...record, active: true });
       return record.value;
     }
@@ -86,7 +102,12 @@ export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
     // Before the request, so that saving the answer has nothing left to set up.
     await createServiceIdentity(origin);
     const note = `Identity Firewall: ${origin}`;
-    const alias = (await findAlias(apiKey, note)) ?? (await createAlias(apiKey, domain, note));
+    let alias = await findAlias(apiKey, note);
+    if (!alias) {
+      await assertSameAccount(account);
+      alias = await createAlias(apiKey, domain, note);
+    }
+    await assertSameAccount(account);
     await writeAlias(origin, {
       provider: 'addy',
       providerAliasId: alias.id,
@@ -117,7 +138,10 @@ export function disableSiteAlias(origin: CanonicalOrigin): Promise<void> {
     const index = await readVaultIndex();
     const record = await readAlias(index, origin);
     if (!record?.providerAliasId) throw new Error(`No alias for ${origin}`);
-    await deactivateAlias(requireAccount(index).apiKey, record.providerAliasId);
-    await writeAlias(origin, { ...record, active: false });
+    const { apiKey } = requireAccount(index);
+    // Saved first: the reply to the DELETE may never arrive.
+    await writeAlias(origin, { ...record, pendingDisable: true });
+    await deactivateAlias(apiKey, record.providerAliasId);
+    await writeAlias(origin, { ...record, active: false, pendingDisable: undefined });
   });
 }

@@ -147,6 +147,8 @@ personal-data fields are answered; it does not affect capturing or filling a sav
   Connect, or connect from the Dashboard's Configuration tab.
 - A restored backup holds the key but not the permission: connect again.
 - There is no button to delete an alias or to replace a disabled one.
+- Opening and saving the vault with an earlier version of the extension drops an alias's
+  "disabled" state.
 
 ## Passkeys
 

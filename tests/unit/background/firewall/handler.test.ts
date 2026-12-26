@@ -234,6 +234,7 @@ describe('handleSubmitFieldDecisions', () => {
         formIndex: 0,
         values: { [EMAIL_FIELD_KEY]: 'user@example.com' },
         userClicked: true,
+        origin: 'https://example.com',
       },
     });
   });

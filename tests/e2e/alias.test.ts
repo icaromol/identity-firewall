@@ -60,7 +60,7 @@ async function fakeAddy(context: BrowserContext): Promise<FakeAddy> {
     if (call === 'GET /aliases') {
       const search = new URL(request.url()).searchParams.get('filter[search]') ?? '';
       if (search.length > 50) return route.fulfill({ status: 422 });
-      return route.fulfill({ json: { data: aliases } });
+      return route.fulfill({ json: { data: aliases, meta: { last_page: 1 } } });
     }
     if (call === 'POST /aliases') {
       const { description } = request.postDataJSON();

@@ -18,7 +18,10 @@ const AliasSchema = z.object({
 export type AddyAlias = z.infer<typeof AliasSchema>;
 
 const OneAliasSchema = z.object({ data: AliasSchema });
-const AliasPageSchema = z.object({ data: z.array(AliasSchema) });
+const AliasPageSchema = z.object({
+  data: z.array(AliasSchema),
+  meta: z.object({ last_page: z.number() }),
+});
 const AccountSchema = z.object({
   data: z.object({ username: z.string(), subscription: z.string().nullish() }),
 });
@@ -88,8 +91,13 @@ export async function findAlias(apiKey: string, description: string): Promise<Ad
     'filter[active]': 'true',
     'page[size]': '100',
   });
-  const { data } = parse(AliasPageSchema, await call(apiKey, `/aliases?${query}`));
-  return data.find((alias) => alias.active && alias.description === description) ?? null;
+  for (let page = 1; ; page++) {
+    query.set('page[number]', String(page));
+    const { data, meta } = parse(AliasPageSchema, await call(apiKey, `/aliases?${query}`));
+    const found = data.find((alias) => alias.active && alias.description === description);
+    if (found) return found;
+    if (page >= meta.last_page) return null;
+  }
 }
 
 export async function createAlias(

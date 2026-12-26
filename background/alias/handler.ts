@@ -22,6 +22,10 @@ interface Context {
   sender: Browser.runtime.MessageSender;
 }
 
+// Bumped by every disconnect, so a connect still waiting on addy.io does not
+// write the key back.
+let disconnects = 0;
+
 export async function addyStatus(config: AliasProviderConfig): Promise<AddyStatus> {
   const connected =
     config.provider === 'addy' && (await browser.permissions.contains(ADDY_PERMISSION));
@@ -43,6 +47,7 @@ export async function handleAddyConnect(
   ctx: Context,
 ): Promise<AddyStatus> {
   assertExtensionPage(ctx.sender);
+  const started = disconnects;
   // Throws on a locked vault before the key is sent anywhere.
   await readVaultIndex();
   const { apiKey } = message.payload;
@@ -51,7 +56,12 @@ export async function handleAddyConnect(
     apiKey,
     ...(await getAccount(apiKey)),
   };
-  await updateVaultIndex((draft) => ({ ...draft, aliasProviderConfig: config }));
+  await updateVaultIndex((draft) => {
+    if (disconnects !== started) {
+      throw new Error('addy.io was disconnected while connecting.');
+    }
+    return { ...draft, aliasProviderConfig: config };
+  });
   return addyStatus(config);
 }
 
@@ -60,6 +70,7 @@ export async function handleAddyDisconnect(
   ctx: Context,
 ): Promise<AddyStatus> {
   assertExtensionPage(ctx.sender);
+  disconnects++;
   const config: AliasProviderConfig = { provider: 'none' };
   await updateVaultIndex((draft) => ({ ...draft, aliasProviderConfig: config }));
   await browser.permissions.remove(ADDY_PERMISSION);

@@ -14,6 +14,8 @@ async function send<T>(message: ExtensionMessage): Promise<T> {
 }
 
 let stopWatchingLock: (() => void) | undefined;
+// Bumped on every lock: an answer requested before it is not put back.
+let locks = 0;
 
 export const useAliasStore = defineStore('alias', {
   state: () => ({
@@ -23,16 +25,18 @@ export const useAliasStore = defineStore('alias', {
     error: null as string | null,
   }),
   actions: {
-    async run(task: () => Promise<void>): Promise<boolean> {
+    async run(task: (locked: () => boolean) => Promise<void>): Promise<boolean> {
       this.busy = true;
       this.error = null;
       stopWatchingLock?.();
       stopWatchingLock = onVaultLock(() => {
+        locks++;
         this.status = null;
         this.aliases = [];
       });
+      const started = locks;
       try {
-        await task();
+        await task(() => locks !== started);
         return true;
       } catch (err) {
         this.error = err instanceof Error ? err.message : String(err);
@@ -43,8 +47,9 @@ export const useAliasStore = defineStore('alias', {
     },
 
     fetchStatus(): Promise<boolean> {
-      return this.run(async () => {
-        this.status = await send({ type: 'ADDY_STATUS' });
+      return this.run(async (locked) => {
+        const status = await send<AddyStatus>({ type: 'ADDY_STATUS' });
+        if (!locked()) this.status = status;
       });
     },
 
@@ -52,28 +57,36 @@ export const useAliasStore = defineStore('alias', {
     // prompt while the user gesture is still live, so it comes first.
     connect(apiKey: string): Promise<boolean> {
       const permission = browser.permissions.request(ADDY_PERMISSION);
-      return this.run(async () => {
+      return this.run(async (locked) => {
         if (!(await permission)) throw new Error('Permission for app.addy.io was not granted.');
-        this.status = await send({ type: 'ADDY_CONNECT', payload: { apiKey: apiKey.trim() } });
+        const status = await send<AddyStatus>({
+          type: 'ADDY_CONNECT',
+          payload: { apiKey: apiKey.trim() },
+        });
+        if (!locked()) this.status = status;
       });
     },
 
     disconnect(): Promise<boolean> {
-      return this.run(async () => {
-        this.status = await send({ type: 'ADDY_DISCONNECT' });
+      return this.run(async (locked) => {
+        const status = await send<AddyStatus>({ type: 'ADDY_DISCONNECT' });
+        if (!locked()) this.status = status;
       });
     },
 
     fetchAliases(): Promise<boolean> {
-      return this.run(async () => {
-        this.aliases = await send({ type: 'GET_ALIASES' });
+      return this.run(async (locked) => {
+        const aliases = await send<SiteAlias[]>({ type: 'GET_ALIASES' });
+        if (!locked()) this.aliases = aliases;
       });
     },
 
     disable(origin: string): Promise<boolean> {
-      return this.run(async () => {
+      return this.run(async (locked) => {
         await send({ type: 'DISABLE_ALIAS', payload: { origin } });
-        this.aliases = await send({ type: 'GET_ALIASES' });
+        if (locked()) return;
+        const aliases = await send<SiteAlias[]>({ type: 'GET_ALIASES' });
+        if (!locked()) this.aliases = aliases;
       });
     },
   },

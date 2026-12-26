@@ -19,5 +19,5 @@ The "alias" answer existed in the design (ADR-007 already allowed a third party 
 ## Consequences
 - addy.io learns the address of every site an alias is created for (sent as the alias description) and, as the mail provider, sees the mail it forwards.
 - The extension is no longer free of network requests. The Firefox data-collection declaration has to reflect this before a store listing.
-- An alias deleted or disabled on addy.io's site is not noticed until the Dashboard or addy.io is checked: the stored copy keeps being filled.
+- An alias deleted or disabled on addy.io's site is not noticed: the stored copy keeps being filled. The Dashboard shows the local state and does not check addy.io; only addy.io's site shows that the alias was disabled.
 - Changing addy.io accounts keeps the old aliases in the vault; they cannot be disabled from the new account.

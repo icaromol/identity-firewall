@@ -20,7 +20,7 @@ import { handleRuntimeMessage } from '../../../../background/router/dispatch';
 import { setAppSettings } from '../../../../background/settings/storage';
 import { setPersonalData } from '../../../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../../../background/vault/setup';
-import { readVaultIndex } from '../../../../background/vault/storage';
+import { readVaultIndex, updateVaultIndex } from '../../../../background/vault/storage';
 import { AddyConnectMessageSchema, type FormDetectedMessage } from '../../../../shared/messages';
 
 const KEY = 'addy_test_fake_key_123';
@@ -68,7 +68,13 @@ async function fakeAddy(input: string | URL | Request, init?: RequestInit): Prom
   if (call === 'GET /aliases') {
     const search = url.searchParams.get('filter[search]') ?? '';
     if (search.length > 50) return json({}, 422);
-    return json({ data: aliases.filter((a) => a.description?.includes(search)) });
+    const found = aliases.filter((a) => a.description?.includes(search));
+    const size = Number(url.searchParams.get('page[size]'));
+    const page = Number(url.searchParams.get('page[number]'));
+    return json({
+      data: found.slice((page - 1) * size, page * size),
+      meta: { last_page: Math.max(1, Math.ceil(found.length / size)) },
+    });
   }
   if (call === 'POST /aliases') {
     const body = JSON.parse(String(init?.body));
@@ -87,6 +93,7 @@ async function fakeAddy(input: string | URL | Request, init?: RequestInit): Prom
   if (!alias) return json({}, 404);
   if (method === 'DELETE') {
     alias.active = false;
+    if (failure === 'reply-lost') throw new TypeError('connection reset');
     return json(null, 204);
   }
   return json({ data: alias });
@@ -209,6 +216,18 @@ describe('connecting addy.io', () => {
     expect(AddyConnectMessageSchema.safeParse(message).success).toBe(false);
   });
 
+  it('does not write the key back after a disconnect', async () => {
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (input.endsWith('/domain-options')) {
+        await handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, page);
+      }
+      return fakeAddy(input, init);
+    });
+
+    await expect(connect()).rejects.toThrow('disconnected while connecting');
+    expect((await readVaultIndex()).aliasProviderConfig).toEqual({ provider: 'none' });
+  });
+
   it('never writes the key to the dev log', async () => {
     await setAppSettings({ logLevel: 'debug' });
     for (const status of [401, 'offline'] as const) {
@@ -312,6 +331,110 @@ describe('with an e-mail to alias rule', () => {
     expect(relayed).toEqual([{ [FIELD]: aliases[0]?.email }]);
   });
 
+  // Sites whose address starts with this one match the same search.
+  const fillPageOne = () => {
+    aliases = Array.from({ length: 100 }, (_, i) => ({
+      id: `other-${i}`,
+      email: `o${i}@fulana.anonaddy.me`,
+      active: true,
+      description: `Identity Firewall: ${ORIGIN}.br${i}`,
+    }));
+    aliases.push({
+      id: 'mine',
+      email: 'mine@fulana.anonaddy.me',
+      active: true,
+      description: `Identity Firewall: ${ORIGIN}`,
+    });
+  };
+
+  it('finds an earlier alias past the first page', async () => {
+    fillPageOne();
+    await connect();
+    await visit();
+    await click();
+
+    expect(posts()).toBe(0);
+    expect(relayed).toEqual([{ [FIELD]: 'mine@fulana.anonaddy.me' }]);
+  });
+
+  it('creates nothing when a later page fails', async () => {
+    fillPageOne();
+    await connect();
+    await visit();
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (input.includes('page%5Bnumber%5D=2')) return json({}, 500);
+      return fakeAddy(input, init);
+    });
+
+    await expect(click()).rejects.toThrow('HTTP 500');
+    expect(posts()).toBe(0);
+  });
+
+  it.each([
+    ['searching', 'GET', 0],
+    ['creating', 'POST', 1],
+  ])('saves nothing when the account changes while %s', async (_name, method, created) => {
+    await connect();
+    await visit();
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      const reply = await fakeAddy(input, init);
+      if (input.includes('/aliases') && (init?.method ?? 'GET') === method) {
+        await updateVaultIndex((draft) => ({
+          ...draft,
+          aliasProviderConfig: { ...draft.aliasProviderConfig, domain: 'other.anonaddy.me' },
+        }));
+      }
+      return reply;
+    });
+
+    await expect(click()).rejects.toThrow('account changed');
+    expect(posts()).toBe(created);
+    expect(relayed).toEqual([]);
+    await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toEqual([]);
+  });
+
+  it('stops filling an alias disabled while earlier forms were being filled', async () => {
+    await connect();
+    await visit();
+    await click();
+    relayed = [];
+    vi.mocked(browser.tabs.sendMessage).mockImplementationOnce(async () => {
+      await handleDisableAlias({ type: 'DISABLE_ALIAS', payload: { origin: ORIGIN } }, page);
+      return [FIELD];
+    });
+    const form = (formIndex: number) => ({
+      formIndex,
+      action: null,
+      method: null,
+      fields: [
+        {
+          tagName: 'input' as const,
+          type: 'email',
+          name: 'email',
+          id: null,
+          required: true,
+          autocomplete: null,
+        },
+      ],
+    });
+    vi.mocked(browser.tabs.sendMessage).mockClear();
+
+    await handleFormDetected(
+      {
+        type: 'FORM_DETECTED',
+        payload: {
+          origin: ORIGIN,
+          url: `${ORIGIN}/signup`,
+          detectedAt: 2000,
+          forms: [form(0), form(1)],
+        },
+      },
+      { sender: { tab: { id: 1 } } } as Parameters<typeof handleFormDetected>[1],
+    );
+
+    expect(browser.tabs.sendMessage).toHaveBeenCalledTimes(1);
+  });
+
   it('creates the alias of a long address and finds it again', async () => {
     const origin = 'https://accounts.longshopname.example.com';
     vi.mocked(browser.tabs.get).mockResolvedValue(tab(`${origin}/signup`));
@@ -378,6 +501,53 @@ describe('disabling and disconnecting', () => {
     await visit();
     await expect(click()).rejects.toThrow('disabled');
     expect(relayed).toEqual([]);
+    expect(posts()).toBe(0);
+  });
+
+  it('still knows the alias when the index count was never saved', async () => {
+    await updateVaultIndex((draft) => ({
+      ...draft,
+      serviceIdentities: Object.fromEntries(
+        Object.entries(draft.serviceIdentities).map(([origin, meta]) => [
+          origin,
+          { ...meta, aliasCount: 0 },
+        ]),
+      ),
+    }));
+
+    await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toHaveLength(1);
+    await click();
+    expect(relayed).toEqual([{ [FIELD]: aliases[0]?.email }]);
+    expect(posts()).toBe(0);
+  });
+
+  it('does not fill after a disable whose reply was lost', async () => {
+    fail = { match: 'DELETE', status: 'reply-lost' };
+    await expect(disable()).rejects.toThrow('Could not reach addy.io');
+    fail = null;
+
+    // The Dashboard still offers Disable, and a visit fills nothing.
+    await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toMatchObject([
+      { active: true },
+    ]);
+    await visit();
+    expect(relayed).toEqual([]);
+    await expect(click()).rejects.toThrow('alias for this site is disabled');
+    expect(relayed).toEqual([]);
+    await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toMatchObject([
+      { active: false },
+    ]);
+  });
+
+  it('asks to disable again when addy.io never got the first request', async () => {
+    fail = { match: 'DELETE', status: 'offline' };
+    await expect(disable()).rejects.toThrow('Could not reach addy.io');
+    fail = null;
+
+    await expect(click()).rejects.toThrow('Press Disable again');
+    expect(relayed).toEqual([]);
+    await disable();
+    await expect(click()).rejects.toThrow('alias for this site is disabled');
     expect(posts()).toBe(0);
   });
 

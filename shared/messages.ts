@@ -206,6 +206,8 @@ export const AutofillFieldsMessageSchema = z.object({
     values: z.record(z.string(), z.string()), // keyed by shared/fieldKey.ts's getFieldKey
     // A fill the user asked for may scroll to a field before checking it.
     userClicked: z.boolean().optional(),
+    // The site these values are for; a page of another origin ignores them.
+    origin: z.string().optional(),
   }),
 });
 export type AutofillFieldsMessage = z.infer<typeof AutofillFieldsMessageSchema>;

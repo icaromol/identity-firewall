@@ -50,9 +50,6 @@ export async function handleFormDetected(
   // FORM_SUBMITTED/CONFIRM/DISCARD_PENDING_CREDENTIAL call, none of which
   // change what's recognized or how policy resolves it (a /code-review
   // finding).
-  const siteAlias = autoApplyInputs
-    ? await findSiteAlias(normalizeOrigin(origin)).catch(() => null)
-    : null;
   let askCount = 0;
   const autoFilled: FilledField[] = [];
 
@@ -62,6 +59,8 @@ export async function handleFormDetected(
       continue;
     }
 
+    // Read per form: the alias may be disabled while earlier forms are filled.
+    const siteAlias = await findSiteAlias(normalizeOrigin(origin)).catch(() => null);
     const result = await computeAutoApply(origin, form, {
       policies: autoApplyInputs.policies,
       personalData: autoApplyInputs.personalData,
@@ -88,7 +87,13 @@ export async function handleFormDetected(
     // real values and new aliases still waiting on a click. The Privacy Ledger entry is what
     // keeps this inspectable after the fact.
     askCount += result.pendingClickCount;
-    const { values, disclosedFields } = await relayAutofill(tabId, form.formIndex, result.fills);
+    const { values, disclosedFields } = await relayAutofill(
+      tabId,
+      form.formIndex,
+      result.fills,
+      false,
+      normalizeOrigin(origin),
+    );
     for (const [index, field] of form.fields.entries()) {
       const key = getFieldKey(field, index);
       const fill = result.fills.find((f) => f.key === key);

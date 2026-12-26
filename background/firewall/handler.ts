@@ -243,6 +243,7 @@ export async function handleSubmitFieldDecisions(
     formIndex,
     fills,
     true,
+    normalizeOrigin(origin),
   );
   await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields);
   log('info', 'Identity Firewall: firewall applied field decisions', {

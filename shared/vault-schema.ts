@@ -190,6 +190,8 @@ export const AliasRecordSchema = z
     createdAt: z.number(),
     // false once disabled from the Dashboard: it no longer receives mail.
     active: z.boolean().default(true),
+    // Set while a disable is not confirmed by addy.io: the alias is not filled.
+    pendingDisable: z.boolean().optional(),
   })
   // Enforces the invariant the field comment above already documents:
   // providerAliasId is null exactly when there's no real provider behind

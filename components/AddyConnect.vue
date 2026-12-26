@@ -2,8 +2,9 @@
 // Connect or disconnect the user's own addy.io account -- shown in the popup
 // when an alias is needed, and in Configuration.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { ADDY_KEYS_URL, ADDY_SIGNUP_URL } from '../shared/addy';
+import { onVaultLock } from '../shared/vaultLock';
 import { useAliasStore } from '../stores/alias.store';
 import UiButton from './ui/UiButton.vue';
 import UiTextInput from './ui/UiTextInput.vue';
@@ -22,6 +23,11 @@ async function submit(): Promise<void> {
 }
 
 onMounted(() => alias.fetchStatus());
+onUnmounted(
+  onVaultLock(() => {
+    apiKey.value = '';
+  }),
+);
 </script>
 
 <template>

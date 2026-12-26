@@ -25,6 +25,17 @@ function message(formIndex: number, values: Record<string, string>): AutofillFie
 }
 
 describe('applyAutofill', () => {
+  it.each([
+    ['another site', 'https://other.example', []],
+    ['this site', 'http://localhost:3000', ['0:email']],
+  ])('checks the values are for %s', (_name, origin, written) => {
+    document.body.innerHTML = '<form><input type="email" name="email" /></form>';
+    const sent = message(0, { '0:email': 'user@example.com' });
+    sent.payload.origin = origin;
+
+    expect(applyAutofill(document, sent)).toEqual(written);
+  });
+
   it('fills a field matched by name and dispatches input/change events', () => {
     document.body.innerHTML = `
       <form>

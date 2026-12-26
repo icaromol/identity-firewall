@@ -233,6 +233,7 @@ describe('handleFormDetected -- Phase 4 automation path (vault unlocked)', () =>
           formIndex: 0,
           values: expect.objectContaining({ '0:email': 'user@example.com' }),
           userClicked: false,
+          origin: 'https://example.com',
         }),
       }),
     );
