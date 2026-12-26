@@ -104,6 +104,24 @@ describe('fieldLabel', () => {
 });
 
 describe('buildFieldsSubmittedMessage', () => {
+  it('names the data type of each field, and none for a tick or a password', () => {
+    const target = form(`
+      <input type="email" value="a@example.com">
+      <input name="telefone" value="1">
+      <input name="notes" value="x">
+      <input name="reset_email" type="password" value="p">
+      <input name="email_optin" type="checkbox" checked>`);
+    const message = buildFieldsSubmittedMessage(target, 'https://example.com', () => false);
+
+    expect(message?.payload.fields.map((f) => f.dataType)).toEqual([
+      'email',
+      'phone',
+      null,
+      null,
+      null,
+    ]);
+  });
+
   it('lists only fields that send data, and never their values', () => {
     const target = form(`
       <input name="text" value="typed-secret">

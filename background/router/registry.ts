@@ -22,7 +22,11 @@ import {
   handleSetHighTrustOrigin,
   handleSetPolicy,
 } from '../policy/handler';
-import { handleFieldsSubmitted, handleGetSubmissionHistory } from '../policy/submissions';
+import {
+  handleFieldsSubmitted,
+  handleGetAllSubmissionHistory,
+  handleGetSubmissionHistory,
+} from '../policy/submissions';
 import { handleGetOriginState, handleGetSessionState } from '../session/handler';
 import { handleGetAppSettings, handleSetAppSettings } from '../settings/handler';
 import {
@@ -94,6 +98,10 @@ export const registry: Registry = {
   GET_SUBMISSION_HISTORY: {
     capability: 'policy',
     handle: (message) => handleGetSubmissionHistory(message),
+  },
+  GET_ALL_SUBMISSION_HISTORY: {
+    capability: 'policy',
+    handle: () => handleGetAllSubmissionHistory(),
   },
   GET_SESSION_STATE: {
     capability: 'session',

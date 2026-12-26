@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>A site the extension never fills</title>
+<form>
+  <label>Your e-mail <input name="contact" type="email" /></label>
+  <label>Your phone <input name="telefone" /></label>
+  <label>Search <input name="q" /></label>
+  <button type="submit">Send</button>
+</form>
+<script>
+  document.forms[0].addEventListener('submit', (event) => event.preventDefault());
+</script>

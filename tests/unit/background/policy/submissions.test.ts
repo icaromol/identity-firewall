@@ -19,10 +19,10 @@ import { VaultIndexSchema } from '../../../../shared/vault-schema';
 const ORIGIN = 'https://example.com';
 const bits = new Uint8Array(32).fill(7);
 
-const submit = (filledByExtension: boolean, origin = ORIGIN) =>
+const submit = (filledByExtension: boolean, dataType: 'name' | null = null) =>
   handleFieldsSubmitted({
     type: 'FIELDS_SUBMITTED',
-    payload: { origin, fields: [{ label: 'Name', filledByExtension }] },
+    payload: { origin: ORIGIN, fields: [{ label: 'Name', filledByExtension, dataType }] },
   });
 
 const history = () =>
@@ -48,7 +48,23 @@ beforeEach(async () => {
 });
 
 describe('submission history', () => {
-  it('records only sites the extension has filled, typed forms included afterwards', async () => {
+  it('keeps only personal-data fields until the extension has filled the site', async () => {
+    const message = (label: string, dataType: 'email' | null) => ({
+      label,
+      filledByExtension: false,
+      dataType,
+    });
+    await handleFieldsSubmitted({
+      type: 'FIELDS_SUBMITTED',
+      payload: { origin: ORIGIN, fields: [message('Search', null), message('Mail', 'email')] },
+    });
+    // A typed record does not make the site a filled one.
+    expect(await submit(false)).toEqual({ recorded: false });
+
+    expect((await history()).map((e) => e.fields)).toEqual([[message('Mail', 'email')]]);
+  });
+
+  it('records every field of a filled site, typed forms included afterwards', async () => {
     expect(await submit(false)).toEqual({ recorded: false });
     expect(await submit(true)).toEqual({ recorded: true });
     expect(await submit(false)).toEqual({ recorded: true });
@@ -82,7 +98,13 @@ describe('FIELDS_SUBMITTED labels', () => {
       type: 'FIELDS_SUBMITTED',
       payload: {
         origin: 'https://example.com',
-        fields: [{ label: 'Sent to a@example.com, +55 11 98765-4321', filledByExtension: false }],
+        fields: [
+          {
+            label: 'Sent to a@example.com, +55 11 98765-4321',
+            filledByExtension: false,
+            dataType: null,
+          },
+        ],
       },
     });
     expect(payload.fields[0]?.label).toBe('Sent to …, …');

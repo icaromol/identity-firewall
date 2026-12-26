@@ -18,9 +18,10 @@
 // template binding, which Biome's <script>-only lint pass can't see,
 // hence the blanket ignore for this whole import block.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
-import { Check, DatabaseBackup, ScrollText, Settings, Shield, UserRound, X } from '@lucide/vue';
+import { DatabaseBackup, ScrollText, Settings, Shield, UserRound } from '@lucide/vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { browser } from 'wxt/browser';
+import DataExposure from '../../components/DataExposure.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
@@ -37,12 +38,7 @@ import type { LogEntry, LogLevel } from '../../shared/messages';
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { LogThreshold } from '../../shared/settings';
 import { isAutoLockDisabled } from '../../shared/settings';
-import type {
-  PersonalData,
-  PersonalDataFieldName,
-  PolicyAction,
-  PrivacyLedgerEntry,
-} from '../../shared/vault-schema';
+import type { PersonalData, PersonalDataFieldName, PolicyAction } from '../../shared/vault-schema';
 import { PERSONAL_DATA_FIELD_DEFAULT_ACTION } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
@@ -50,7 +46,6 @@ import { useAppSettingsStore } from '../../stores/appSettings.store';
 import { useLogsStore } from '../../stores/logs.store';
 import { usePersonalDataStore } from '../../stores/personalData.store';
 import { usePoliciesStore } from '../../stores/policies.store';
-import { type LedgerSummary, summarizeLedgerEntries } from '../../stores/shared/ledgerSummary';
 import { useToastStore } from '../../stores/shared/toast.store';
 import { useVaultStore } from '../../stores/vault.store';
 
@@ -73,39 +68,6 @@ const TABS: { value: Tab; label: string; icon: typeof ScrollText }[] = [
   { value: 'backup', label: 'Backup & recovery', icon: DatabaseBackup },
   { value: 'configuration', label: 'Configuration', icon: Settings },
 ];
-
-// Per-origin version of entrypoints/popup/App.vue's own ledgerSummary
-// computed -- both call the same stores/shared/ledgerSummary.ts helper
-// (extracted after a /code-review finding caught this logic duplicated
-// between the two components), just grouped by entry.origin first here
-// since this tab has no single active tab to scope to. Only origins with
-// at least one recorded entry appear (decision 6 in
-// docs/plans/phase-6-extension-dashboard.md) -- an origin with a Service
-// Identity but no disclosure/denial history yet is out of scope for this
-// tab.
-interface SiteSummary extends LedgerSummary {
-  origin: string;
-}
-
-// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
-const siteSummaries = computed<SiteSummary[]>(() => {
-  const byOrigin = new Map<string, PrivacyLedgerEntry[]>();
-  for (const entry of allSitesLedger.entries) {
-    const list = byOrigin.get(entry.origin);
-    if (list) {
-      list.push(entry);
-    } else {
-      byOrigin.set(entry.origin, [entry]);
-    }
-  }
-
-  const summaries: SiteSummary[] = [];
-  for (const [origin, entries] of byOrigin) {
-    summaries.push({ origin, ...summarizeLedgerEntries(entries) });
-  }
-
-  return summaries.sort((a, b) => (b.lastAccess ?? 0) - (a.lastAccess ?? 0));
-});
 
 // Same local-reactive-copy pattern as the popup's own personalDataForm --
 // synced from the store once GET_PERSONAL_DATA resolves, so an in-progress
@@ -500,35 +462,11 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         {{ allSitesLedger.error }}
       </p>
 
-      <p v-else-if="siteSummaries.length === 0" class="text-if-muted">
-        No sites have any recorded disclosures or denials yet.
-      </p>
-
-      <div v-else class="space-y-4">
-        <div
-          v-for="site in siteSummaries"
-          :key="site.origin"
-          class="rounded border border-if-hairline p-3"
-        >
-          <h2 class="font-heading font-bold text-if-navy">{{ site.origin }}</h2>
-          <div class="mt-2 space-y-1">
-            <p
-              v-for="[field, responseType] in site.disclosed"
-              :key="`d-${field}`"
-              class="flex items-center gap-1.5"
-            >
-              <Check class="h-3.5 w-3.5 text-green-600" aria-hidden="true" /> {{ field }}
-              <span class="text-if-faint">({{ responseType }})</span>
-            </p>
-            <p v-for="field in site.denied" :key="`x-${field}`" class="flex items-center gap-1.5">
-              <X class="h-3.5 w-3.5 text-red-600" aria-hidden="true" /> {{ field }}
-            </p>
-          </div>
-          <p class="mt-2 text-xs text-if-faint">
-            Last access: {{ new Date(site.lastAccess ?? 0).toLocaleString() }}
-          </p>
-        </div>
-      </div>
+      <DataExposure
+        v-else
+        :entries="allSitesLedger.entries"
+        :submissions="allSitesLedger.submissions"
+      />
     </section>
 
     <section v-if="activeTab === 'personalData'" class="mt-6 max-w-md">
@@ -851,8 +789,10 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               <span class="text-sm text-if-navy">Record which fields are sent</span>
             </UiToggle>
             <p class="mt-1 text-xs text-if-faint">
-              On (default): on sites the extension has filled, each sent form is kept in your
-              encrypted vault as field names and time, never what was in them.
+              On (default): when you send a form on any site, including what you typed by hand, your
+              encrypted vault records which kind of data it was (e-mail, phone...), the field name
+              and the time, never what was in it. On sites the extension has never filled, only
+              fields recognized as personal data are recorded. Off: nothing new is recorded.
             </p>
           </div>
 

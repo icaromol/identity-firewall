@@ -10,11 +10,16 @@
 
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
-import type { GetAllPrivacyLedgerMessage, MessageResponse } from '../shared/messages';
-import type { PrivacyLedgerEntry } from '../shared/vault-schema';
+import type {
+  GetAllPrivacyLedgerMessage,
+  GetAllSubmissionHistoryMessage,
+  MessageResponse,
+} from '../shared/messages';
+import type { PrivacyLedgerEntry, SubmissionEntry } from '../shared/vault-schema';
 
 export interface AllSitesLedgerStoreState {
   entries: PrivacyLedgerEntry[];
+  submissions: SubmissionEntry[];
   status: 'idle' | 'loading' | 'loaded' | 'error';
   error: string | null;
 }
@@ -22,6 +27,7 @@ export interface AllSitesLedgerStoreState {
 export const useAllSitesLedgerStore = defineStore('allSitesLedger', {
   state: (): AllSitesLedgerStoreState => ({
     entries: [],
+    submissions: [],
     status: 'idle',
     error: null,
   }),
@@ -31,18 +37,29 @@ export const useAllSitesLedgerStore = defineStore('allSitesLedger', {
       this.error = null;
 
       const message: GetAllPrivacyLedgerMessage = { type: 'GET_ALL_PRIVACY_LEDGER' };
+      const historyMessage: GetAllSubmissionHistoryMessage = {
+        type: 'GET_ALL_SUBMISSION_HISTORY',
+      };
 
       try {
         const response: MessageResponse<PrivacyLedgerEntry[]> =
           await browser.runtime.sendMessage(message);
 
-        if (response.ok) {
-          this.entries = response.data ?? [];
-          this.status = 'loaded';
-        } else {
+        if (!response.ok) {
           this.error = response.error;
           this.status = 'error';
+          return;
         }
+        const history: MessageResponse<SubmissionEntry[]> =
+          await browser.runtime.sendMessage(historyMessage);
+        if (!history.ok) {
+          this.error = history.error;
+          this.status = 'error';
+          return;
+        }
+        this.entries = response.data ?? [];
+        this.submissions = history.data ?? [];
+        this.status = 'loaded';
       } catch (err) {
         this.error = err instanceof Error ? err.message : String(err);
         this.status = 'error';

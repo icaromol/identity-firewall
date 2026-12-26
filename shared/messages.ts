@@ -124,14 +124,20 @@ export const FormSubmittedMessageSchema = z.object({
 });
 export type FormSubmittedMessage = z.infer<typeof FormSubmittedMessageSchema>;
 
-// Every submit, any form: field labels only, never values (ADR-021).
+// Every submit, any form: field labels and data types, never values (ADR-021).
 export const MAX_SUBMITTED_FIELDS = 200;
 export const FieldsSubmittedMessageSchema = z.object({
   type: z.literal('FIELDS_SUBMITTED'),
   payload: z.object({
     origin: z.string(),
     fields: z
-      .array(z.object({ label: LabelSchema, filledByExtension: z.boolean() }))
+      .array(
+        z.object({
+          label: LabelSchema,
+          filledByExtension: z.boolean(),
+          dataType: PersonalDataFieldNameSchema.nullable(),
+        }),
+      )
       .max(MAX_SUBMITTED_FIELDS),
   }),
 });
@@ -143,6 +149,13 @@ export const GetSubmissionHistoryMessageSchema = z.object({
 });
 export type GetSubmissionHistoryMessage = z.infer<typeof GetSubmissionHistoryMessageSchema>;
 export type GetSubmissionHistoryResponse = SubmissionEntry[];
+
+// The Dashboard's view across every site.
+export const GetAllSubmissionHistoryMessageSchema = z.object({
+  type: z.literal('GET_ALL_SUBMISSION_HISTORY'),
+});
+export type GetAllSubmissionHistoryMessage = z.infer<typeof GetAllSubmissionHistoryMessageSchema>;
+export type GetAllSubmissionHistoryResponse = SubmissionEntry[];
 
 // --- Popup -> Background ---
 export const GetSessionStateMessageSchema = z.object({
@@ -557,6 +570,7 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   SetHighTrustOriginMessageSchema,
   GetPrivacyLedgerMessageSchema,
   GetAllPrivacyLedgerMessageSchema,
+  GetAllSubmissionHistoryMessageSchema,
   VaultStatusMessageSchema,
   CreateRootIdentityMessageSchema,
   VaultUnlockMessageSchema,

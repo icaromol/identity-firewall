@@ -137,12 +137,12 @@ test('lists what will be and was filled, then records the sent labels and no val
   const [entry] = await history(setup);
   expect(entry?.at).toBeGreaterThanOrEqual(before);
   expect(entry?.fields).toEqual([
-    { label: 'Full name', filledByExtension: true },
-    { label: 'Work email', filledByExtension: true },
-    { label: 'Phone number', filledByExtension: true },
-    { label: 'Message', filledByExtension: false },
-    { label: 'Secret word', filledByExtension: false },
-    { label: 'Contact preference', filledByExtension: false },
+    { label: 'Full name', filledByExtension: true, dataType: 'name' },
+    { label: 'Work email', filledByExtension: true, dataType: 'email' },
+    { label: 'Phone number', filledByExtension: true, dataType: 'phone' },
+    { label: 'Message', filledByExtension: false, dataType: null },
+    { label: 'Secret word', filledByExtension: false, dataType: null },
+    { label: 'Contact preference', filledByExtension: false, dataType: null },
   ]);
 
   const shown = await openPopup(context, extensionId);

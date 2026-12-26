@@ -1,10 +1,11 @@
-// The per-site history of submitted forms (ADR-021): labels, who filled each
-// field and when -- never a value. It lives in the vault index next to the
+// The per-site history of submitted forms (ADR-021): labels, data types, who
+// filled each field and when -- never a value. It lives in the vault index next to the
 // Privacy Ledger, so it is encrypted and backed up with it.
 
 import { browser } from 'wxt/browser';
 import type {
   FieldsSubmittedMessage,
+  GetAllSubmissionHistoryResponse,
   GetSubmissionHistoryMessage,
   GetSubmissionHistoryResponse,
 } from '../../shared/messages';
@@ -26,15 +27,21 @@ async function readPending(): Promise<SubmissionEntry[]> {
   return (stored[PENDING_KEY] as SubmissionEntry[] | undefined) ?? [];
 }
 
-// Only sites where the extension has filled something are recorded.
+// A site the extension has filled keeps every field sent to it. Any other site
+// keeps only the fields recognized as personal data.
 async function append(entries: SubmissionEntry[]): Promise<number> {
   const { privacyLedger, submissionHistory } = await readVaultIndex();
   const filledSites = new Set([
     ...privacyLedger.filter((e) => Object.keys(e.disclosedFields).length > 0).map((e) => e.origin),
-    ...submissionHistory.map((e) => e.origin),
-    ...entries.filter((e) => e.fields.some((f) => f.filledByExtension)).map((e) => e.origin),
+    ...[...submissionHistory, ...entries]
+      .filter((e) => e.fields.some((f) => f.filledByExtension))
+      .map((e) => e.origin),
   ]);
-  const kept = entries.filter((e) => filledSites.has(e.origin));
+  const kept = entries.flatMap((entry) => {
+    if (filledSites.has(entry.origin)) return [entry];
+    const fields = entry.fields.filter((f) => f.dataType);
+    return fields.length > 0 ? [{ ...entry, fields }] : [];
+  });
   if (kept.length === 0) return 0;
 
   await updateVaultIndex((draft) => {
@@ -87,4 +94,8 @@ export async function handleGetSubmissionHistory(
   const origin = normalizeOrigin(message.payload.origin);
   const { submissionHistory } = await readVaultIndex();
   return submissionHistory.filter((entry) => entry.origin === origin);
+}
+
+export async function handleGetAllSubmissionHistory(): Promise<GetAllSubmissionHistoryResponse> {
+  return (await readVaultIndex()).submissionHistory;
 }

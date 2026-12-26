@@ -28,22 +28,23 @@ describe('useAllSitesLedgerStore', () => {
         authorizationMethod: null,
       },
     ];
-    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
-      ok: true,
-      data: entries,
-    } as never);
+    const submissions = [{ origin: 'https://a.example', at: 3000, fields: [] }];
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValueOnce({ ok: true, data: entries } as never)
+      .mockResolvedValueOnce({ ok: true, data: submissions } as never);
 
     const store = useAllSitesLedgerStore();
     await store.fetchLedger();
 
     expect(store.status).toBe('loaded');
     expect(store.entries).toEqual(entries);
+    expect(store.submissions).toEqual(submissions);
   });
 
   it('sends GET_ALL_PRIVACY_LEDGER with no payload', async () => {
     const sendMessageSpy = vi
       .spyOn(fakeBrowser.runtime, 'sendMessage')
-      .mockResolvedValueOnce({ ok: true, data: [] } as never);
+      .mockResolvedValue({ ok: true, data: [] } as never);
 
     const store = useAllSitesLedgerStore();
     await store.fetchLedger();

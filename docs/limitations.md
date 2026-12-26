@@ -70,7 +70,7 @@ browser.
 
 ## What the record of submitted fields can still contain
 
-The history of submitted fields records field labels, never values. It cleans each label,
+The history of submitted fields records field labels and the kind of data, never values. It cleans each label,
 but the cleaning is not a guarantee. A label may still carry:
 
 - a proper name, address or other short text that the site writes into a label on a new
@@ -89,7 +89,11 @@ Other limits of this record:
 - A submission made while the vault is locked waits in memory and is written on the next
   unlock. If the browser session ends before you unlock, it is lost.
 - The cleaning also removes information. Some ordinary labels show `…` or `(label hidden)`.
-- It is kept only for sites where the extension has filled something.
+- It covers every site where you send a form. On sites the extension never filled, only
+  fields recognized as personal data are kept, so the vault does list those sites.
+- The kind of data is a guess from the field's type, name, id and autocomplete hint. It can
+  be wrong (`company_name` counts as a name) or missed. Values prefilled by the site or by a
+  password manager count as typed.
 - Turning it off does not delete what is already stored.
 
 ## Forms it does not see
