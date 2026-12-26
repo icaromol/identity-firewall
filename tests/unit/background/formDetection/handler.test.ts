@@ -122,6 +122,7 @@ describe('handleFormDetected', () => {
       // No vault set up in this test -- tryLoadAutoApplyInputs() returns
       // undefined, falling back to "every recognized field counts."
       askCount: 1,
+      pendingReal: [],
     });
   });
 

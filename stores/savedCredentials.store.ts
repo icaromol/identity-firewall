@@ -84,7 +84,8 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
 
         if (response.ok) {
           if (!response.data.filled) {
-            this.fillError = 'No login form found on this page to fill.';
+            this.fillError =
+              'Password not filled: no login form found, or its password field could not be written.';
           }
         } else {
           this.fillError = response.error;

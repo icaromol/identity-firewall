@@ -61,7 +61,7 @@ import UiTooltip from '../../components/ui/UiTooltip.vue';
 import { getFieldKey } from '../../shared/fieldKey';
 import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
-import { useFirewallStore } from '../../stores/firewall.store';
+import { submitToast, useFirewallStore } from '../../stores/firewall.store';
 import { usePasswordGeneratorStore } from '../../stores/passwordGenerator.store';
 import { usePendingCredentialStore } from '../../stores/pendingCredential.store';
 import { usePrivacyLedgerStore } from '../../stores/privacyLedger.store';
@@ -280,14 +280,15 @@ function clickDenyOptional(): void {
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function clickSubmitForm(formIndex: number): Promise<void> {
-  // submitForm's own boolean return, not "no error" -- a stale formIndex
+  // submitForm's own return, not "no error" -- a stale formIndex
   // (this.forms reassigned by an unrelated refresh in-flight at the same
   // time) makes submitForm early-return without ever touching
   // submitErrors, which "no error" would otherwise misread as success
   // (a /code-review finding).
-  const applied = await firewall.submitForm(formIndex);
-  if (applied) {
-    toast.push('Applied.', 'success');
+  const result = await firewall.submitForm(formIndex);
+  if (result) {
+    const { message, variant } = submitToast(result);
+    toast.push(message, variant);
   }
 }
 

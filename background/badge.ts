@@ -74,8 +74,8 @@ export async function updateBadgeForTab(tabId: number, origin: string): Promise<
       getSessionState(),
       getPendingCredential(normalizeOrigin(origin)),
     ]);
-    const askCount = sessionState.originForms[normalizeOrigin(origin)]?.askCount ?? 0;
-    const total = askCount + (pending ? 1 : 0);
+    const record = sessionState.originForms[normalizeOrigin(origin)];
+    const total = (record?.askCount ?? 0) + (record?.pendingReal.length ?? 0) + (pending ? 1 : 0);
     await browser.action.setBadgeText({ tabId, text: total > 0 ? String(total) : '' });
   } catch (err) {
     log('debug', 'Identity Firewall: failed to update the toolbar badge', err);

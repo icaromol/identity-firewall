@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { getFieldKey } from '../../../shared/fieldKey';
 import type { ClassifiedForm } from '../../../shared/messages';
-import { useFirewallStore } from '../../../stores/firewall.store';
+import { submitToast, useFirewallStore } from '../../../stores/firewall.store';
 
 const activeTab = { id: 7, url: 'https://example.com/signup' };
 
@@ -260,10 +260,11 @@ describe('useFirewallStore', () => {
 
     const submitSpy = vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { resolvedValues: { [emailKey]: 'a@b.com' } },
+      data: { resolvedValues: { [emailKey]: 'a@b.com' }, skippedCount: 0 },
     } as never);
 
-    await store.submitForm(0);
+    const result = await store.submitForm(0);
+    expect(result).toEqual({ resolvedValues: { [emailKey]: 'a@b.com' }, skippedCount: 0 });
 
     expect(submitSpy).toHaveBeenCalledWith({
       type: 'SUBMIT_FIELD_DECISIONS',
@@ -272,9 +273,20 @@ describe('useFirewallStore', () => {
         tabId: 7,
         formIndex: 0,
         decisions: { [emailKey]: 'real' },
+        fieldTypes: { [emailKey]: 'email' },
       },
     });
     expect(store.submitErrors[0]).toBeUndefined();
+  });
+
+  it('says "Applied." only when no planned fill was skipped', () => {
+    const toast = (resolvedValues: Record<string, string>, skippedCount: number) =>
+      submitToast({ resolvedValues, skippedCount }).message;
+
+    expect(toast({ a: 'x' }, 0)).toBe('Applied.');
+    expect(toast({}, 0)).toBe('Applied.'); // only denials
+    expect(toast({ a: 'x' }, 1)).toMatch(/partially/i);
+    expect(toast({}, 1)).toMatch(/nothing was filled/i);
   });
 
   it('submitForm records a handler-level error without throwing', async () => {

@@ -17,6 +17,12 @@ import type { ClassifiedForm } from '../firewall/classifier';
 
 const SESSION_STORAGE_KEY = 'if_session_state_v1';
 
+// A real value held back until a click fills it (ADR-020).
+export interface PendingRealField {
+  formIndex: number;
+  fieldKey: string;
+}
+
 // forms holds the classified structure (Phase 3), not just a count --
 // formCount is derived from forms.length wherever it's still needed
 // (GET_SESSION_STATE/GET_ORIGIN_STATE's existing response shapes), rather
@@ -36,6 +42,7 @@ export interface OriginFormRecord {
   forms: ClassifiedForm[];
   lastDetectedAt: number; // epoch ms
   askCount: number;
+  pendingReal: PendingRealField[];
 }
 
 export interface SessionState {
@@ -47,7 +54,7 @@ export async function getSessionState(): Promise<SessionState> {
   return (stored[SESSION_STORAGE_KEY] as SessionState | undefined) ?? { originForms: {} };
 }
 
-// recordFormDetection's read-modify-write against storage.session is not
+// A read-modify-write against storage.session is not
 // atomic on its own, so concurrent calls (e.g. two tabs reporting forms
 // near-simultaneously) are serialized through this in-memory queue --
 // each call waits for the previous call's storage write to finish before
@@ -62,10 +69,31 @@ export function recordFormDetection(
   forms: ClassifiedForm[],
   detectedAt: number,
   askCount: number,
+  pendingReal: PendingRealField[] = [],
 ): Promise<void> {
+  return updateSessionState((state) => {
+    state.originForms[origin] = { forms, lastDetectedAt: detectedAt, askCount, pendingReal };
+  });
+}
+
+export function clearPendingReal(
+  origin: CanonicalOrigin,
+  formIndex: number,
+  filledKeys: string[],
+): Promise<void> {
+  return updateSessionState((state) => {
+    const record = state.originForms[origin];
+    if (!record) return;
+    record.pendingReal = record.pendingReal.filter(
+      (p) => p.formIndex !== formIndex || !filledKeys.includes(p.fieldKey),
+    );
+  });
+}
+
+function updateSessionState(update: (state: SessionState) => void): Promise<void> {
   const result = writeQueue.then(async () => {
     const state = await getSessionState();
-    state.originForms[origin] = { forms, lastDetectedAt: detectedAt, askCount };
+    update(state);
     await browser.storage.session.set({ [SESSION_STORAGE_KEY]: state });
   });
   writeQueue = result.catch(() => {});

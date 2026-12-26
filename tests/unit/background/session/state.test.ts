@@ -36,6 +36,7 @@ describe('session state', () => {
       forms: makeForms(2),
       lastDetectedAt: 1000,
       askCount: 0,
+      pendingReal: [],
     });
   });
 
@@ -51,11 +52,13 @@ describe('session state', () => {
       forms: makeForms(1),
       lastDetectedAt: 100,
       askCount: 0,
+      pendingReal: [],
     });
     expect(state.originForms[originB]).toEqual({
       forms: makeForms(3),
       lastDetectedAt: 200,
       askCount: 0,
+      pendingReal: [],
     });
   });
 
@@ -69,6 +72,7 @@ describe('session state', () => {
       forms: makeForms(5),
       lastDetectedAt: 200,
       askCount: 0,
+      pendingReal: [],
     });
   });
 
@@ -94,11 +98,13 @@ describe('session state', () => {
       forms: makeForms(1),
       lastDetectedAt: 100,
       askCount: 0,
+      pendingReal: [],
     });
     expect(state.originForms[originB]).toEqual({
       forms: makeForms(3),
       lastDetectedAt: 200,
       askCount: 0,
+      pendingReal: [],
     });
   });
 });

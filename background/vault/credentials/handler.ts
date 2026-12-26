@@ -125,17 +125,15 @@ export async function handleFillCredential(
 
     const values: Record<string, string> = {};
     const passwordField = form.fields[detected.passwordFieldIndex];
-    if (passwordField) {
-      values[getFieldKey(passwordField, detected.passwordFieldIndex)] = credential.password;
-    }
+    if (!passwordField) continue;
+    const passwordKey = getFieldKey(passwordField, detected.passwordFieldIndex);
+    values[passwordKey] = credential.password;
     if (detected.identifierFieldIndex !== null && credential.username !== null) {
       const identifierField = form.fields[detected.identifierFieldIndex];
       if (identifierField) {
         values[getFieldKey(identifierField, detected.identifierFieldIndex)] = credential.username;
       }
     }
-
-    if (Object.keys(values).length === 0) continue;
 
     const autofillMessage: AutofillFieldsMessage = {
       type: 'AUTOFILL_FIELDS',
@@ -147,7 +145,7 @@ export async function handleFillCredential(
     // form was detected) would otherwise silently report success with
     // nothing actually filled (a /code-review finding).
     const applied = await browser.tabs.sendMessage(tabId, autofillMessage);
-    return { filled: Array.isArray(applied) && applied.length > 0 };
+    return { filled: Array.isArray(applied) && applied.includes(passwordKey) };
   }
 
   return { filled: false };

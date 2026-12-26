@@ -156,6 +156,9 @@ export const SubmitFieldDecisionsMessageSchema = z.object({
     tabId: z.number(),
     formIndex: z.number(),
     decisions: z.record(z.string(), ResponseTypeSchema), // keyed by shared/fieldKey.ts's getFieldKey
+    // What the popup showed for each decided key. Only compared against the
+    // session record, never used as the type to disclose.
+    fieldTypes: z.record(z.string(), PersonalDataFieldNameSchema),
   }),
 });
 export type SubmitFieldDecisionsMessage = z.infer<typeof SubmitFieldDecisionsMessageSchema>;
@@ -578,6 +581,8 @@ export type GetPendingRequestResponse = PendingRequest;
 // message, not via this response directly.
 export interface SubmitFieldDecisionsResponse {
   resolvedValues: Record<string, string>;
+  // Planned fills the content script did not confirm writing.
+  skippedCount: number;
 }
 
 // SET_POLICY/DELETE_POLICY's response payload shape (background/policy/
@@ -683,7 +688,8 @@ export type GetPendingCredentialResponse = PendingCredential | null;
 // FILL_CREDENTIAL's response payload shape -- false when the current page
 // has no password-bearing form to fill into at all (a stale/closed tab,
 // or a page that navigated away from any form since it was last
-// detected), true once AUTOFILL_FIELDS was actually relayed.
+// detected) or the password field was not written, true only once the
+// content script confirms writing the password.
 export interface FillCredentialResponse {
   filled: boolean;
 }

@@ -14,11 +14,12 @@ import type {
   PolicyAction,
   ResponseType,
 } from '../../shared/vault-schema';
+import { updateBadgeForTab } from '../badge';
 import { log } from '../logging/handler';
 import { recordDisclosure } from '../policy/ledger';
 import { type PlannedFill, relayAutofill } from '../policy/relayAutofill';
 import { resolvePolicy } from '../policy/resolve';
-import { getSessionState } from '../session/state';
+import { clearPendingReal, getSessionState } from '../session/state';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
 import { readVaultIndex } from '../vault/storage';
@@ -144,7 +145,7 @@ export async function handleGetPendingRequest(
 export async function handleSubmitFieldDecisions(
   message: SubmitFieldDecisionsMessage,
 ): Promise<SubmitFieldDecisionsResponse> {
-  const { origin, tabId, formIndex, decisions } = message.payload;
+  const { origin, tabId, formIndex, decisions, fieldTypes } = message.payload;
 
   // Re-confirms the tab is STILL on the origin these decisions were made
   // for, before resolving or relaying anything -- a /code-review finding:
@@ -160,6 +161,16 @@ export async function handleSubmitFieldDecisions(
   const form = record?.forms.find((f) => f.formIndex === formIndex);
   if (!form) {
     throw new Error(`No pending request found for origin "${origin}", formIndex ${formIndex}`);
+  }
+  // The record is per origin, so another tab may have replaced it since the
+  // popup rendered. Refuse everything before a value can go to another type.
+  const currentTypes = new Map(form.fields.map((f, i) => [getFieldKey(f, i), f.fieldType]));
+  for (const [key, responseType] of Object.entries(decisions)) {
+    const current = currentTypes.get(key);
+    const changed = current === undefined ? responseType !== 'deny' : current !== fieldTypes[key];
+    if (changed) {
+      throw new Error('The form changed since this popup opened. Reopen the popup and try again.');
+    }
   }
   log('info', 'Identity Firewall: firewall processing submitted field decisions', {
     origin,
@@ -239,6 +250,8 @@ export async function handleSubmitFieldDecisions(
     true,
   );
   await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields);
+  await clearPendingReal(normalizeOrigin(origin), formIndex, Object.keys(resolvedValues));
+  await updateBadgeForTab(tabId, origin);
   log('info', 'Identity Firewall: firewall applied field decisions', {
     origin,
     formIndex,
@@ -246,5 +259,5 @@ export async function handleSubmitFieldDecisions(
     deniedCount: deniedFields.length,
   });
 
-  return { resolvedValues };
+  return { resolvedValues, skippedCount: fills.length - Object.keys(resolvedValues).length };
 }

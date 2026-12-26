@@ -281,7 +281,7 @@ describe('handleFillCredential (Phase 5 M5)', () => {
     await recordFormDetection(normalizeOrigin('https://example.com'), [loginForm], 1, 0);
     const sendMessageSpy = vi
       .spyOn(fakeBrowser.tabs, 'sendMessage')
-      .mockResolvedValue(['1:password'] as never);
+      .mockResolvedValue(['0:email', '1:password'] as never);
 
     const message: FillCredentialMessage = {
       type: 'FILL_CREDENTIAL',
@@ -324,6 +324,25 @@ describe('handleFillCredential (Phase 5 M5)', () => {
     expect(await handleFillCredential(message)).toEqual({ filled: false });
   });
 
+  it('returns filled: false when only the identifier was written', async () => {
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({
+      url: 'https://example.com/login',
+    } as never);
+    await recordFormDetection(normalizeOrigin('https://example.com'), [loginForm], 1, 0);
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue(['0:email'] as never);
+
+    const result = await handleFillCredential({
+      type: 'FILL_CREDENTIAL',
+      payload: {
+        origin: 'https://example.com',
+        tabId: 1,
+        credential: { kind: 'password', username: 'alice@example.com', password: 'hunter2' },
+      },
+    });
+
+    expect(result).toEqual({ filled: false });
+  });
+
   it('omits the identifier value when the credential has no username', async () => {
     vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({
       url: 'https://example.com/login',
@@ -331,7 +350,7 @@ describe('handleFillCredential (Phase 5 M5)', () => {
     await recordFormDetection(normalizeOrigin('https://example.com'), [loginForm], 1, 0);
     const sendMessageSpy = vi
       .spyOn(fakeBrowser.tabs, 'sendMessage')
-      .mockResolvedValue(['1:password'] as never);
+      .mockResolvedValue(['0:email', '1:password'] as never);
 
     const message: FillCredentialMessage = {
       type: 'FILL_CREDENTIAL',

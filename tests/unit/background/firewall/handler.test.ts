@@ -198,6 +198,7 @@ describe('handleSubmitFieldDecisions', () => {
         tabId: 42,
         formIndex: 0,
         decisions: { [EMAIL_FIELD_KEY]: 'real' },
+        fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
       },
     };
     const result = await handleSubmitFieldDecisions(message);
@@ -226,10 +227,124 @@ describe('handleSubmitFieldDecisions', () => {
         tabId: 1,
         formIndex: 0,
         decisions: { [EMAIL_FIELD_KEY]: 'deny' },
+        fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
       },
     });
 
     expect(result.resolvedValues).toEqual({});
+    expect(result.skippedCount).toBe(0);
+  });
+
+  it('refuses the whole submit when the record no longer matches what the popup showed', async () => {
+    await detectEmailForm('https://example.com');
+    await setPersonalData({ email: 'user@example.com' });
+    const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage');
+    sendMessageSpy.mockClear();
+    const submit = (key: string, fieldType: 'email' | 'name') =>
+      handleSubmitFieldDecisions({
+        type: 'SUBMIT_FIELD_DECISIONS',
+        payload: {
+          origin: 'https://example.com',
+          tabId: 1,
+          formIndex: 0,
+          decisions: { [key]: 'real' },
+          fieldTypes: { [key]: fieldType },
+        },
+      });
+
+    await expect(submit(EMAIL_FIELD_KEY, 'name')).rejects.toThrow(/Reopen the popup/);
+    await expect(submit('1:gone', 'email')).rejects.toThrow(/Reopen the popup/);
+    expect(sendMessageSpy).not.toHaveBeenCalled();
+    expect((await readVaultIndex()).privacyLedger).toEqual([]);
+  });
+
+  it('keeps a held-back real value on the badge until the content script confirms writing it', async () => {
+    await setPersonalData({ email: 'user@example.com' });
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'email', action: 'real' });
+    await detectEmailForm('https://example.com');
+    const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage');
+    const submit = () =>
+      handleSubmitFieldDecisions({
+        type: 'SUBMIT_FIELD_DECISIONS',
+        payload: {
+          origin: 'https://example.com',
+          tabId: 5,
+          formIndex: 0,
+          decisions: { [EMAIL_FIELD_KEY]: 'real' },
+          fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
+        },
+      });
+
+    sendMessageSpy.mockResolvedValue([] as never);
+    await submit();
+    expect(await fakeBrowser.action.getBadgeText({ tabId: 5 })).toBe('1');
+
+    sendMessageSpy.mockResolvedValue([EMAIL_FIELD_KEY] as never);
+    await submit();
+    expect(await fakeBrowser.action.getBadgeText({ tabId: 5 })).toBe('');
+  });
+
+  it('clears only the confirmed fields of that form from the badge, never the ask count', async () => {
+    const origin = 'https://example.com';
+    await setPersonalData({ email: 'user@example.com', name: 'User', phone: '123456' });
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'email', action: 'real' });
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'name', action: 'real' });
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'phone', action: 'ask' });
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ url: `${origin}/signup` } as never);
+    const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage');
+    sendMessageSpy.mockResolvedValue([] as never);
+    const field = (name: string, type: string) => ({
+      tagName: 'input' as const,
+      type,
+      name,
+      id: null,
+      required: true,
+      autocomplete: null,
+    });
+    const form = (formIndex: number, fields: ReturnType<typeof field>[]) => ({
+      formIndex,
+      action: null,
+      method: null,
+      fields,
+    });
+    await handleFormDetected(
+      {
+        type: 'FORM_DETECTED',
+        payload: {
+          origin,
+          url: `${origin}/signup`,
+          detectedAt: 1000,
+          forms: [
+            form(0, [field('email', 'email'), field('name', 'text')]),
+            form(1, [field('phone', 'tel')]),
+            // Same '0:email' key as form 0: confirming one must not clear the other.
+            form(2, [field('email', 'email')]),
+          ],
+        },
+      },
+      { sender: { tab: { id: 5 } } } as Parameters<typeof handleFormDetected>[1],
+    );
+    const badge = () => fakeBrowser.action.getBadgeText({ tabId: 5 });
+    const submit = () =>
+      handleSubmitFieldDecisions({
+        type: 'SUBMIT_FIELD_DECISIONS',
+        payload: {
+          origin,
+          tabId: 5,
+          formIndex: 0,
+          decisions: { [EMAIL_FIELD_KEY]: 'real', '1:name': 'real' },
+          fieldTypes: { [EMAIL_FIELD_KEY]: 'email', '1:name': 'name' },
+        },
+      });
+    expect(await badge()).toBe('4');
+
+    sendMessageSpy.mockResolvedValue([EMAIL_FIELD_KEY] as never);
+    await submit();
+    expect(await badge()).toBe('3');
+
+    sendMessageSpy.mockResolvedValue(['1:name'] as never);
+    await submit();
+    expect(await badge()).toBe('2');
   });
 
   it('rejects a response type the availability matrix does not allow for that field', async () => {
@@ -243,6 +358,7 @@ describe('handleSubmitFieldDecisions', () => {
           tabId: 1,
           formIndex: 0,
           decisions: { [EMAIL_FIELD_KEY]: 'real' }, // real is not allowed -- no value on file
+          fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
         },
       }),
     ).rejects.toThrow();
@@ -254,7 +370,13 @@ describe('handleSubmitFieldDecisions', () => {
     await expect(
       handleSubmitFieldDecisions({
         type: 'SUBMIT_FIELD_DECISIONS',
-        payload: { origin: 'https://example.com', tabId: 1, formIndex: 99, decisions: {} },
+        payload: {
+          origin: 'https://example.com',
+          tabId: 1,
+          formIndex: 99,
+          decisions: {},
+          fieldTypes: {},
+        },
       }),
     ).rejects.toThrow();
   });
@@ -278,6 +400,7 @@ describe('handleSubmitFieldDecisions', () => {
           tabId: 1,
           formIndex: 0,
           decisions: { [EMAIL_FIELD_KEY]: 'real' },
+          fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
         },
       }),
     ).rejects.toThrow(/no longer showing origin/);
@@ -295,6 +418,7 @@ describe('handleSubmitFieldDecisions', () => {
           tabId: 1,
           formIndex: 0,
           decisions: { [EMAIL_FIELD_KEY]: 'deny' },
+          fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
         },
       }),
     ).rejects.toThrow(/no longer showing origin/);
@@ -314,6 +438,7 @@ describe('handleSubmitFieldDecisions', () => {
         tabId: 1,
         formIndex: 0,
         decisions: { [EMAIL_FIELD_KEY]: 'real' },
+        fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
       },
     });
 
@@ -340,10 +465,12 @@ describe('handleSubmitFieldDecisions', () => {
         tabId: 1,
         formIndex: 0,
         decisions: { [EMAIL_FIELD_KEY]: 'real' },
+        fieldTypes: { [EMAIL_FIELD_KEY]: 'email' },
       },
     });
 
     expect(result.resolvedValues).toEqual({});
+    expect(result.skippedCount).toBe(1);
     expect((await readVaultIndex()).privacyLedger[0]).toMatchObject({
       requestedFields: ['email'],
       disclosedFields: {},
@@ -359,7 +486,13 @@ describe('handleSubmitFieldDecisions', () => {
 
     await handleSubmitFieldDecisions({
       type: 'SUBMIT_FIELD_DECISIONS',
-      payload: { origin: 'https://example.com', tabId: 1, formIndex: 0, decisions: {} },
+      payload: {
+        origin: 'https://example.com',
+        tabId: 1,
+        formIndex: 0,
+        decisions: {},
+        fieldTypes: {},
+      },
     });
 
     const { privacyLedger } = await readVaultIndex();

@@ -12,7 +12,7 @@ import { log } from '../logging/handler';
 import { computeAutoApply } from '../policy/autoApply';
 import { recordDisclosure } from '../policy/ledger';
 import { relayAutofill } from '../policy/relayAutofill';
-import { recordFormDetection } from '../session/state';
+import { type PendingRealField, recordFormDetection } from '../session/state';
 import { getAppSettings } from '../settings/storage';
 import { setAutoSaveNotice } from '../vault/credentials/autoSaveNotice';
 import { setPendingCredential } from '../vault/credentials/pendingCapture';
@@ -48,6 +48,7 @@ export async function handleFormDetected(
   // change what's recognized or how policy resolves it (a /code-review
   // finding).
   let askCount = 0;
+  const pendingReal: PendingRealField[] = [];
 
   for (const form of classified) {
     if (!autoApplyInputs) {
@@ -79,14 +80,16 @@ export async function handleFormDetected(
     // act immediately, no popup involved (design decision 4), except for
     // real values still waiting on a click. The Privacy Ledger entry is what
     // keeps this inspectable after the fact.
-    askCount += result.pendingRealCount;
+    for (const fieldKey of result.pendingRealKeys) {
+      pendingReal.push({ formIndex: form.formIndex, fieldKey });
+    }
     const { disclosedFields } = await relayAutofill(tabId, form.formIndex, result.fills);
     if (Object.keys(disclosedFields).length > 0 || result.deniedFields.length > 0) {
       await recordDisclosure(origin, result.requestedFields, disclosedFields, result.deniedFields);
     }
   }
 
-  await recordFormDetection(normalizeOrigin(origin), classified, detectedAt, askCount);
+  await recordFormDetection(normalizeOrigin(origin), classified, detectedAt, askCount, pendingReal);
 
   if (tabId !== undefined) {
     await updateBadgeForTab(tabId, origin);

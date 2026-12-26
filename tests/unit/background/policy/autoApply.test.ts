@@ -97,7 +97,7 @@ describe('computeAutoApply', () => {
 
     expect(result.fullyResolved).toBe(true);
     expect(result.fills).toMatchObject([{ responseType: 'real', value: 'Ícaro' }]);
-    expect(result.pendingRealCount).toBe(0);
+    expect(result.pendingRealKeys).toEqual([]);
   });
 
   it('treats a "real" policy with nothing on file as denied, not as a crash', async () => {
@@ -216,7 +216,7 @@ describe('computeAutoApply', () => {
     const result = await computeAutoApply('https://example.com', mixedForm, mixed);
 
     expect(result.fullyResolved).toBe(true);
-    expect(result.pendingRealCount).toBe(1);
+    expect(result.pendingRealKeys).toHaveLength(1);
     expect(result.fills.map((f) => f.fieldType)).toEqual(['email', 'phone']);
     expect(result.fills.map((f) => f.value)).not.toContain('Ícaro');
     expect(result.deniedFields).toEqual([]);
@@ -228,7 +228,7 @@ describe('computeAutoApply', () => {
       autoFillReal: true,
     });
 
-    expect(result.pendingRealCount).toBe(0);
+    expect(result.pendingRealKeys).toEqual([]);
     expect(result.fills.map((f) => f.fieldType)).toEqual(['name', 'email', 'phone']);
   });
 

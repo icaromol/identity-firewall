@@ -37,6 +37,19 @@ function compoundKey(formIndex: number, fieldKey: string): string {
   return `${formIndex}:${fieldKey}`;
 }
 
+// The popup's toast for a submit that went through. skippedCount, not an empty
+// resolvedValues, is what tells "nothing written" apart from "only denials".
+export function submitToast(result: SubmitFieldDecisionsResponse): {
+  message: string;
+  variant: 'success' | 'info';
+} {
+  if (result.skippedCount === 0) return { message: 'Applied.', variant: 'success' };
+  if (Object.keys(result.resolvedValues).length > 0) {
+    return { message: 'Partially filled: some fields were not written.', variant: 'info' };
+  }
+  return { message: 'Nothing was filled on the page.', variant: 'info' };
+}
+
 export interface FirewallStoreState {
   origin: string | null;
   tabId: number | null;
@@ -281,41 +294,45 @@ export const useFirewallStore = defineStore('firewall', {
       return count;
     },
 
-    // Returns whether it actually attempted the submission -- false for
-    // the same reason applyDenyOptional() above now reports a count
+    // Returns the response of a submission that went through, null otherwise
+    // -- null for a call that never ran, for the same reason applyDenyOptional() above now reports a count
     // rather than void: the early-return guard below (a stale formIndex,
     // e.g. after this.forms was reassigned by an unrelated refresh
     // in-flight at the same time) previously left submitErrors untouched,
     // which the popup's own toast wrapper read as "no error, so it must
     // have succeeded" for a call that never even ran (a /code-review
     // finding).
-    async submitForm(formIndex: number): Promise<boolean> {
+    async submitForm(formIndex: number): Promise<SubmitFieldDecisionsResponse | null> {
       const form = this.forms.find((f) => f.formIndex === formIndex);
-      if (!form || this.origin === null || this.tabId === null) return false;
+      if (!form || this.origin === null || this.tabId === null) return null;
 
       this.submittingFormIndex = formIndex;
       delete this.submitErrors[formIndex];
 
       const decisions: Record<string, ResponseType> = {};
+      const fieldTypes: Record<string, PersonalDataFieldName> = {};
       form.fields.forEach((field, index) => {
         const key = getFieldKey(field, index);
         const decision = this.getDecision(formIndex, key);
-        if (decision) decisions[key] = decision;
+        if (!decision || !field.fieldType) return;
+        decisions[key] = decision;
+        fieldTypes[key] = field.fieldType;
       });
 
       const message: SubmitFieldDecisionsMessage = {
         type: 'SUBMIT_FIELD_DECISIONS',
-        payload: { origin: this.origin, tabId: this.tabId, formIndex, decisions },
+        payload: { origin: this.origin, tabId: this.tabId, formIndex, decisions, fieldTypes },
       };
 
       try {
         const response: MessageResponse<SubmitFieldDecisionsResponse> =
           await browser.runtime.sendMessage(message);
-        if (!response.ok) this.submitErrors[formIndex] = response.error;
-        return response.ok;
+        if (response.ok) return response.data;
+        this.submitErrors[formIndex] = response.error;
+        return null;
       } catch (err) {
         this.submitErrors[formIndex] = err instanceof Error ? err.message : String(err);
-        return false;
+        return null;
       } finally {
         this.submittingFormIndex = null;
       }

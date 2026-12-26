@@ -36,7 +36,7 @@ export interface AutoApplyResult {
   fullyResolved: boolean;
   askCount: number;
   // Real values held back until the user clicks Submit in the popup.
-  pendingRealCount: number;
+  pendingRealKeys: string[];
   fills: PlannedFill[];
   requestedFields: PersonalDataFieldName[];
   deniedFields: PersonalDataFieldName[];
@@ -81,7 +81,7 @@ export async function computeAutoApply(
     return {
       fullyResolved: false,
       askCount: 0,
-      pendingRealCount: 0,
+      pendingRealKeys: [],
       fills: [],
       requestedFields: [],
       deniedFields: [],
@@ -120,14 +120,14 @@ export async function computeAutoApply(
     return {
       fullyResolved: false,
       askCount,
-      pendingRealCount: 0,
+      pendingRealKeys: [],
       fills: [],
       requestedFields: [],
       deniedFields: [],
     };
   }
 
-  let pendingRealCount = 0;
+  const pendingRealKeys: string[] = [];
   const fills: PlannedFill[] = [];
   const deniedFields: PersonalDataFieldName[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
@@ -163,7 +163,7 @@ export async function computeAutoApply(
     }
 
     if (responseType === 'real' && !autoFillReal) {
-      pendingRealCount++;
+      pendingRealKeys.push(r.key);
       continue;
     }
 
@@ -173,7 +173,7 @@ export async function computeAutoApply(
   return {
     fullyResolved: true,
     askCount: 0,
-    pendingRealCount,
+    pendingRealKeys,
     fills,
     requestedFields,
     deniedFields,

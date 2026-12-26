@@ -91,7 +91,7 @@ describe('useSavedCredentialsStore', () => {
     } as never);
     await store.fill(passwordCredential as never);
 
-    expect(store.fillError).toMatch(/no login form/i);
+    expect(store.fillError).toMatch(/password not filled/i);
   });
 
   it('fill() sets fillError on a handler-level failure', async () => {
