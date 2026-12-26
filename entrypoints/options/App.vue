@@ -21,13 +21,16 @@
 import { Check, DatabaseBackup, ScrollText, Settings, Shield, UserRound, X } from '@lucide/vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { browser } from 'wxt/browser';
+import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
 import UiTextInput from '../../components/ui/UiTextInput.vue';
 import UiToastHost from '../../components/ui/UiToastHost.vue';
 import UiToggle from '../../components/ui/UiToggle.vue';
 import UiTooltip from '../../components/ui/UiTooltip.vue';
+import UnlockMethods from '../../components/ui/UnlockMethods.vue';
 import VaultLockedNotice from '../../components/ui/VaultLockedNotice.vue';
+import VaultOutdatedNotice from '../../components/ui/VaultOutdatedNotice.vue';
 import type { LogEntry, LogLevel } from '../../shared/messages';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
@@ -41,6 +44,7 @@ import type {
   PrivacyLedgerEntry,
 } from '../../shared/vault-schema';
 import { PERSONAL_DATA_FIELD_DEFAULT_ACTION } from '../../shared/vault-schema';
+import { onVaultLock } from '../../shared/vaultLock';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
 import { useAppSettingsStore } from '../../stores/appSettings.store';
 import { useLogsStore } from '../../stores/logs.store';
@@ -112,6 +116,11 @@ const exportPassphrase = ref('');
 const restoreFile = ref<File | null>(null);
 const restoreBackupPassphrase = ref('');
 const restoreNewPassphrase = ref('');
+// Set right after a restore, to offer the passkey without asking for it again.
+const offerPassphrase = ref('');
+onVaultLock(() => {
+  offerPassphrase.value = '';
+});
 
 // Both pieces the "Personal data" tab needs, refetched together --
 // initially on mount, and again from VaultLockedNotice's own @unlocked
@@ -291,13 +300,12 @@ async function clickClearLogs(): Promise<void> {
   if (!logs.error) toast.push('Logs cleared.', 'success');
 }
 
-// Same passkey-configured check as VaultLockedNotice's own passkeyUsable()
-// (components/ui/VaultLockedNotice.vue), minus the "unknown method yet"
-// branch -- the vault is already confirmed initialized by the time this
-// card is reachable, so configuredUnlockMethod is never undefined here.
+// Firefox is passphrase-only (see stores/vault.store.ts).
+const isFirefox = import.meta.env.BROWSER === 'firefox';
+
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 function exportPasskeyUsable(): boolean {
-  return vault.configuredUnlockMethod === 'passkey' && vault.passkeyCredentialId !== undefined;
+  return !isFirefox && vault.passkeyCredentialIds.length > 0;
 }
 
 const showExportConfirm = ref(false);
@@ -316,10 +324,6 @@ function cancelExportConfirm(): void {
 // (see docs/plans' "gated by the vault" plan: it re-derives and verifies
 // against the real vault index before ever touching the cache, so a wrong
 // attempt fails cleanly without disturbing the already-unlocked session).
-// No Firefox tooltip-disable here, unlike the popup/VaultLockedNotice's own
-// passkey buttons -- this is the Options page, a persistent tab rather
-// than a popup, and its pre-existing restoreWithPasskey button (Backup &
-// recovery tab) is already exposed to Firefox unguarded.
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function clickExportConfirmWithPasskey(): Promise<void> {
   await vault.unlockWithPasskey();
@@ -415,25 +419,16 @@ function onRestoreFileSelected(event: Event): void {
   restoreFile.value = input.files?.[0] ?? null;
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
-async function clickRestoreWithPasskey(): Promise<void> {
-  if (!restoreFile.value) return;
-  await vault.restoreWithPasskey(restoreFile.value, restoreBackupPassphrase.value);
-  restoreBackupPassphrase.value = '';
-  if (!vault.error) toast.push('Vault restored.', 'success');
-}
-
 // biome-ignore lint/correctness/noUnusedVariables: called from @submit.prevent in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function submitRestoreWithPassphrase(): Promise<void> {
   if (!restoreFile.value) return;
-  await vault.restoreWithPassphrase(
-    restoreFile.value,
-    restoreBackupPassphrase.value,
-    restoreNewPassphrase.value,
-  );
+  const passphrase = restoreNewPassphrase.value;
+  await vault.restoreWithPassphrase(restoreFile.value, restoreBackupPassphrase.value, passphrase);
   restoreBackupPassphrase.value = '';
   restoreNewPassphrase.value = '';
-  if (!vault.error) toast.push('Vault restored.', 'success');
+  if (vault.error) return;
+  if (!isFirefox) offerPassphrase.value = passphrase;
+  toast.push('Vault restored.', 'success');
 }
 </script>
 
@@ -710,13 +705,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             type="password"
             placeholder="Backup passphrase"
           />
-          <UiButton
-            :disabled="!restoreFile || restoreBackupPassphrase.length === 0"
-            :loading="vault.status === 'loading'"
-            @click="clickRestoreWithPasskey"
-          >
-            Restore + new Passkey
-          </UiButton>
           <form class="space-y-2" @submit.prevent="submitRestoreWithPassphrase">
             <UiTextInput
               v-model="restoreNewPassphrase"
@@ -726,7 +714,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
             <UiButton
               type="submit"
-              variant="secondary"
               :disabled="
                 !restoreFile ||
                 restoreBackupPassphrase.length === 0 ||
@@ -740,11 +727,19 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </div>
       </div>
 
+      <VaultOutdatedNotice v-else-if="vault.outdated" />
+
       <p v-else-if="vault.locked" class="text-if-muted">
         Vault is locked. Open the extension icon and unlock it first.
       </p>
 
       <div v-else class="space-y-3">
+        <PasskeyOffer
+          v-if="offerPassphrase"
+          :passphrase="offerPassphrase"
+          @done="offerPassphrase = ''"
+        />
+
         <form class="space-y-2 rounded border border-if-hairline p-3" @submit.prevent="submitExportBackup">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
             Export backup
@@ -790,6 +785,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
            narrow window shouldn't squeeze both. -->
       <div v-else class="grid gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
         <div class="space-y-4">
+          <UnlockMethods />
+
           <div class="rounded border border-if-hairline p-3">
             <label for="auto-lock-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Auto-lock after
@@ -983,10 +980,9 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                 :loading="vault.status === 'loading'"
                 @click="clickExportConfirmWithPasskey()"
               >
-                Confirm with Passkey
+                Confirm with Windows Hello / passkey
               </UiButton>
               <form
-                v-else
                 class="space-y-2"
                 @submit.prevent="submitExportConfirmWithPassphrase"
               >

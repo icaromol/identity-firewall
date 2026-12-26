@@ -29,7 +29,7 @@ import type {
 import { normalizeOrigin } from '../../../../../shared/origin';
 import type { CredentialRecord } from '../../../../../shared/vault-schema';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -43,7 +43,7 @@ const passwordCredential: CredentialRecord = {
 describe('credentials handlers', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('handleGetCredential returns [] before saving, the credential after', async () => {
@@ -101,7 +101,7 @@ describe('pending credential handlers (Phase 5 M4)', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
     vi.restoreAllMocks();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('handleGetPendingCredential returns null when nothing is staged', async () => {
@@ -242,7 +242,7 @@ describe('handleFillCredential (Phase 5 M5)', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
     vi.restoreAllMocks();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   const loginForm = {

@@ -21,7 +21,7 @@
 
 import { z } from 'zod';
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
-import type { UnlockInput, VaultBackupBundle } from '../../shared/messages';
+import type { VaultBackupBundle } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import {
   PersonalDataSchema,
@@ -106,7 +106,7 @@ export async function exportVaultBackup(backupPassphrase: string): Promise<Vault
 export async function restoreVaultBackup(
   bundle: VaultBackupBundle,
   backupPassphrase: string,
-  newUnlockInput: UnlockInput,
+  newPassphrase: string,
 ): Promise<void> {
   const argon2Salt = base64ToBytes(bundle.argon2SaltB64);
   const key = await deriveBackupExportKey(backupPassphrase, argon2Salt, bundle.kdfParams);
@@ -146,6 +146,6 @@ export async function restoreVaultBackup(
     personalData,
     sitePayloadsToWrite,
     base64ToBytes(fixedAppSaltB64),
-    newUnlockInput,
+    newPassphrase,
   );
 }

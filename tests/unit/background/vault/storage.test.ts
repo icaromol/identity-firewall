@@ -9,19 +9,19 @@ import {
 import {
   clearCachedUnlockKey,
   getCachedUnlockKey,
-  getConfiguredUnlockMethod,
-  getPasskeyCredentialId,
-  getPassphraseArgon2Params,
+  getKeyring,
+  getPasskeyCredentialIds,
   initializePersonalDataBlob,
   initializeSitePayload,
   initializeVaultIndex,
-  PassphraseArgon2ParamsCorruptedError,
+  isVaultFormatOutdated,
+  type Keyring,
+  KeyringCorruptedError,
   readPersonalDataBlob,
   readSitePayload,
   readVaultIndex,
   setCachedUnlockKey,
-  setPassphraseArgon2Params,
-  setUnlockMethodMetadata,
+  updateKeyring,
   updatePersonalDataBlob,
   updatePersonalDataBlobWithResult,
   updateSitePayload,
@@ -49,6 +49,12 @@ function minimalVaultIndex(overrides: Partial<VaultIndex> = {}): VaultIndex {
     ...overrides,
   };
 }
+
+const KEYRING: Keyring = {
+  passphrase: { kdfParams: { t: 1, m: 8, p: 1 }, ivB64: 'aXY', ciphertextB64: 'Y3Q' },
+  passkeys: [],
+};
+const anyKey = () => generateAesGcmKeyFromBits(randomBytes(32));
 
 function minimalSitePayload(overrides: Partial<SitePayload> = {}): SitePayload {
   return {
@@ -94,61 +100,27 @@ describe('vault storage', () => {
 
     it('treats malformed cached bits (wrong length) as no key cached, not a thrown error', async () => {
       const wrongLengthBits = bytesToBase64(randomBytes(5)); // valid base64, invalid AES-GCM key length
-      await fakeBrowser.storage.session.set({ if_vault_unlock_key_v1: wrongLengthBits });
+      await fakeBrowser.storage.session.set({ if_vault_data_key_v2: wrongLengthBits });
       expect(await getCachedUnlockKey()).toBeNull();
     });
   });
 
-  describe('getPassphraseArgon2Params / setPassphraseArgon2Params', () => {
-    it('returns undefined when never configured', async () => {
-      expect(await getPassphraseArgon2Params()).toBeUndefined();
+  describe('keyring', () => {
+    it('is absent with no vault, and has no passkeys', async () => {
+      await expect(getKeyring()).rejects.toThrow(VaultNotInitializedError);
+      expect(await getPasskeyCredentialIds()).toEqual([]);
+      expect(await isVaultFormatOutdated()).toBe(false);
     });
 
-    it('round-trips configured params', async () => {
-      await setPassphraseArgon2Params({ t: 3, m: 65536, p: 2 });
-      expect(await getPassphraseArgon2Params()).toEqual({ t: 3, m: 65536, p: 2 });
+    it('rejects a stored value that fails validation', async () => {
+      await fakeBrowser.storage.local.set({ if_vault_keyring_v1: { passkeys: [] } });
+      await expect(getKeyring()).rejects.toThrow(KeyringCorruptedError);
     });
 
-    it('throws PassphraseArgon2ParamsCorruptedError when the stored value fails schema validation', async () => {
-      await fakeBrowser.storage.local.set({ if_vault_passphrase_kdf_v1: { t: -1 } });
-      await expect(getPassphraseArgon2Params()).rejects.toThrow(
-        PassphraseArgon2ParamsCorruptedError,
-      );
-    });
-  });
-
-  describe('getConfiguredUnlockMethod / getPasskeyCredentialId', () => {
-    it('both return undefined when never configured', async () => {
-      expect(await getConfiguredUnlockMethod()).toBeUndefined();
-      expect(await getPasskeyCredentialId()).toBeUndefined();
-    });
-  });
-
-  describe('setUnlockMethodMetadata', () => {
-    it('writes "passphrase" and its Argon2 params together', async () => {
-      await setUnlockMethodMetadata({
-        method: 'passphrase',
-        argon2Params: { t: 2, m: 19456, p: 1 },
-      });
-
-      expect(await getConfiguredUnlockMethod()).toBe('passphrase');
-      expect(await getPassphraseArgon2Params()).toEqual({ t: 2, m: 19456, p: 1 });
-      expect(await getPasskeyCredentialId()).toBeUndefined();
-    });
-
-    it('writes "passkey" and its credential id together', async () => {
-      await setUnlockMethodMetadata({ method: 'passkey', credentialId: 'fixture-credential-id' });
-
-      expect(await getConfiguredUnlockMethod()).toBe('passkey');
-      expect(await getPasskeyCredentialId()).toBe('fixture-credential-id');
-      expect(await getPassphraseArgon2Params()).toBeUndefined();
-    });
-
-    it('a later call overwrites both fields of an earlier one', async () => {
-      await setUnlockMethodMetadata({ method: 'passkey', credentialId: 'first-credential-id' });
-      await setUnlockMethodMetadata({ method: 'passkey', credentialId: 'second-credential-id' });
-
-      expect(await getPasskeyCredentialId()).toBe('second-credential-id');
+    it('never persists a keyring without a passphrase slot', async () => {
+      await initializeVaultIndex(minimalVaultIndex(), await anyKey(), KEYRING);
+      await expect(updateKeyring(() => ({ passkeys: [] }) as unknown as Keyring)).rejects.toThrow();
+      expect(await getKeyring()).toEqual(KEYRING);
     });
   });
 
@@ -161,7 +133,7 @@ describe('vault storage', () => {
 
     it('vaultIndexExists is true after initializeVaultIndex', async () => {
       const key = await generateAesGcmKeyFromBits(randomBytes(32));
-      await initializeVaultIndex(minimalVaultIndex(), key);
+      await initializeVaultIndex(minimalVaultIndex(), key, KEYRING);
       expect(await vaultIndexExists()).toBe(true);
     });
 
@@ -179,7 +151,7 @@ describe('vault storage', () => {
       const key = await generateAesGcmKeyFromBits(bits);
       const initial = minimalVaultIndex();
 
-      await initializeVaultIndex(initial, key);
+      await initializeVaultIndex(initial, key, KEYRING);
       await setCachedUnlockKey(bits);
 
       expect(await readVaultIndex()).toEqual(initial);
@@ -187,8 +159,8 @@ describe('vault storage', () => {
 
     it('throws VaultAlreadyInitializedError on a second initializeVaultIndex call', async () => {
       const key = await generateAesGcmKeyFromBits(randomBytes(32));
-      await initializeVaultIndex(minimalVaultIndex(), key);
-      await expect(initializeVaultIndex(minimalVaultIndex(), key)).rejects.toThrow(
+      await initializeVaultIndex(minimalVaultIndex(), key, KEYRING);
+      await expect(initializeVaultIndex(minimalVaultIndex(), key, KEYRING)).rejects.toThrow(
         VaultAlreadyInitializedError,
       );
     });
@@ -196,7 +168,7 @@ describe('vault storage', () => {
     it('persists a mutation made through updateVaultIndex', async () => {
       const bits = randomBytes(32);
       const key = await generateAesGcmKeyFromBits(bits);
-      await initializeVaultIndex(minimalVaultIndex(), key);
+      await initializeVaultIndex(minimalVaultIndex(), key, KEYRING);
       await setCachedUnlockKey(bits);
 
       await updateVaultIndex((draft) => ({
@@ -220,7 +192,7 @@ describe('vault storage', () => {
     it('updateVaultIndexWithResult returns the mutator-captured result', async () => {
       const bits = randomBytes(32);
       const key = await generateAesGcmKeyFromBits(bits);
-      await initializeVaultIndex(minimalVaultIndex(), key);
+      await initializeVaultIndex(minimalVaultIndex(), key, KEYRING);
       await setCachedUnlockKey(bits);
 
       const result = await updateVaultIndexWithResult((draft) => ({
@@ -233,7 +205,7 @@ describe('vault storage', () => {
     it('survives two concurrent updateVaultIndex calls mutating different sub-trees', async () => {
       const bits = randomBytes(32);
       const key = await generateAesGcmKeyFromBits(bits);
-      await initializeVaultIndex(minimalVaultIndex(), key);
+      await initializeVaultIndex(minimalVaultIndex(), key, KEYRING);
       await setCachedUnlockKey(bits);
 
       await Promise.all([

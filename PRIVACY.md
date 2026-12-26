@@ -33,7 +33,8 @@ Data leaves your device only in these ways, all started by you or by the page yo
 ### Encrypted: the vault (`storage.local`)
 
 Kept in the browser's local extension storage and encrypted with AES-GCM under a key from
-your passkey or passphrase. Three parts, each encrypted separately:
+a random data key. That key is stored only encrypted, once under your passphrase and once
+under each passkey you add. Three parts, each encrypted separately:
 
 - **Index:** the root secret, the list of sites that have an identity, your rules, the Safe
   Mode sites you chose, the Privacy Ledger (per site: which fields were sent with which
@@ -48,8 +49,8 @@ your passkey or passphrase. Three parts, each encrypted separately:
 These are stored in plain form because the vault cannot be opened without them or because
 they are not secret:
 
-- The app's fixed salt, the passphrase key-derivation parameters, which unlock method you
-  chose, and the passkey's credential ID (not the passkey itself).
+- The app's fixed salt and the keyring: the passphrase key-derivation parameters, the
+  wrapped copies of the data key, and each passkey's credential ID (not the passkey itself).
 - **Settings:** auto-lock time, auto-save mode, "Fill real data automatically", "Record
   which fields are sent" and the log level.
 - **The local dev log.** It is on by default, at Debug level, and keeps the last 500

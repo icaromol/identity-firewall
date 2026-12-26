@@ -296,13 +296,13 @@ describe('backup messages', () => {
     expect(result.success).toBe(true);
   });
 
-  it('accepts RESTORE_VAULT_BACKUP with a valid bundle and new unlock input', () => {
+  it('accepts RESTORE_VAULT_BACKUP with a valid bundle and new passphrase', () => {
     const result = ExtensionMessageSchema.safeParse({
       type: 'RESTORE_VAULT_BACKUP',
       payload: {
         bundle: validBundle,
         backupPassphrase: 'correct horse battery staple',
-        newUnlockInput: { unlockMethod: 'passphrase', passphrase: 'a new passphrase' },
+        newPassphrase: 'a new passphrase',
       },
     });
     expect(result.success).toBe(true);
@@ -315,7 +315,7 @@ describe('backup messages', () => {
       payload: {
         bundle: bundleWithoutCiphertext,
         backupPassphrase: 'correct horse battery staple',
-        newUnlockInput: { unlockMethod: 'passphrase', passphrase: 'a new passphrase' },
+        newPassphrase: 'a new passphrase',
       },
     });
     expect(result.success).toBe(false);
@@ -361,7 +361,7 @@ describe('minimum passphrase length', () => {
       'vault setup',
       (passphrase: string) => ({
         type: 'CREATE_ROOT_IDENTITY',
-        payload: { unlockMethod: 'passphrase', passphrase },
+        payload: { passphrase },
       }),
     ],
     [
@@ -371,7 +371,7 @@ describe('minimum passphrase length', () => {
         payload: {
           bundle,
           backupPassphrase: enough,
-          newUnlockInput: { unlockMethod: 'passphrase', passphrase },
+          newPassphrase: passphrase,
         },
       }),
     ],
@@ -397,7 +397,7 @@ describe('minimum passphrase length', () => {
         payload: {
           bundle,
           backupPassphrase: 'a',
-          newUnlockInput: { unlockMethod: 'passphrase', passphrase: enough },
+          newPassphrase: enough,
         },
       }),
     ).toBe(true);

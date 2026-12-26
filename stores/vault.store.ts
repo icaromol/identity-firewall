@@ -28,6 +28,9 @@
 // schema, unused by any handler logic today) is populated with the
 // constructed string purely for informational/future-debugging value.
 //
+// A vault is always created (and restored) with a passphrase; a passkey is
+// added afterwards as a second way in (ADR-022).
+//
 // Passkey unlock uses a PERSISTED credentialId + explicit allowCredentials,
 // not discoverable-credential resolution with an empty allowCredentials --
 // the latter is a real, standard WebAuthn pattern in general but unverified
@@ -39,26 +42,29 @@
 // phase-2-local-identity-vault.md's M4 section) -- Firefox extensions have
 // no equivalent of Chrome's zero-permission own-origin rp.id claim, and a
 // live Firefox bug closes the WebExtension popup the instant a WebAuthn
-// prompt appears. Firefox users use the passphrase fallback until revisited.
+// prompt appears. Firefox is passphrase-only until revisited.
 
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
 import { base64UrlToBytes, bytesToBase64 } from '../shared/bytes';
 import type {
+  AddPasskeyMessage,
   CreateRootIdentityMessage,
   ExportVaultBackupMessage,
   ExportVaultBackupResponse,
   MessageResponse,
+  RemovePasskeyMessage,
   RestoreVaultBackupMessage,
   RestoreVaultBackupResponse,
-  UnlockInput,
   VaultBackupBundle,
   VaultLockMessage,
   VaultStatusMessage,
   VaultStatusResponse,
   VaultUnlockMessage,
+  VerifyPassphraseMessage,
 } from '../shared/messages';
 import { VaultBackupBundleSchema } from '../shared/messages';
+import { onVaultLock } from '../shared/vaultLock';
 
 // Uint8Array<ArrayBuffer> annotations below (not bare Uint8Array) are a
 // TS-only concession, not a runtime one -- see background/vault/crypto.ts's
@@ -78,21 +84,17 @@ function bufferSourceToBytes(source: BufferSource): Uint8Array {
     : new Uint8Array(source);
 }
 
-// The passkey half of an UnlockInput, extracted from setupWithPasskey's own
-// body (M7) so restoreWithPasskey can run the identical WebAuthn ceremony
-// -- including its footgun-avoidance behavior above -- without duplicating
-// it. Returns the full UnlockInput (not just the credential) since it
-// already carries credentialId, which callers need for their own
-// post-success state update.
-async function createPasskeyUnlockInput(): Promise<
-  Extract<UnlockInput, { unlockMethod: 'passkey' }>
-> {
+// excludeCredentialIds stops one authenticator from being registered twice.
+async function createPasskey(
+  excludeCredentialIds: string[],
+): Promise<{ credentialId: string; prfOutputB64: string }> {
   const credential = (await navigator.credentials.create({
     publicKey: {
       challenge: randomChallenge(),
       rp: { name: 'Identity Firewall' },
       user: { id: randomChallenge(), name: 'vault-unlock', displayName: 'Vault Unlock' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      excludeCredentials: toCredentialDescriptors(excludeCredentialIds),
       authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
       extensions: { prf: { eval: { first: PRF_EVAL_INPUT } } },
     },
@@ -103,22 +105,22 @@ async function createPasskeyUnlockInput(): Promise<
 
   const prfOutput = await obtainPrfOutputAfterCreate(credential);
   return {
-    unlockMethod: 'passkey',
-    prfOutputB64: bytesToBase64(bufferSourceToBytes(prfOutput)),
     credentialId: credential.id,
-    rpId: `chrome-extension://${browser.runtime.id}`,
+    prfOutputB64: bytesToBase64(bufferSourceToBytes(prfOutput)),
   };
 }
 
-// A file read from disk is fundamentally different from every other
-// message this store builds (a typed passphrase, a credential.id from a
-// real WebAuthn ceremony) -- it's arbitrary, possibly hand-edited content.
-// Validated here, BEFORE either restore action does anything else -- a
-// malformed file caught only by the background's own Zod validation would
-// still have already run a full WebAuthn ceremony first in
-// restoreWithPasskey's case, registering a real, un-revocable resident
-// credential on the user's authenticator for a restore that was always
-// going to fail (a Plan agent's finding).
+function toCredentialDescriptors(credentialIds: string[]): PublicKeyCredentialDescriptor[] {
+  // `as BufferSource`: base64UrlToBytes stays bare Uint8Array since it's a
+  // general-purpose codec -- see background/vault/crypto.ts's header comment.
+  return credentialIds.map((id) => ({
+    id: base64UrlToBytes(id) as BufferSource,
+    type: 'public-key',
+  }));
+}
+
+// A file read from disk is arbitrary, possibly hand-edited content: validated
+// here so the user gets a readable message before anything is sent.
 async function parseAndValidateBundleFile(file: File): Promise<VaultBackupBundle> {
   const text = await file.text();
   let parsed: unknown;
@@ -132,26 +134,6 @@ async function parseAndValidateBundleFile(file: File): Promise<VaultBackupBundle
     throw new Error("That file doesn't look like an Identity Firewall backup.");
   }
   return result.data;
-}
-
-// Shared by restoreWithPasskey/restoreWithPassphrase -- the one part of
-// those two actions that's genuinely identical (message shape and response
-// type), extracted per a /code-review finding. The surrounding
-// status/try-catch skeleton is deliberately NOT extracted into this helper
-// -- every action in this store repeats that same skeleton inline (matching
-// stores/session.store.ts's own established convention), so folding it into
-// a shared wrapper here would be inconsistent with the rest of the file,
-// not more consistent.
-function sendRestoreVaultBackup(
-  bundle: VaultBackupBundle,
-  backupPassphrase: string,
-  newUnlockInput: UnlockInput,
-): Promise<MessageResponse<RestoreVaultBackupResponse>> {
-  const message: RestoreVaultBackupMessage = {
-    type: 'RESTORE_VAULT_BACKUP',
-    payload: { bundle, backupPassphrase, newUnlockInput },
-  };
-  return browser.runtime.sendMessage(message);
 }
 
 function downloadBackupBundle(bundle: VaultBackupBundle): void {
@@ -200,8 +182,8 @@ export interface VaultStoreState {
   error: string | null;
   initialized: boolean;
   locked: boolean;
-  configuredUnlockMethod: 'passkey' | 'passphrase' | undefined;
-  passkeyCredentialId: string | undefined;
+  outdated: boolean;
+  passkeyCredentialIds: string[];
 }
 
 export const useVaultStore = defineStore('vault', {
@@ -210,8 +192,8 @@ export const useVaultStore = defineStore('vault', {
     error: null,
     initialized: false,
     locked: true,
-    configuredUnlockMethod: undefined,
-    passkeyCredentialId: undefined,
+    outdated: false,
+    passkeyCredentialIds: [],
   }),
   actions: {
     async fetchStatus(): Promise<void> {
@@ -226,37 +208,8 @@ export const useVaultStore = defineStore('vault', {
         if (response.ok) {
           this.initialized = response.data?.initialized === true;
           this.locked = response.data?.locked !== false;
-          this.configuredUnlockMethod = response.data?.configuredUnlockMethod;
-          this.passkeyCredentialId = response.data?.passkeyCredentialId;
-          this.status = 'loaded';
-        } else {
-          this.error = response.error;
-          this.status = 'error';
-        }
-      } catch (err) {
-        this.error = err instanceof Error ? err.message : String(err);
-        this.status = 'error';
-      }
-    },
-
-    async setupWithPasskey(): Promise<void> {
-      this.status = 'loading';
-      this.error = null;
-
-      try {
-        const unlockInput = await createPasskeyUnlockInput();
-
-        const message: CreateRootIdentityMessage = {
-          type: 'CREATE_ROOT_IDENTITY',
-          payload: unlockInput,
-        };
-        const response: MessageResponse<Record<string, never>> =
-          await browser.runtime.sendMessage(message);
-        if (response.ok) {
-          this.initialized = true;
-          this.locked = false;
-          this.configuredUnlockMethod = 'passkey';
-          this.passkeyCredentialId = unlockInput.credentialId;
+          this.outdated = response.data?.outdated === true;
+          this.passkeyCredentialIds = response.data?.passkeyCredentialIds ?? [];
           this.status = 'loaded';
         } else {
           this.error = response.error;
@@ -274,7 +227,7 @@ export const useVaultStore = defineStore('vault', {
 
       const message: CreateRootIdentityMessage = {
         type: 'CREATE_ROOT_IDENTITY',
-        payload: { unlockMethod: 'passphrase', passphrase },
+        payload: { passphrase },
       };
 
       try {
@@ -283,7 +236,82 @@ export const useVaultStore = defineStore('vault', {
         if (response.ok) {
           this.initialized = true;
           this.locked = false;
-          this.configuredUnlockMethod = 'passphrase';
+          this.status = 'loaded';
+        } else {
+          this.error = response.error;
+          this.status = 'error';
+        }
+      } catch (err) {
+        this.error = err instanceof Error ? err.message : String(err);
+        this.status = 'error';
+      }
+    },
+
+    // The passphrase is checked BEFORE the WebAuthn ceremony, so a typo never
+    // leaves an unused credential on the authenticator. The check never
+    // unlocks, and a lock during the ceremony drops the registration. The
+    // background checks both again when it receives ADD_PASSKEY.
+    async addPasskey(passphrase: string): Promise<void> {
+      this.status = 'loading';
+      this.error = null;
+
+      let lockedMeanwhile = false;
+      const stopWatching = onVaultLock(() => {
+        lockedMeanwhile = true;
+      });
+
+      try {
+        const check: VerifyPassphraseMessage = {
+          type: 'VERIFY_PASSPHRASE',
+          payload: { passphrase },
+        };
+        const checked: MessageResponse<Record<string, never>> =
+          await browser.runtime.sendMessage(check);
+        if (!checked.ok) {
+          this.error = checked.error;
+          this.status = 'error';
+          return;
+        }
+
+        const passkey = await createPasskey(this.passkeyCredentialIds);
+        if (lockedMeanwhile) {
+          throw new Error('VAULT_LOCKED');
+        }
+        const message: AddPasskeyMessage = {
+          type: 'ADD_PASSKEY',
+          payload: { passphrase, ...passkey },
+        };
+        const response: MessageResponse<Record<string, never>> =
+          await browser.runtime.sendMessage(message);
+        if (response.ok) {
+          this.passkeyCredentialIds = [...this.passkeyCredentialIds, passkey.credentialId];
+          this.status = 'loaded';
+        } else {
+          this.error = response.error;
+          this.status = 'error';
+        }
+      } catch (err) {
+        this.error = err instanceof Error ? err.message : String(err);
+        this.status = 'error';
+      } finally {
+        stopWatching();
+      }
+    },
+
+    async removePasskey(credentialId: string, passphrase: string): Promise<void> {
+      this.status = 'loading';
+      this.error = null;
+
+      const message: RemovePasskeyMessage = {
+        type: 'REMOVE_PASSKEY',
+        payload: { passphrase, credentialId },
+      };
+
+      try {
+        const response: MessageResponse<Record<string, never>> =
+          await browser.runtime.sendMessage(message);
+        if (response.ok) {
+          this.passkeyCredentialIds = this.passkeyCredentialIds.filter((id) => id !== credentialId);
           this.status = 'loaded';
         } else {
           this.error = response.error;
@@ -300,22 +328,13 @@ export const useVaultStore = defineStore('vault', {
       this.error = null;
 
       try {
-        if (!this.passkeyCredentialId) {
-          throw new Error('No passkey credential is configured for this vault');
+        if (this.passkeyCredentialIds.length === 0) {
+          throw new Error('No passkey is configured for this vault');
         }
         const assertion = (await navigator.credentials.get({
           publicKey: {
             challenge: randomChallenge(),
-            // `as BufferSource`: base64UrlToBytes stays bare Uint8Array since
-            // it's a general-purpose codec, not WebAuthn-specific -- see
-            // background/vault/crypto.ts's header comment for the full
-            // explanation of this TS-only BufferSource strictness.
-            allowCredentials: [
-              {
-                id: base64UrlToBytes(this.passkeyCredentialId) as BufferSource,
-                type: 'public-key',
-              },
-            ],
+            allowCredentials: toCredentialDescriptors(this.passkeyCredentialIds),
             userVerification: 'required',
             extensions: { prf: { eval: { first: PRF_EVAL_INPUT } } },
           },
@@ -334,7 +353,7 @@ export const useVaultStore = defineStore('vault', {
           payload: {
             unlockMethod: 'passkey',
             prfOutputB64,
-            credentialId: this.passkeyCredentialId,
+            credentialId: assertion.id,
             rpId: `chrome-extension://${browser.runtime.id}`,
           },
         };
@@ -425,49 +444,6 @@ export const useVaultStore = defineStore('vault', {
       }
     },
 
-    // KNOWN LIMITATION, deliberately deferred (a /code-review finding):
-    // parseAndValidateBundleFile only checks the file's JSON SHAPE, not
-    // whether backupPassphrase actually decrypts it -- that decryption only
-    // happens in the background (background/vault/export.ts), since this
-    // store never touches crypto.subtle (see this file's own header
-    // comment). So a schema-valid file with a WRONG backupPassphrase, or one
-    // whose ciphertext got corrupted while staying schema-valid, still runs
-    // this full WebAuthn ceremony -- registering a real, un-revocable
-    // resident credential on the user's authenticator -- before the
-    // background's decryption fails and the restore is rejected. Properly
-    // closing this would mean adding a "verify this bundle decrypts"
-    // message the popup could check before ever touching WebAuthn, which is
-    // a real message-contract change, not a same-milestone bug fix -- left
-    // as a follow-up rather than done ad hoc here.
-    async restoreWithPasskey(file: File, backupPassphrase: string): Promise<void> {
-      this.status = 'loading';
-      this.error = null;
-
-      try {
-        const bundle = await parseAndValidateBundleFile(file);
-        const unlockInput = await createPasskeyUnlockInput();
-
-        const response: MessageResponse<RestoreVaultBackupResponse> = await sendRestoreVaultBackup(
-          bundle,
-          backupPassphrase,
-          unlockInput,
-        );
-        if (response.ok) {
-          this.initialized = true;
-          this.locked = false;
-          this.configuredUnlockMethod = 'passkey';
-          this.passkeyCredentialId = unlockInput.credentialId;
-          this.status = 'loaded';
-        } else {
-          this.error = response.error;
-          this.status = 'error';
-        }
-      } catch (err) {
-        this.error = err instanceof Error ? err.message : String(err);
-        this.status = 'error';
-      }
-    },
-
     async restoreWithPassphrase(
       file: File,
       backupPassphrase: string,
@@ -478,19 +454,15 @@ export const useVaultStore = defineStore('vault', {
 
       try {
         const bundle = await parseAndValidateBundleFile(file);
-        const unlockInput: UnlockInput = {
-          unlockMethod: 'passphrase',
-          passphrase: newPassphrase,
+        const message: RestoreVaultBackupMessage = {
+          type: 'RESTORE_VAULT_BACKUP',
+          payload: { bundle, backupPassphrase, newPassphrase },
         };
-        const response: MessageResponse<RestoreVaultBackupResponse> = await sendRestoreVaultBackup(
-          bundle,
-          backupPassphrase,
-          unlockInput,
-        );
+        const response: MessageResponse<RestoreVaultBackupResponse> =
+          await browser.runtime.sendMessage(message);
         if (response.ok) {
           this.initialized = true;
           this.locked = false;
-          this.configuredUnlockMethod = 'passphrase';
           this.status = 'loaded';
         } else {
           this.error = response.error;

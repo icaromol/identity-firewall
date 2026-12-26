@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { randomBytes } from '../../../../background/vault/crypto';
 import {
+  handleAddPasskey,
   handleCreateRootIdentity,
   handleExportVaultBackup,
+  handleRemovePasskey,
   handleRestoreVaultBackup,
   handleVaultLock,
   handleVaultStatus,
@@ -36,13 +38,13 @@ describe('vault handlers', () => {
     expect(await handleVaultStatus(statusMessage)).toEqual({
       initialized: false,
       locked: true,
-      configuredUnlockMethod: undefined,
-      passkeyCredentialId: undefined,
+      outdated: false,
+      passkeyCredentialIds: [],
     });
 
     const createMessage: CreateRootIdentityMessage = {
       type: 'CREATE_ROOT_IDENTITY',
-      payload: passphraseInput,
+      payload: { passphrase: passphraseInput.passphrase },
     };
     await handleCreateRootIdentity(createMessage);
 
@@ -51,8 +53,8 @@ describe('vault handlers', () => {
     expect(await handleVaultStatus(statusMessage)).toEqual({
       initialized: true,
       locked: false,
-      configuredUnlockMethod: 'passphrase',
-      passkeyCredentialId: undefined,
+      outdated: false,
+      passkeyCredentialIds: [],
     });
 
     const lockMessage: VaultLockMessage = { type: 'VAULT_LOCK' };
@@ -61,13 +63,16 @@ describe('vault handlers', () => {
     expect(await handleVaultStatus(statusMessage)).toEqual({
       initialized: true,
       locked: true,
-      configuredUnlockMethod: 'passphrase',
-      passkeyCredentialId: undefined,
+      outdated: false,
+      passkeyCredentialIds: [],
     });
   });
 
   it('handleVaultUnlock unlocks a locked vault', async () => {
-    await handleCreateRootIdentity({ type: 'CREATE_ROOT_IDENTITY', payload: passphraseInput });
+    await handleCreateRootIdentity({
+      type: 'CREATE_ROOT_IDENTITY',
+      payload: { passphrase: passphraseInput.passphrase },
+    });
     await handleVaultLock({ type: 'VAULT_LOCK' });
 
     const unlockMessage: VaultUnlockMessage = {
@@ -90,24 +95,33 @@ describe('vault handlers', () => {
     await expect(handleVaultUnlock(unlockMessage)).rejects.toThrow('VAULT_NOT_INITIALIZED');
   });
 
-  it('handleCreateRootIdentity supports the passkey path too', async () => {
-    const createMessage: CreateRootIdentityMessage = {
+  it('handleAddPasskey / handleRemovePasskey show up in VAULT_STATUS', async () => {
+    await handleCreateRootIdentity({
       type: 'CREATE_ROOT_IDENTITY',
+      payload: { passphrase: passphraseInput.passphrase },
+    });
+    const passphrase = passphraseInput.passphrase;
+    await handleAddPasskey({
+      type: 'ADD_PASSKEY',
       payload: {
-        unlockMethod: 'passkey',
-        prfOutputB64: bytesToBase64(randomBytes(32)),
+        passphrase,
         credentialId: 'fixture-credential-id',
-        rpId: 'chrome-extension://fixture-extension-id',
+        prfOutputB64: bytesToBase64(randomBytes(32)),
       },
-    };
-    await handleCreateRootIdentity(createMessage);
+    });
 
     expect(await handleVaultStatus(statusMessage)).toEqual({
       initialized: true,
       locked: false,
-      configuredUnlockMethod: 'passkey',
-      passkeyCredentialId: 'fixture-credential-id',
+      outdated: false,
+      passkeyCredentialIds: ['fixture-credential-id'],
     });
+
+    await handleRemovePasskey({
+      type: 'REMOVE_PASSKEY',
+      payload: { passphrase, credentialId: 'fixture-credential-id' },
+    });
+    expect((await handleVaultStatus(statusMessage)).passkeyCredentialIds).toEqual([]);
   });
 
   it('VaultLockedError carries the literal message dispatch.ts surfaces to callers', () => {
@@ -115,7 +129,10 @@ describe('vault handlers', () => {
   });
 
   it('handleExportVaultBackup / handleRestoreVaultBackup round-trip through the handler layer', async () => {
-    await handleCreateRootIdentity({ type: 'CREATE_ROOT_IDENTITY', payload: passphraseInput });
+    await handleCreateRootIdentity({
+      type: 'CREATE_ROOT_IDENTITY',
+      payload: { passphrase: passphraseInput.passphrase },
+    });
 
     const exportMessage: ExportVaultBackupMessage = {
       type: 'EXPORT_VAULT_BACKUP',
@@ -133,7 +150,7 @@ describe('vault handlers', () => {
       payload: {
         bundle,
         backupPassphrase: 'backup-passphrase-1234',
-        newUnlockInput: passphraseInput,
+        newPassphrase: passphraseInput.passphrase,
       },
     };
     await expect(handleRestoreVaultBackup(restoreMessage)).rejects.toThrow(

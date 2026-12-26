@@ -11,24 +11,32 @@ The extension has two screens:
 
 ## 1. Create the vault
 
-Open the popup. Until a vault exists, it only shows the Vault card. Choose one way to
-unlock it:
+Open the popup. Until a vault exists, it only shows the Vault card. Type a **passphrase**
+of **at least 12 characters** and press **Set up with Passphrase**. It is mandatory.
 
-- **Passkey** ("Set up with Passkey (recommended)"). The browser asks you to create a
-  passkey and the vault key is derived from it. This needs a passkey that supports the
-  WebAuthn PRF extension. If yours does not, setup fails and you can use a passphrase
-  instead. Passkeys are not available in the Firefox build.
-- **Passphrase** of **at least 12 characters**. The button stays disabled until you reach
-  12.
+Right after that, the popup offers **Turn on Windows Hello / passkey**. The browser asks you
+to create a passkey (Windows Hello, Touch ID or a security key) that opens the same vault.
+It needs an authenticator that supports the WebAuthn PRF extension; if yours does not, you
+get an error and keep using the passphrase. You can skip it with **Not now** and add it
+later. If the vault locks before you finish, the offer goes away; add the passkey later. Passkeys are not available in the Firefox build.
 
 There is no password reset and no server that can recover the vault for you. If you lose
-the passphrase, or the passkey is deleted, the vault cannot be opened. Make a backup
+the passphrase and have no passkey, the vault cannot be opened. Make a backup
 (see [Backup and recovery](backup-and-recovery.md)) before you rely on it.
 
 Once the vault is unlocked, the Vault card disappears and the lock icon in the popup
-header takes over: click it to lock, or, for a passkey vault, to unlock. A passphrase
-vault is unlocked from the Vault card, which shows the passphrase field while locked.
-While the vault is locked the popup shows nothing but that card.
+header takes over: click it to lock, or, with a passkey, to unlock. While the vault is
+locked the popup shows nothing but the Vault card: the passkey button first, when you have
+one, and the passphrase field below it.
+
+### Add or remove a passkey
+
+Dashboard, **Configuration** tab, **Unlock methods** card, with the vault unlocked. Type your
+passphrase again, then press **Add Windows Hello / passkey**, or **Remove** next to a
+passkey. The passphrase itself cannot be removed.
+
+A removed passkey no longer opens the vault. It stays listed in Windows or your password
+manager until you delete it there.
 
 ## 2. Fill in your personal data
 

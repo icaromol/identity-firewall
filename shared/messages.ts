@@ -256,10 +256,7 @@ export const GetAllPrivacyLedgerMessageSchema = z.object({
 });
 export type GetAllPrivacyLedgerMessage = z.infer<typeof GetAllPrivacyLedgerMessageSchema>;
 
-// --- Popup -> Background: vault unlock (shared by CREATE_ROOT_IDENTITY
-// and VAULT_UNLOCK -- setting up the vault and unlocking it later both
-// need to prove the same thing, "I hold the unlock factor," per
-// docs/plans/phase-2-local-identity-vault.md's M4 section) ---
+// --- Popup -> Background: vault unlock ---
 export const UnlockInputSchema = z.discriminatedUnion('unlockMethod', [
   z.object({
     unlockMethod: z.literal('passkey'),
@@ -279,11 +276,6 @@ export type UnlockInput = z.infer<typeof UnlockInputSchema>;
 export const MIN_PASSPHRASE_LENGTH = 12;
 const NewPassphraseSchema = z.string().min(MIN_PASSPHRASE_LENGTH);
 
-const NewUnlockInputSchema = z.discriminatedUnion('unlockMethod', [
-  UnlockInputSchema.options[0],
-  UnlockInputSchema.options[1].extend({ passphrase: NewPassphraseSchema }),
-]);
-
 // --- Popup -> Background: vault lifecycle ---
 export const VaultStatusMessageSchema = z.object({
   type: z.literal('VAULT_STATUS'),
@@ -293,7 +285,8 @@ export type VaultStatusMessage = z.infer<typeof VaultStatusMessageSchema>;
 
 export const CreateRootIdentityMessageSchema = z.object({
   type: z.literal('CREATE_ROOT_IDENTITY'),
-  payload: NewUnlockInputSchema,
+  // A vault is always created with a passphrase; a passkey is added after (ADR-022).
+  payload: z.object({ passphrase: NewPassphraseSchema }),
 });
 export type CreateRootIdentityMessage = z.infer<typeof CreateRootIdentityMessageSchema>;
 
@@ -302,6 +295,30 @@ export const VaultUnlockMessageSchema = z.object({
   payload: UnlockInputSchema,
 });
 export type VaultUnlockMessage = z.infer<typeof VaultUnlockMessageSchema>;
+
+// Passphrase check that never unlocks, run before the WebAuthn ceremony.
+export const VerifyPassphraseMessageSchema = z.object({
+  type: z.literal('VERIFY_PASSPHRASE'),
+  payload: z.object({ passphrase: z.string() }),
+});
+export type VerifyPassphraseMessage = z.infer<typeof VerifyPassphraseMessageSchema>;
+
+// Both re-prove the passphrase: the background checks it, not just the UI.
+export const AddPasskeyMessageSchema = z.object({
+  type: z.literal('ADD_PASSKEY'),
+  payload: z.object({
+    passphrase: z.string(),
+    credentialId: z.string(),
+    prfOutputB64: z.string(),
+  }),
+});
+export type AddPasskeyMessage = z.infer<typeof AddPasskeyMessageSchema>;
+
+export const RemovePasskeyMessageSchema = z.object({
+  type: z.literal('REMOVE_PASSKEY'),
+  payload: z.object({ passphrase: z.string(), credentialId: z.string() }),
+});
+export type RemovePasskeyMessage = z.infer<typeof RemovePasskeyMessageSchema>;
 
 export const VaultLockMessageSchema = z.object({
   type: z.literal('VAULT_LOCK'),
@@ -519,7 +536,7 @@ export const RestoreVaultBackupMessageSchema = z.object({
   payload: z.object({
     bundle: VaultBackupBundleSchema,
     backupPassphrase: z.string(),
-    newUnlockInput: NewUnlockInputSchema,
+    newPassphrase: NewPassphraseSchema,
   }),
 });
 export type RestoreVaultBackupMessage = z.infer<typeof RestoreVaultBackupMessageSchema>;
@@ -543,6 +560,9 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   VaultStatusMessageSchema,
   CreateRootIdentityMessageSchema,
   VaultUnlockMessageSchema,
+  VerifyPassphraseMessageSchema,
+  AddPasskeyMessageSchema,
+  RemovePasskeyMessageSchema,
   VaultLockMessageSchema,
   GetServiceIdentityMessageSchema,
   CreateServiceIdentityMessageSchema,
@@ -673,16 +693,13 @@ export type GetPrivacyLedgerResponse = PrivacyLedgerEntry[];
 export type GetAllPrivacyLedgerResponse = PrivacyLedgerEntry[];
 
 // VAULT_STATUS's response payload shape (background/vault/handler.ts's
-// handleVaultStatus), named once for the same reason as OriginSummary above.
-// configuredUnlockMethod/passkeyCredentialId are undefined until a vault has
-// been set up (or, for passkeyCredentialId, unless the configured method is
-// 'passkey') -- the popup treats an undefined configuredUnlockMethod as
-// "show both unlock forms" rather than an error (M4).
+// handleVaultStatus). outdated: the stored vault predates ADR-022 and cannot
+// be opened.
 export interface VaultStatusResponse {
   initialized: boolean;
   locked: boolean;
-  configuredUnlockMethod: 'passkey' | 'passphrase' | undefined;
-  passkeyCredentialId: string | undefined;
+  outdated: boolean;
+  passkeyCredentialIds: string[];
 }
 
 // GET_SERVICE_IDENTITY/CREATE_SERVICE_IDENTITY's response payload shapes
