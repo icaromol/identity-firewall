@@ -57,6 +57,8 @@ export const AppSettingsSchema = z.object({
   // Lets a 'real' policy fill visible fields on page load, without a click.
   // highlySensitive fields still resolve to 'ask' regardless.
   autoFillReal: z.boolean(),
+  // Records which fields were sent to a filled site, by label (ADR-021).
+  recordSubmissions: z.boolean(),
 });
 export type AppSettings = z.infer<typeof AppSettingsSchema>;
 
@@ -84,4 +86,5 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   // hide the new per-field debug tracing this was built for.
   logLevel: 'debug',
   autoFillReal: false,
+  recordSubmissions: true,
 };

@@ -14,12 +14,15 @@ import type {
   GetCredentialResponse,
   GetPendingCredentialMessage,
   GetPendingCredentialResponse,
+  PreviewCredentialFillMessage,
+  PreviewCredentialFillResponse,
   SaveCredentialMessage,
   SaveCredentialResponse,
   TakeAutoSaveNoticeMessage,
   TakeAutoSaveNoticeResponse,
 } from '../../../shared/messages';
 import { normalizeOrigin } from '../../../shared/origin';
+import type { CredentialRecord } from '../../../shared/vault-schema';
 import { updateBadgeForTab } from '../../badge';
 import { detectLoginForm } from '../../firewall/loginDetector';
 import { getSessionState } from '../../session/state';
@@ -93,6 +96,47 @@ export async function handleTakeAutoSaveNotice(
   return takeAutoSaveNotice(normalizeOrigin(message.payload.origin));
 }
 
+// The form and fields a saved login goes into -- the one choice behind both
+// Fill and the list the popup shows before it.
+async function planCredentialFill(
+  origin: string,
+  credential: Extract<CredentialRecord, { kind: 'password' }>,
+) {
+  const sessionState = await getSessionState();
+  const forms = sessionState.originForms[origin]?.forms ?? [];
+
+  for (const form of forms) {
+    const detected = detectLoginForm(form);
+    if (!detected) continue;
+
+    const wanted: [number | null, string | null][] = [
+      [detected.identifierFieldIndex, credential.username],
+      [detected.passwordFieldIndex, credential.password],
+    ];
+    const fields = wanted.flatMap(([index, value]) => {
+      const field = index === null ? undefined : form.fields[index];
+      if (index === null || !field || value === null) return [];
+      return [{ index, field, key: getFieldKey(field, index), value }];
+    });
+    if (fields.length === 0) continue;
+
+    return { formIndex: form.formIndex, fields: fields.sort((a, b) => a.index - b.index) };
+  }
+
+  return null;
+}
+
+export async function handlePreviewCredentialFill(
+  message: PreviewCredentialFillMessage,
+): Promise<PreviewCredentialFillResponse> {
+  const origin = normalizeOrigin(message.payload.origin);
+  const credential = (await getCredentials(origin)).find((c) => c.kind === 'password');
+  if (credential?.kind !== 'password') return [];
+
+  const plan = await planCredentialFill(origin, credential);
+  return plan?.fields.map(({ field }) => field.label || field.name || String(field.type)) ?? [];
+}
+
 // Phase 5 M5 -- reuses AUTOFILL_FIELDS (content/autofill.ts's existing
 // native-setter mechanism, already proven for PersonalData fields in
 // Phase 3) rather than inventing a second write-back message type.
@@ -115,40 +159,22 @@ export async function handleFillCredential(
     return { filled: false };
   }
 
-  const normalizedOrigin = normalizeOrigin(origin);
-  const sessionState = await getSessionState();
-  const forms = sessionState.originForms[normalizedOrigin]?.forms ?? [];
+  const plan = await planCredentialFill(normalizeOrigin(origin), credential);
+  if (!plan) return { filled: false };
 
-  for (const form of forms) {
-    const detected = detectLoginForm(form);
-    if (!detected) continue;
-
-    const values: Record<string, string> = {};
-    const passwordField = form.fields[detected.passwordFieldIndex];
-    if (passwordField) {
-      values[getFieldKey(passwordField, detected.passwordFieldIndex)] = credential.password;
-    }
-    if (detected.identifierFieldIndex !== null && credential.username !== null) {
-      const identifierField = form.fields[detected.identifierFieldIndex];
-      if (identifierField) {
-        values[getFieldKey(identifierField, detected.identifierFieldIndex)] = credential.username;
-      }
-    }
-
-    if (Object.keys(values).length === 0) continue;
-
-    const autofillMessage: AutofillFieldsMessage = {
-      type: 'AUTOFILL_FIELDS',
-      payload: { formIndex: form.formIndex, values, userClicked: true },
-    };
-    // content/autofill.ts's applyAutofill reports back which fields it
-    // actually wrote -- checked here rather than assumed, since
-    // a stale cached formIndex/fieldKey (the live page changed since this
-    // form was detected) would otherwise silently report success with
-    // nothing actually filled (a /code-review finding).
-    const applied = await browser.tabs.sendMessage(tabId, autofillMessage);
-    return { filled: Array.isArray(applied) && applied.length > 0 };
-  }
-
-  return { filled: false };
+  const autofillMessage: AutofillFieldsMessage = {
+    type: 'AUTOFILL_FIELDS',
+    payload: {
+      formIndex: plan.formIndex,
+      values: Object.fromEntries(plan.fields.map(({ key, value }) => [key, value])),
+      userClicked: true,
+    },
+  };
+  // content/autofill.ts's applyAutofill reports back which fields it
+  // actually wrote -- checked here rather than assumed, since
+  // a stale cached formIndex/fieldKey (the live page changed since this
+  // form was detected) would otherwise silently report success with
+  // nothing actually filled (a /code-review finding).
+  const applied = await browser.tabs.sendMessage(tabId, autofillMessage);
+  return { filled: Array.isArray(applied) && applied.length > 0 };
 }

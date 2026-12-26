@@ -12,6 +12,7 @@
 // Privacy Ledger, not this.
 
 import { browser } from 'wxt/browser';
+import type { FilledField } from '../../shared/messages';
 import type { CanonicalOrigin } from '../../shared/origin';
 import type { ClassifiedForm } from '../firewall/classifier';
 
@@ -36,6 +37,7 @@ export interface OriginFormRecord {
   forms: ClassifiedForm[];
   lastDetectedAt: number; // epoch ms
   askCount: number;
+  autoFilled?: FilledField[];
 }
 
 export interface SessionState {
@@ -62,10 +64,16 @@ export function recordFormDetection(
   forms: ClassifiedForm[],
   detectedAt: number,
   askCount: number,
+  autoFilled: FilledField[] = [],
 ): Promise<void> {
   const result = writeQueue.then(async () => {
     const state = await getSessionState();
-    state.originForms[origin] = { forms, lastDetectedAt: detectedAt, askCount };
+    state.originForms[origin] = {
+      forms,
+      lastDetectedAt: detectedAt,
+      askCount,
+      autoFilled: autoFilled.length > 0 ? autoFilled : undefined,
+    };
     await browser.storage.session.set({ [SESSION_STORAGE_KEY]: state });
   });
   writeQueue = result.catch(() => {});

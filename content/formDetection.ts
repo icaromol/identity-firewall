@@ -15,11 +15,14 @@
 import type {
   DetectedField,
   DetectedForm,
+  FieldsSubmittedMessage,
   FormDetectedMessage,
   FormSubmittedMessage,
   SubmittedField,
 } from '../shared/messages';
+import { MAX_SUBMITTED_FIELDS } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
+import { fieldLabel, typedValues } from './fieldLabel';
 
 // Named once and reused by both functions below, rather than duplicating
 // the union type at each use site.
@@ -72,12 +75,48 @@ export function extractField(el: DetectableFieldElement): DetectedField {
  * No semantic classification, no required/optional trust judgment.
  */
 export function extractForms(doc: Document): DetectedForm[] {
-  return Array.from(doc.forms).map((form, formIndex) => ({
-    formIndex,
-    action: form.getAttribute('action'),
-    method: form.getAttribute('method'),
-    fields: getDetectableFields(form).map(extractField),
+  return Array.from(doc.forms).map((form, formIndex) => {
+    const fields = getDetectableFields(form);
+    const typed = typedValues(fields);
+    return {
+      formIndex,
+      action: form.getAttribute('action'),
+      method: form.getAttribute('method'),
+      fields: fields.map((el) => ({ ...extractField(el), label: fieldLabel(el, typed) })),
+    };
+  });
+}
+
+const NEVER_DATA = new Set(['hidden', 'button', 'submit', 'reset', 'image']);
+
+// Whether submitting the form sends something the user can name.
+function carriesData(el: DetectableFieldElement): boolean {
+  if (el.matches(':disabled') || NEVER_DATA.has(el.type)) return false;
+  if (el.type === 'checkbox' || el.type === 'radio') return (el as HTMLInputElement).checked;
+  return el.value !== '';
+}
+
+// What this page already sent, in memory only: a later step of the same page
+// may name it in a label.
+const sentValues = new Set<string>();
+
+/** The FIELDS_SUBMITTED message: labels of what was sent, never values. */
+export function buildFieldsSubmittedMessage(
+  form: HTMLFormElement,
+  href: string,
+  filledByExtension: (el: DetectableFieldElement) => boolean,
+): FieldsSubmittedMessage | null {
+  const all = getDetectableFields(form);
+  const sent = all.filter(carriesData);
+  const typed = [...sentValues, ...typedValues(all)];
+  const fields = sent.slice(0, MAX_SUBMITTED_FIELDS).map((el) => ({
+    label: fieldLabel(el, typed),
+    filledByExtension: filledByExtension(el),
   }));
+  if (fields.length === 0) return null;
+  for (const value of typedValues(sent)) sentValues.add(value);
+
+  return { type: 'FIELDS_SUBMITTED', payload: { origin: normalizeOrigin(href), fields } };
 }
 
 /**

@@ -31,6 +31,7 @@ describe('app settings storage', () => {
       credentialSaveMode: 'auto',
       logLevel: 'debug',
       autoFillReal: false,
+      recordSubmissions: true,
     });
   });
 
@@ -50,6 +51,7 @@ describe('app settings storage', () => {
       credentialSaveMode: 'ask',
       logLevel: 'debug',
       autoFillReal: false,
+      recordSubmissions: true,
     });
   });
 

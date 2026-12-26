@@ -9,6 +9,7 @@ import {
   handleFillCredential,
   handleGetCredential,
   handleGetPendingCredential,
+  handlePreviewCredentialFill,
   handleSaveCredential,
   handleTakeAutoSaveNotice,
 } from '../../../../../background/vault/credentials/handler';
@@ -273,6 +274,24 @@ describe('handleFillCredential (Phase 5 M5)', () => {
       },
     ],
   };
+
+  it('previews the labels of the fields Fill would write, in page order', async () => {
+    const origin = normalizeOrigin('https://example.com');
+    const labelled = loginForm.fields.map((field, i) => ({
+      ...field,
+      label: ['Usuario', 'Senha'][i],
+    }));
+    await recordFormDetection(origin, [{ ...loginForm, fields: labelled }], 1, 0);
+    const preview = () =>
+      handlePreviewCredentialFill({ type: 'PREVIEW_CREDENTIAL_FILL', payload: { origin } });
+
+    expect(await preview()).toEqual([]);
+    await handleSaveCredential({
+      type: 'SAVE_CREDENTIAL',
+      payload: { origin, credential: { kind: 'password', username: 'u', password: 'p' } },
+    });
+    expect(await preview()).toEqual(['Usuario', 'Senha']);
+  });
 
   it('relays AUTOFILL_FIELDS with the credential values when a login form is on the page', async () => {
     vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({

@@ -126,6 +126,7 @@ export async function handleGetPendingRequest(
   // the two.
   return {
     forms,
+    autoFilled: record?.autoFilled ?? [],
     availableResponses: computeAvailableResponses(
       forms,
       personalData,

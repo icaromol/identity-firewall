@@ -25,6 +25,7 @@ function minimalVaultIndex(): VaultIndex {
     aliasProviderConfig: { provider: 'none' },
     policies: [],
     privacyLedger: [],
+    submissionHistory: [],
     highTrustOrigins: [],
   };
 }
