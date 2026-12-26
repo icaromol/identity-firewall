@@ -5,7 +5,6 @@
 import { browser } from 'wxt/browser';
 import type {
   FieldsSubmittedMessage,
-  GetAllSubmissionHistoryResponse,
   GetSubmissionHistoryMessage,
   GetSubmissionHistoryResponse,
 } from '../../shared/messages';
@@ -25,6 +24,24 @@ const enqueue = createSerialQueue();
 async function readPending(): Promise<SubmissionEntry[]> {
   const stored = await browser.storage.session.get(PENDING_KEY);
   return (stored[PENDING_KEY] as SubmissionEntry[] | undefined) ?? [];
+}
+
+// Over the limit, the newest entry of each data type and route stays: the
+// filter below and the exposure summary read their evidence from this history.
+function withinLimit(entries: SubmissionEntry[]): Set<SubmissionEntry> {
+  const newest = new Map<string, SubmissionEntry>();
+  for (const entry of entries) {
+    for (const { dataType, filledByExtension } of entry.fields) {
+      if (dataType === null && !filledByExtension) continue;
+      newest.set(`${dataType ?? 'unknown'}:${filledByExtension}`, entry);
+    }
+  }
+  const kept = new Set(newest.values());
+  for (const entry of entries.toReversed()) {
+    if (kept.size >= MAX_ENTRIES_PER_ORIGIN) break;
+    kept.add(entry);
+  }
+  return kept;
 }
 
 // A site the extension has filled keeps every field sent to it. Any other site
@@ -47,9 +64,8 @@ async function append(entries: SubmissionEntry[]): Promise<number> {
   await updateVaultIndex((draft) => {
     let history = [...draft.submissionHistory, ...kept];
     for (const origin of new Set(kept.map((e) => e.origin))) {
-      const ofOrigin = history.filter((e) => e.origin === origin);
-      const dropped = new Set(ofOrigin.slice(0, -MAX_ENTRIES_PER_ORIGIN));
-      history = history.filter((e) => !dropped.has(e));
+      const keep = withinLimit(history.filter((e) => e.origin === origin));
+      history = history.filter((e) => e.origin !== origin || keep.has(e));
     }
     return { ...draft, submissionHistory: history };
   });
@@ -94,8 +110,4 @@ export async function handleGetSubmissionHistory(
   const origin = normalizeOrigin(message.payload.origin);
   const { submissionHistory } = await readVaultIndex();
   return submissionHistory.filter((entry) => entry.origin === origin);
-}
-
-export async function handleGetAllSubmissionHistory(): Promise<GetAllSubmissionHistoryResponse> {
-  return (await readVaultIndex()).submissionHistory;
 }

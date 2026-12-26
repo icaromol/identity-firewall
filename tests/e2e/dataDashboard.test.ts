@@ -59,7 +59,9 @@ test('shows which sites have which data, typed or filled, and stores no value', 
   ]) {
     await send(setup, 'SET_POLICY', { scope: { kind: 'global' }, fieldType, action });
   }
-  const history = async () => (await send(setup, 'GET_ALL_SUBMISSION_HISTORY')) as Submission[];
+  const exposure = async () =>
+    (await send(setup, 'GET_ALL_EXPOSURE')) as { submissions: Submission[] };
+  const history = async () => (await exposure()).submissions;
 
   // Nothing is filled here: no fields are set to be sent to it yet.
   for (const fieldType of ['email', 'phone']) {
@@ -132,8 +134,7 @@ test('shows which sites have which data, typed or filled, and stores no value', 
   await expect(groups).toContainText(filledSite.origin);
 
   const persisted = JSON.stringify([
-    await history(),
-    await send(setup, 'GET_ALL_PRIVACY_LEDGER'),
+    await exposure(),
     await send(setup, 'GET_LOGS'),
     await setup.evaluate(async () => {
       const { storage } = (globalThis as unknown as ChromeApi).chrome;
@@ -144,4 +145,46 @@ test('shows which sites have which data, typed or filled, and stores no value', 
     expect(value).not.toBe('');
     expect(persisted).not.toContain(value);
   }
+});
+
+test('reloads the ledger after a lock that happened on another tab', async ({
+  context,
+  extensionId,
+}) => {
+  const setup = await context.newPage();
+  await setup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await setup.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
+  await setup.getByRole('button', { name: 'Set up with Passphrase' }).click();
+  await expect(setup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+  await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null, logLevel: 'off' });
+  await send(setup, 'FIELDS_SUBMITTED', {
+    origin: 'https://ledger.example',
+    fields: [{ label: 'Mail', filledByExtension: false, dataType: 'email' }],
+  });
+
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  const real = options.getByTestId('count-real');
+  const unlock = options.getByRole('button', { name: 'Unlock with Passphrase' });
+  const ledgerTab = options.getByText('Who knows what about me').first();
+  const configurationTab = options.getByText('Configuration', { exact: true }).first();
+  await expect(real).toHaveText('1');
+
+  // Locked and unlocked again while away: no passphrase is asked for.
+  await configurationTab.click();
+  await expect(real).toHaveCount(0);
+  await send(setup, 'VAULT_LOCK');
+  await send(setup, 'VAULT_UNLOCK', { unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+  await ledgerTab.click();
+  await expect(real).toHaveText('1');
+
+  // Still locked on the way back: the notice stays and unlocks from there.
+  await configurationTab.click();
+  await send(setup, 'VAULT_LOCK');
+  await ledgerTab.click();
+  await expect(unlock).toBeVisible();
+  await expect(real).toHaveCount(0);
+  await options.getByPlaceholder('Passphrase', { exact: true }).fill(PASSPHRASE);
+  await unlock.click();
+  await expect(real).toHaveText('1');
 });

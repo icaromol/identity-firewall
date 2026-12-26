@@ -15,7 +15,7 @@ The user wants to see what was sent to each site, and to answer "which sites hav
 - Sites echo user data into labels, so two filters apply:
   - Any label has e-mail addresses, numbers of 5 or more digits (with or without separators) and masked numbers (`****4321`) replaced by `…`. The content script does it and the background does it again, whatever the sender.
   - A label that repeats the start (16 characters, ignoring case and punctuation) of a value typed or chosen in the same form, or already sent from the same page load, is replaced by `(label hidden)`. Two-character values count only as whole words; single characters, checkboxes and radios are not compared.
-- Entries live in the vault index next to the Privacy Ledger (encrypted, included in backups), the last 500 per origin. A setting turns recording off, on every site.
+- Entries live in the vault index next to the Privacy Ledger (encrypted, included in backups), at most 500 per origin; over the limit the oldest go first, except the newest entry of each data type typed and each filled by the extension. A setting turns recording off, on every site.
 - While the vault is locked, entries wait in `storage.session` and are written on the next unlock.
 
 ## Consequences

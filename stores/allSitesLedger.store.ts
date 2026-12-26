@@ -11,18 +11,23 @@
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
 import type {
-  GetAllPrivacyLedgerMessage,
-  GetAllSubmissionHistoryMessage,
+  GetAllExposureMessage,
+  GetAllExposureResponse,
   MessageResponse,
 } from '../shared/messages';
 import type { PrivacyLedgerEntry, SubmissionEntry } from '../shared/vault-schema';
+import { onVaultLock } from '../shared/vaultLock';
 
 export interface AllSitesLedgerStoreState {
   entries: PrivacyLedgerEntry[];
   submissions: SubmissionEntry[];
   status: 'idle' | 'loading' | 'loaded' | 'error';
   error: string | null;
+  /** Bumped on every lock: a reply asked for before it is discarded. */
+  generation: number;
 }
+
+let stopWatchingLock: (() => void) | undefined;
 
 export const useAllSitesLedgerStore = defineStore('allSitesLedger', {
   state: (): AllSitesLedgerStoreState => ({
@@ -30,37 +35,40 @@ export const useAllSitesLedgerStore = defineStore('allSitesLedger', {
     submissions: [],
     status: 'idle',
     error: null,
+    generation: 0,
   }),
   actions: {
     async fetchLedger(): Promise<void> {
       this.status = 'loading';
       this.error = null;
 
-      const message: GetAllPrivacyLedgerMessage = { type: 'GET_ALL_PRIVACY_LEDGER' };
-      const historyMessage: GetAllSubmissionHistoryMessage = {
-        type: 'GET_ALL_SUBMISSION_HISTORY',
-      };
+      stopWatchingLock?.();
+      stopWatchingLock = onVaultLock(() => {
+        this.generation += 1;
+        this.entries = [];
+        this.submissions = [];
+        this.status = 'error';
+        this.error = 'VAULT_LOCKED';
+      });
+      const generation = this.generation;
+
+      const message: GetAllExposureMessage = { type: 'GET_ALL_EXPOSURE' };
 
       try {
-        const response: MessageResponse<PrivacyLedgerEntry[]> =
+        const response: MessageResponse<GetAllExposureResponse> =
           await browser.runtime.sendMessage(message);
+        if (generation !== this.generation) return;
 
         if (!response.ok) {
           this.error = response.error;
           this.status = 'error';
           return;
         }
-        const history: MessageResponse<SubmissionEntry[]> =
-          await browser.runtime.sendMessage(historyMessage);
-        if (!history.ok) {
-          this.error = history.error;
-          this.status = 'error';
-          return;
-        }
-        this.entries = response.data ?? [];
-        this.submissions = history.data ?? [];
+        this.entries = response.data.entries;
+        this.submissions = response.data.submissions;
         this.status = 'loaded';
       } catch (err) {
+        if (generation !== this.generation) return;
         this.error = err instanceof Error ? err.message : String(err);
         this.status = 'error';
       }

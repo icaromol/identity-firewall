@@ -6,7 +6,7 @@
 // degradation-only treatment; the tab strip and every tab's content can be
 // exercised directly.
 //
-// GET_ALL_PRIVACY_LEDGER reads the same encrypted vault index
+// GET_ALL_EXPOSURE reads the same encrypted vault index
 // GET_PERSONAL_DATA does, so on a fresh, uninitialized vault (no setup has
 // happened in this context) the ledger tab correctly shows the same
 // VaultLockedNotice component Personal Data shows (its "Vault not set up"

@@ -1,8 +1,8 @@
 import type {
   DeletePolicyMessage,
   DeletePolicyResponse,
-  GetAllPrivacyLedgerMessage,
-  GetAllPrivacyLedgerResponse,
+  GetAllExposureMessage,
+  GetAllExposureResponse,
   GetPoliciesMessage,
   GetPoliciesResponse,
   GetPrivacyLedgerMessage,
@@ -88,14 +88,11 @@ export async function handleGetPrivacyLedger(
   return privacyLedger.filter((entry) => normalizeOrigin(entry.origin) === normalized);
 }
 
-// Phase 6 -- the Options page's all-sites "Who knows what about me" tab.
-// privacyLedger is already a single flat array spanning every origin
-// (recordDisclosure appends to it, unfiltered); handleGetPrivacyLedger just
-// narrows that same array down to one origin, so returning it as-is here is
-// the whole implementation -- no new storage tier, just a different read.
-export async function handleGetAllPrivacyLedger(
-  _message: GetAllPrivacyLedgerMessage,
-): Promise<GetAllPrivacyLedgerResponse> {
-  const { privacyLedger } = await readVaultIndex();
-  return privacyLedger;
+// The Dashboard's view across every site. One read, so the ledger and the
+// submission history always come from the same version of the vault.
+export async function handleGetAllExposure(
+  _message: GetAllExposureMessage,
+): Promise<GetAllExposureResponse> {
+  const { privacyLedger, submissionHistory } = await readVaultIndex();
+  return { entries: privacyLedger, submissions: submissionHistory };
 }

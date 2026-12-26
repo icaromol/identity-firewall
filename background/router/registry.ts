@@ -16,17 +16,13 @@ import { handleCreateServiceIdentity, handleGetServiceIdentity } from '../identi
 import { handleClearLogs, handleGetLogs, handleRecordLogEntry } from '../logging/handler';
 import {
   handleDeletePolicy,
-  handleGetAllPrivacyLedger,
+  handleGetAllExposure,
   handleGetPolicies,
   handleGetPrivacyLedger,
   handleSetHighTrustOrigin,
   handleSetPolicy,
 } from '../policy/handler';
-import {
-  handleFieldsSubmitted,
-  handleGetAllSubmissionHistory,
-  handleGetSubmissionHistory,
-} from '../policy/submissions';
+import { handleFieldsSubmitted, handleGetSubmissionHistory } from '../policy/submissions';
 import { handleGetOriginState, handleGetSessionState } from '../session/handler';
 import { handleGetAppSettings, handleSetAppSettings } from '../settings/handler';
 import {
@@ -98,10 +94,6 @@ export const registry: Registry = {
   GET_SUBMISSION_HISTORY: {
     capability: 'policy',
     handle: (message) => handleGetSubmissionHistory(message),
-  },
-  GET_ALL_SUBMISSION_HISTORY: {
-    capability: 'policy',
-    handle: () => handleGetAllSubmissionHistory(),
   },
   GET_SESSION_STATE: {
     capability: 'session',
@@ -227,9 +219,9 @@ export const registry: Registry = {
     capability: 'policy',
     handle: (message) => handleGetPrivacyLedger(message),
   },
-  GET_ALL_PRIVACY_LEDGER: {
+  GET_ALL_EXPOSURE: {
     capability: 'policy',
-    handle: (message) => handleGetAllPrivacyLedger(message),
+    handle: (message) => handleGetAllExposure(message),
   },
   GET_APP_SETTINGS: {
     capability: 'settings',

@@ -215,8 +215,9 @@ Details of the record of submitted fields:
   extension has never filled, only fields recognized as personal data are kept.
 - The kind of data is guessed from the field's markup, so it can be wrong or missed. A value
   the site prefilled, or that a password manager filled, counts as typed.
-- It keeps the last 500 entries per site, encrypted in the vault, and it is part of
-  backups.
+- It keeps up to 500 entries per site, encrypted in the vault, and it is part of
+  backups. Past that the oldest are removed, but the most recent evidence of each kind of
+  data, typed or filled by the extension, is kept.
 - E-mail addresses, numbers of 5 or more digits and masked numbers are replaced with `…`
   in labels. A label that repeats something you typed in the same form shows
   `(label hidden)`. So an ordinary label may look blank at times.

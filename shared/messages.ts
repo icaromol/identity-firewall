@@ -150,13 +150,6 @@ export const GetSubmissionHistoryMessageSchema = z.object({
 export type GetSubmissionHistoryMessage = z.infer<typeof GetSubmissionHistoryMessageSchema>;
 export type GetSubmissionHistoryResponse = SubmissionEntry[];
 
-// The Dashboard's view across every site.
-export const GetAllSubmissionHistoryMessageSchema = z.object({
-  type: z.literal('GET_ALL_SUBMISSION_HISTORY'),
-});
-export type GetAllSubmissionHistoryMessage = z.infer<typeof GetAllSubmissionHistoryMessageSchema>;
-export type GetAllSubmissionHistoryResponse = SubmissionEntry[];
-
 // --- Popup -> Background ---
 export const GetSessionStateMessageSchema = z.object({
   type: z.literal('GET_SESSION_STATE'),
@@ -260,14 +253,12 @@ export const GetPrivacyLedgerMessageSchema = z.object({
 });
 export type GetPrivacyLedgerMessage = z.infer<typeof GetPrivacyLedgerMessageSchema>;
 
-// Phase 6 -- the Options page's "Who knows what about me" tab, which has no
-// single active-tab origin to scope by (it's a standalone page listing
-// every site at once). No payload: unlike GET_PRIVACY_LEDGER, this always
-// returns the whole ledger unfiltered.
-export const GetAllPrivacyLedgerMessageSchema = z.object({
-  type: z.literal('GET_ALL_PRIVACY_LEDGER'),
+// The Options page's "Who knows what about me" tab, which has no single
+// active-tab origin to scope by. No payload: it lists every site at once.
+export const GetAllExposureMessageSchema = z.object({
+  type: z.literal('GET_ALL_EXPOSURE'),
 });
-export type GetAllPrivacyLedgerMessage = z.infer<typeof GetAllPrivacyLedgerMessageSchema>;
+export type GetAllExposureMessage = z.infer<typeof GetAllExposureMessageSchema>;
 
 // --- Popup -> Background: vault unlock ---
 export const UnlockInputSchema = z.discriminatedUnion('unlockMethod', [
@@ -569,8 +560,7 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   DeletePolicyMessageSchema,
   SetHighTrustOriginMessageSchema,
   GetPrivacyLedgerMessageSchema,
-  GetAllPrivacyLedgerMessageSchema,
-  GetAllSubmissionHistoryMessageSchema,
+  GetAllExposureMessageSchema,
   VaultStatusMessageSchema,
   CreateRootIdentityMessageSchema,
   VaultUnlockMessageSchema,
@@ -701,10 +691,12 @@ export type SetHighTrustOriginResponse = string[];
 // GET_PRIVACY_LEDGER's response payload shape (background/policy/handler.ts).
 export type GetPrivacyLedgerResponse = PrivacyLedgerEntry[];
 
-// GET_ALL_PRIVACY_LEDGER's response payload shape -- every entry across
-// every origin, unfiltered; the store on the receiving end groups these by
-// entry.origin itself (stores/allSitesLedger.store.ts).
-export type GetAllPrivacyLedgerResponse = PrivacyLedgerEntry[];
+// GET_ALL_EXPOSURE's response payload shape -- every ledger entry and
+// submission across every origin, unfiltered; the receiving end groups them.
+export interface GetAllExposureResponse {
+  entries: PrivacyLedgerEntry[];
+  submissions: SubmissionEntry[];
+}
 
 // VAULT_STATUS's response payload shape (background/vault/handler.ts's
 // handleVaultStatus). outdated: the stored vault predates ADR-022 and cannot

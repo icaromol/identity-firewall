@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import {
   handleDeletePolicy,
-  handleGetAllPrivacyLedger,
+  handleGetAllExposure,
   handleGetPolicies,
   handleGetPrivacyLedger,
   handleSetHighTrustOrigin,
   handleSetPolicy,
 } from '../../../../background/policy/handler';
 import { recordDisclosure } from '../../../../background/policy/ledger';
+import { handleFieldsSubmitted } from '../../../../background/policy/submissions';
 import { createRootIdentity } from '../../../../background/vault/setup';
 import type { UnlockInput } from '../../../../shared/messages';
 
@@ -103,21 +104,28 @@ describe('policy handlers', () => {
     expect(result).toEqual([]);
   });
 
-  it('handleGetAllPrivacyLedger returns entries across every origin, unfiltered', async () => {
+  it('handleGetAllExposure returns ledger and history across every origin, unfiltered', async () => {
     await recordDisclosure('https://example.com', ['email'], { email: 'real' }, []);
     await recordDisclosure('https://other.example', ['phone'], {}, ['phone']);
+    await handleFieldsSubmitted({
+      type: 'FIELDS_SUBMITTED',
+      payload: {
+        origin: 'https://example.com',
+        fields: [{ label: 'Mail', filledByExtension: true, dataType: 'email' }],
+      },
+    });
 
-    const result = await handleGetAllPrivacyLedger({ type: 'GET_ALL_PRIVACY_LEDGER' });
+    const { entries, submissions } = await handleGetAllExposure({ type: 'GET_ALL_EXPOSURE' });
 
-    expect(result).toHaveLength(2);
-    expect(result.map((entry) => entry.origin)).toEqual([
+    expect(entries.map((entry) => entry.origin)).toEqual([
       'https://example.com',
       'https://other.example',
     ]);
+    expect(submissions.map((entry) => entry.origin)).toEqual(['https://example.com']);
   });
 
-  it('handleGetAllPrivacyLedger returns an empty array when nothing has been recorded', async () => {
-    const result = await handleGetAllPrivacyLedger({ type: 'GET_ALL_PRIVACY_LEDGER' });
-    expect(result).toEqual([]);
+  it('handleGetAllExposure returns empty lists when nothing has been recorded', async () => {
+    const result = await handleGetAllExposure({ type: 'GET_ALL_EXPOSURE' });
+    expect(result).toEqual({ entries: [], submissions: [] });
   });
 });

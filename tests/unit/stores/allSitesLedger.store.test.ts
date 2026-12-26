@@ -1,10 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { UNLOCK_KEY_STORAGE_KEY } from '../../../shared/vaultLock';
 import { useAllSitesLedgerStore } from '../../../stores/allSitesLedger.store';
 
 describe('useAllSitesLedgerStore', () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     fakeBrowser.reset();
     setActivePinia(createPinia());
   });
@@ -29,9 +31,10 @@ describe('useAllSitesLedgerStore', () => {
       },
     ];
     const submissions = [{ origin: 'https://a.example', at: 3000, fields: [] }];
-    vi.spyOn(fakeBrowser.runtime, 'sendMessage')
-      .mockResolvedValueOnce({ ok: true, data: entries } as never)
-      .mockResolvedValueOnce({ ok: true, data: submissions } as never);
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
+      ok: true,
+      data: { entries, submissions },
+    } as never);
 
     const store = useAllSitesLedgerStore();
     await store.fetchLedger();
@@ -41,15 +44,15 @@ describe('useAllSitesLedgerStore', () => {
     expect(store.submissions).toEqual(submissions);
   });
 
-  it('sends GET_ALL_PRIVACY_LEDGER with no payload', async () => {
+  it('asks for ledger and history in a single message, so both come from one read', async () => {
     const sendMessageSpy = vi
       .spyOn(fakeBrowser.runtime, 'sendMessage')
-      .mockResolvedValue({ ok: true, data: [] } as never);
+      .mockResolvedValue({ ok: true, data: { entries: [], submissions: [] } } as never);
 
     const store = useAllSitesLedgerStore();
     await store.fetchLedger();
 
-    expect(sendMessageSpy).toHaveBeenCalledWith({ type: 'GET_ALL_PRIVACY_LEDGER' });
+    expect(sendMessageSpy.mock.calls).toEqual([[{ type: 'GET_ALL_EXPOSURE' }]]);
   });
 
   it('sets status to error on a handler-level failure', async () => {
@@ -63,5 +66,53 @@ describe('useAllSitesLedgerStore', () => {
 
     expect(store.status).toBe('error');
     expect(store.error).toBe('boom');
+  });
+
+  const reply = {
+    ok: true,
+    data: {
+      entries: [{ origin: 'https://a.example', at: 1 }],
+      submissions: [{ origin: 'https://a.example', at: 2, fields: [] }],
+    },
+  };
+
+  const lock = async () => {
+    await fakeBrowser.storage.session.set({ [UNLOCK_KEY_STORAGE_KEY]: 'key' });
+    await fakeBrowser.storage.session.remove(UNLOCK_KEY_STORAGE_KEY);
+  };
+
+  it('drops what it holds when the vault locks', async () => {
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValue(reply as never);
+    const store = useAllSitesLedgerStore();
+    await store.fetchLedger();
+    await store.fetchLedger();
+
+    await lock();
+
+    expect(store.entries).toEqual([]);
+    expect(store.submissions).toEqual([]);
+    expect(store.status).toBe('error');
+    expect(store.error).toBe('VAULT_LOCKED');
+    // One subscription however many fetches.
+    expect(store.generation).toBe(1);
+  });
+
+  it('discards a reply that was still in flight when the vault locked', async () => {
+    let answer: (value: unknown) => void = () => {};
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }) as never,
+    );
+    const store = useAllSitesLedgerStore();
+    const fetching = store.fetchLedger();
+
+    await lock();
+    answer(reply);
+    await fetching;
+
+    expect(store.entries).toEqual([]);
+    expect(store.submissions).toEqual([]);
+    expect(store.error).toBe('VAULT_LOCKED');
   });
 });

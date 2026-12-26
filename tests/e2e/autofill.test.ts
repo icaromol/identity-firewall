@@ -85,7 +85,7 @@ async function expectHiddenEmpty(page: Page, count = 52): Promise<void> {
 }
 
 async function ledger(popup: Page): Promise<LedgerEntry[]> {
-  return (await send(popup, 'GET_ALL_PRIVACY_LEDGER')) as LedgerEntry[];
+  return ((await send(popup, 'GET_ALL_EXPOSURE')) as { entries: LedgerEntry[] }).entries;
 }
 
 // Pages that each need their own document. `onLoad` is what the toggle fills

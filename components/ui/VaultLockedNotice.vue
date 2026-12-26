@@ -42,11 +42,17 @@ const emit = defineEmits<{ unlocked: [] }>();
 
 const vault = useVaultStore();
 
-onMounted(() => {
+onMounted(async () => {
   // Safe to call even if a parent already fetched vault status -- a plain
   // read, and this component needs to be self-contained (usable from any
   // tab without assuming a prior fetch happened).
-  vault.fetchStatus();
+  const wasLocked = vault.locked;
+  await vault.fetchStatus();
+  // The store can still read "unlocked" after a lock it never saw, and the
+  // watch below only reports a locked -> unlocked change.
+  if (!wasLocked && vault.status === 'loaded' && vault.initialized && !vault.locked) {
+    emit('unlocked');
+  }
 });
 
 watch(

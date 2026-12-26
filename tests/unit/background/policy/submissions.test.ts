@@ -11,6 +11,7 @@ import {
   clearCachedUnlockKey,
   initializeVaultIndex,
   setCachedUnlockKey,
+  updateVaultIndex,
 } from '../../../../background/vault/storage';
 import { bytesToBase64 } from '../../../../shared/bytes';
 import { FieldsSubmittedMessageSchema } from '../../../../shared/messages';
@@ -89,6 +90,45 @@ describe('submission history', () => {
     await flushPendingSubmissions();
     await flushPendingSubmissions();
     expect(await history()).toHaveLength(1);
+  });
+});
+
+describe('submission history over the per-site limit', () => {
+  const entry = (at: number, filledByExtension: boolean, dataType: 'name' | 'email' | null) => ({
+    origin: ORIGIN,
+    at,
+    fields: [{ label: 'Field', filledByExtension, dataType }],
+  });
+  const seed = (first: ReturnType<typeof entry>) =>
+    updateVaultIndex((draft) => ({
+      ...draft,
+      submissionHistory: [
+        first,
+        ...Array.from({ length: 499 }, (_, i) => entry(i + 2, false, 'name')),
+      ],
+    }));
+
+  it('keeps the only proof that the extension filled the site', async () => {
+    await seed(entry(1, true, null));
+    await submit(false, 'name');
+
+    const kept = await history();
+    expect(kept).toHaveLength(500);
+    expect(kept[0]?.at).toBe(1);
+    expect(kept[1]?.at).toBe(3);
+    // Still a filled site: a field with no data type is recorded.
+    expect(await submit(false)).toEqual({ recorded: true });
+    expect((await history())[0]?.at).toBe(1);
+  });
+
+  it('keeps the only proof of a typed data type', async () => {
+    await seed(entry(1, false, 'email'));
+    await submit(false, 'name');
+
+    const kept = await history();
+    expect(kept).toHaveLength(500);
+    expect(kept[0]).toEqual(entry(1, false, 'email'));
+    expect(kept[1]?.at).toBe(3);
   });
 });
 
