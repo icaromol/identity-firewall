@@ -43,6 +43,15 @@ Because Attacker E in the threat model ("a vulnerability in our own product") is
 - **encrypted-at-rest Vault, split across independent tiers** — private keys, personal data, and credentials are never persisted in plaintext, so a partial compromise (e.g. read access to extension storage without code execution) does not itself disclose Vault contents. Per [ADR-015](adr/ADR-015-three-tier-vault-storage.md), the vault is not one encrypted blob: an always-decrypted index holds Root Identity plus per-origin *metadata only* (no credential/alias values), and each origin's actual secrets live in their own separately-encrypted payload, decrypted only when that specific origin is accessed. This bounds the blast radius of a routine operation (checking one site's credentials no longer decrypts every other site's secrets in the process) without weakening the encrypted-at-rest guarantee itself — see the ADR for what this does and does not defend against;
 - **an auditable, open-source codebase** — this is treated as an actual security control, not a marketing statement: because there is no proprietary server and no hidden logic, independent reviewers can verify every claim made in this document and in [threat-model.md](threat-model.md) against the real implementation. Trust is meant to be earned through inspection, not asserted.
 
+## Safe Mode for government and financial sites
+
+Safe Mode forces every field on a site to resolve to `ask`, overriding any stored `real`/`alias` policy. It can be switched on two ways:
+
+- **Manually**, per site, from the popup toggle.
+- **Automatically**, by a local rule in `shared/autoSafeMode.ts` (no network, no lookup service): hosts under the `gov`, `mil` and `jus` top-level domains; hosts whose second-level label is `gov`, `mil`, `jus`, `gob` or `gouv` under a two-letter country code (`.gov.br`, `.jus.br`, `.gov.uk`, `.gob.mx`, `.gouv.fr`, ...); hosts under `.b.br` and `.bank`; and a short, reviewable list of financial domains in the same file. Matching is on whole host labels, so `gov.example.com`, `mygov.com` and `bank.example.com` do not match. The popup states why Safe Mode is on, and in this version the user cannot turn the automatic one off.
+
+**This list is incomplete, and is not a guarantee.** Government and financial sites that fall outside these suffixes and the domain list (other country forms, regional banks, fintechs, brokers, tax and payroll providers, anything on a generic domain such as `.com`) are not covered automatically. The manual toggle remains the way to protect them. Because the rule only ever adds prompts, a false positive costs the user an extra approval and never discloses anything.
+
 ## MVP security scope: what is explicitly out
 
 To keep the security model something that can actually be reasoned about and reviewed at this stage, the following are explicitly **not** part of the MVP's security design. They are deferred, not rejected — see [roadmap.md](roadmap.md) for when/whether they resurface, and the project's ADRs for the reasoning behind each exclusion:

@@ -1,3 +1,4 @@
+import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
 import { base64ToBytes } from '../../shared/bytes';
 import { getFieldKey } from '../../shared/fieldKey';
 import type {
@@ -31,7 +32,8 @@ async function loadPolicyContext() {
   return {
     policies: index.policies,
     aliasProviderConfigured: index.aliasProviderConfig.provider !== 'none',
-    isHighTrustOrigin: (origin: string) => normalizedHighTrust.has(normalizeOrigin(origin)),
+    isHighTrustOrigin: (origin: string) =>
+      getAutoSafeModeReason(origin) !== null || normalizedHighTrust.has(normalizeOrigin(origin)),
     // Phase 5 M6 -- ADR-016's deterministic Synthetic derivation needs
     // this. Extracted from the same already-fetched index, not a second
     // read.

@@ -9,6 +9,7 @@
 // rather than each caller keeping its own partial view.
 
 import { browser } from 'wxt/browser';
+import { getAutoSafeModeReason } from '../shared/autoSafeMode';
 import { base64ToBytes } from '../shared/bytes';
 import { normalizeOrigin } from '../shared/origin';
 import { log } from './logging/handler';
@@ -46,7 +47,8 @@ export async function tryLoadAutoApplyInputs(): Promise<
     return {
       policies,
       personalData,
-      isHighTrustOrigin: (origin: string) => normalizedHighTrust.has(normalizeOrigin(origin)),
+      isHighTrustOrigin: (origin: string) =>
+        getAutoSafeModeReason(origin) !== null || normalizedHighTrust.has(normalizeOrigin(origin)),
       aliasProviderConfigured: index.aliasProviderConfig.provider !== 'none',
       rootSecret: base64ToBytes(index.rootIdentity.rootSecretB64),
     };
