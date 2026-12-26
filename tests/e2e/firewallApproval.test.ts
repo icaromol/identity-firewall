@@ -15,10 +15,9 @@
 // M6), not something this suite asserts end-to-end.
 //
 // What CAN be verified here, and is worth a real regression test: that
-// this permission gap fails gracefully in ALL THREE sections -- a clear error
-// message, not a crash or a silently blank section -- since that's
-// exactly the state Playwright itself is permanently stuck in,
-// e2e-testing it for real.
+// this permission gap (stubbed below, since a popup opened as a tab can
+// read its own extension URL) fails gracefully in ALL THREE sections -- a clear error
+// message, not a crash or a silently blank section.
 
 import { expect, test } from './fixtures/extension';
 
@@ -27,6 +26,11 @@ test('the Pending request, privacy-ledger, and saved-logins sections all show a 
   extensionId,
 }) => {
   const popup = await context.newPage();
+  // The Tab a real popup gets without 'activeTab': no `url`.
+  await popup.addInitScript(() => {
+    const { tabs } = (globalThis as unknown as { chrome: { tabs: { query: unknown } } }).chrome;
+    tabs.query = async () => [{}];
+  });
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
 
   // Phase 7 Part A -- these three sections are now gated behind vaultReady
