@@ -37,12 +37,15 @@ import {
   handleTakeAutoSaveNotice,
 } from '../vault/credentials/handler';
 import {
+  handleAddPasskey,
   handleCreateRootIdentity,
   handleExportVaultBackup,
+  handleRemovePasskey,
   handleRestoreVaultBackup,
   handleVaultLock,
   handleVaultStatus,
   handleVaultUnlock,
+  handleVerifyPassphrase,
 } from '../vault/handler';
 import { handleGetPersonalData, handleSetPersonalData } from '../vault/personalData/handler';
 
@@ -123,6 +126,18 @@ export const registry: Registry = {
   VAULT_LOCK: {
     capability: 'vault',
     handle: (message) => handleVaultLock(message),
+  },
+  VERIFY_PASSPHRASE: {
+    capability: 'vault',
+    handle: (message) => handleVerifyPassphrase(message),
+  },
+  ADD_PASSKEY: {
+    capability: 'vault',
+    handle: (message) => handleAddPasskey(message),
+  },
+  REMOVE_PASSKEY: {
+    capability: 'vault',
+    handle: (message) => handleRemovePasskey(message),
   },
   GET_SERVICE_IDENTITY: {
     capability: 'identity',

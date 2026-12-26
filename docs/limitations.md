@@ -126,9 +126,16 @@ personal-data fields are answered; it does not affect capturing or filling a sav
 ## Passkeys
 
 - **Firefox.** The extension's passkey unlock does not work in Firefox: the
-  browser rejects the WebAuthn call from the extension's popup. The Firefox build disables
-  the passkey buttons in the popup. Use a passphrase there.
+  browser rejects the WebAuthn call from the extension's popup. The Firefox build has no
+  passkey buttons; it is passphrase-only.
 - **Authenticators.** Passkey unlock needs one that supports the WebAuthn PRF extension.
+  The automated tests use Chromium's virtual authenticator, not a real Windows Hello. An
+  older Windows or browser may not offer PRF for Windows Hello; the passphrase keeps working.
+- **The passphrase is always a way in.** Adding a passkey does not make the vault harder to
+  attack offline: the passphrase copy of the key is still on disk
+  ([ADR-022](adr/ADR-022-wrapped-data-key.md)).
+- **Older vaults.** A vault from before ADR-022 does not open; see
+  [Backup and recovery](backup-and-recovery.md#updating-from-a-version-before-the-data-key).
 - **Passkeys for websites.** The extension does not create, store or use passkeys for
   the sites you visit. Its only passkey is the one that unlocks its own vault.
 

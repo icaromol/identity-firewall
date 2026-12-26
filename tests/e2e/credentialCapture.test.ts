@@ -136,9 +136,7 @@ test('with credentialSaveMode "auto", a real form submit saves straight to the v
 }) => {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup
-    .getByPlaceholder('Or choose a passphrase instead')
-    .fill('correct horse battery staple');
+  await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

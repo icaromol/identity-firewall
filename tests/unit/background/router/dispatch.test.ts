@@ -106,4 +106,22 @@ describe('handleRuntimeMessage', () => {
     await vi.waitFor(() => expect(responses).toHaveLength(1));
     expect(responses[0]).toEqual({ ok: false, error: 'boom' });
   });
+
+  it.each([
+    [new DOMException('', 'OperationError'), /wrong passphrase/],
+    [new Error(''), /^UNKNOWN_ERROR$/],
+    ['', /^UNKNOWN_ERROR$/],
+  ])('never replies with an empty error (case %#)', async (thrown, expected) => {
+    vi.spyOn(fakeBrowser.storage.session, 'get').mockRejectedValueOnce(thrown);
+
+    const responses: MessageResponse[] = [];
+    handleRuntimeMessage(
+      { type: 'GET_ORIGIN_STATE', payload: { origin: 'https://example.com' } },
+      {} as never,
+      (response) => responses.push(response),
+    );
+
+    await vi.waitFor(() => expect(responses).toHaveLength(1));
+    expect(responses[0]).toEqual({ ok: false, error: expect.stringMatching(expected) });
+  });
 });

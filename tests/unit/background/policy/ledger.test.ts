@@ -5,7 +5,7 @@ import { createRootIdentity } from '../../../../background/vault/setup';
 import { readVaultIndex } from '../../../../background/vault/storage';
 import type { UnlockInput } from '../../../../shared/messages';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -13,7 +13,7 @@ const passphraseInput: UnlockInput = {
 describe('recordDisclosure', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('appends an entry with a null authorizationMethod and a normalized origin', async () => {

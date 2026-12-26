@@ -13,7 +13,7 @@ import type { UnlockInput } from '../../../../../shared/messages';
 import { normalizeOrigin } from '../../../../../shared/origin';
 import type { CredentialRecord } from '../../../../../shared/vault-schema';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -35,7 +35,7 @@ const passkeyCredential: CredentialRecord = {
 describe('credentials storage', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('getCredentials returns an empty array before any save', async () => {

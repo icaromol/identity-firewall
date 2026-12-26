@@ -12,7 +12,7 @@ import { createRootIdentity } from '../../../../background/vault/setup';
 import type { UnlockInput } from '../../../../shared/messages';
 import type { PolicyRule } from '../../../../shared/vault-schema';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -20,7 +20,7 @@ const passphraseInput: UnlockInput = {
 describe('policy storage', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('getPolicies returns an empty array on a fresh vault', async () => {
