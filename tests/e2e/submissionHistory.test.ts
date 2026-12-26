@@ -64,7 +64,8 @@ async function setUp(context: BrowserContext, extensionId: string) {
   await setup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(setup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
-  await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null });
+  // The log is on so the leak check below also covers what it records.
+  await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null, logLevel: 'debug' });
   await send(setup, 'SET_PERSONAL_DATA', { name: REAL_NAME });
   for (const [fieldType, action] of [
     ['name', 'real'],
@@ -147,6 +148,7 @@ test('lists what will be and was filled, then records the sent labels and no val
   const shown = await openPopup(context, extensionId);
   await expect(shown.getByTestId('sent-forms')).toContainText('Secret word (typed)');
 
+  expect(await send(setup, 'GET_LOGS')).not.toEqual([]);
   const persisted = JSON.stringify([
     await history(setup),
     await send(setup, 'GET_LOGS'),

@@ -53,11 +53,12 @@ they are not secret:
   wrapped copies of the data key, and each passkey's credential ID (not the passkey itself).
 - **Settings:** auto-lock time, auto-save mode, "Fill real data automatically", "Record
   which fields are sent" and the log level.
-- **The local dev log.** It is on by default, at Debug level, and keeps the last 500
+- **The local dev log.** It is off by default: nothing is recorded until you set it to Info
+  or Debug in Configuration. When on, it keeps the last 500
   entries. Entries hold things like site origins, how many forms were found, field types,
   and which answer a rule picked, plus error details. They are not meant to hold your
   personal values or passwords. They do reveal which sites you visited that had forms, to
-  anyone who can read your browser profile. You can set the level to Off, and Clear logs
+  anyone who can read your browser profile. Setting the level back to Off stops new entries, and Clear logs
   deletes what is stored. Reading and clearing it in the extension needs the vault to be
   unlocked, but that does not encrypt the data on disk.
 
