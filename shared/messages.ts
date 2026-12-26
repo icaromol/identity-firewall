@@ -11,6 +11,7 @@
 // POLICY_DECISION, etc. still belong to Phase 3/4 and aren't here yet.
 
 import { z } from 'zod';
+import { sanitizeLabel } from './label';
 import type { AppSettings } from './settings';
 import { AppSettingsSchema } from './settings';
 import type {
@@ -22,6 +23,7 @@ import type {
   PrivacyLedgerEntry,
   ResponseType,
   ServiceIdentityMeta,
+  SubmissionEntry,
 } from './vault-schema';
 import {
   Argon2ParamsSchema,
@@ -34,6 +36,8 @@ import {
   SensitivityLevelSchema,
 } from './vault-schema';
 
+const LabelSchema = z.string().transform(sanitizeLabel);
+
 export const DetectedFieldSchema = z.object({
   tagName: z.enum(['input', 'textarea', 'select']),
   type: z.string().nullable(), // input.type; null for textarea/select
@@ -45,6 +49,8 @@ export const DetectedFieldSchema = z.object({
   // attribute, same category as type/name/id. Phase 3's Field Classifier
   // (background/firewall/classifier.ts) is what actually interprets it.
   autocomplete: z.string().nullable(),
+  // What the page calls the field -- only reported at detection.
+  label: LabelSchema.optional(),
 });
 export type DetectedField = z.infer<typeof DetectedFieldSchema>;
 
@@ -117,6 +123,26 @@ export const FormSubmittedMessageSchema = z.object({
   }),
 });
 export type FormSubmittedMessage = z.infer<typeof FormSubmittedMessageSchema>;
+
+// Every submit, any form: field labels only, never values (ADR-021).
+export const MAX_SUBMITTED_FIELDS = 200;
+export const FieldsSubmittedMessageSchema = z.object({
+  type: z.literal('FIELDS_SUBMITTED'),
+  payload: z.object({
+    origin: z.string(),
+    fields: z
+      .array(z.object({ label: LabelSchema, filledByExtension: z.boolean() }))
+      .max(MAX_SUBMITTED_FIELDS),
+  }),
+});
+export type FieldsSubmittedMessage = z.infer<typeof FieldsSubmittedMessageSchema>;
+
+export const GetSubmissionHistoryMessageSchema = z.object({
+  type: z.literal('GET_SUBMISSION_HISTORY'),
+  payload: z.object({ origin: z.string() }),
+});
+export type GetSubmissionHistoryMessage = z.infer<typeof GetSubmissionHistoryMessageSchema>;
+export type GetSubmissionHistoryResponse = SubmissionEntry[];
 
 // --- Popup -> Background ---
 export const GetSessionStateMessageSchema = z.object({
@@ -439,6 +465,14 @@ export const FillCredentialMessageSchema = z.object({
 });
 export type FillCredentialMessage = z.infer<typeof FillCredentialMessageSchema>;
 
+// The labels of the fields that Fill would write on this site, before the click.
+export const PreviewCredentialFillMessageSchema = z.object({
+  type: z.literal('PREVIEW_CREDENTIAL_FILL'),
+  payload: z.object({ origin: z.string() }),
+});
+export type PreviewCredentialFillMessage = z.infer<typeof PreviewCredentialFillMessageSchema>;
+export type PreviewCredentialFillResponse = string[];
+
 export const DiscardPendingCredentialMessageSchema = z.object({
   type: z.literal('DISCARD_PENDING_CREDENTIAL'),
   payload: z.object({ origin: z.string(), tabId: z.number() }),
@@ -493,6 +527,8 @@ export type RestoreVaultBackupMessage = z.infer<typeof RestoreVaultBackupMessage
 export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   FormDetectedMessageSchema,
   FormSubmittedMessageSchema,
+  FieldsSubmittedMessageSchema,
+  GetSubmissionHistoryMessageSchema,
   GetSessionStateMessageSchema,
   GetOriginStateMessageSchema,
   GetPendingRequestMessageSchema,
@@ -521,6 +557,7 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   SaveCredentialMessageSchema,
   DeleteCredentialMessageSchema,
   FillCredentialMessageSchema,
+  PreviewCredentialFillMessageSchema,
   GetPendingCredentialMessageSchema,
   ConfirmPendingCredentialMessageSchema,
   DiscardPendingCredentialMessageSchema,
@@ -556,8 +593,16 @@ export interface OriginSummary {
 // against later -- one source of truth for "what's allowed," not a second
 // client-side copy that could drift. Keyed by fieldType, not per-field,
 // since two fields sharing a fieldType always share the same availability.
+// A field the extension filled on page load, without a click.
+export interface FilledField {
+  formIndex: number;
+  label: string;
+  responseType: ResponseType;
+}
+
 export interface PendingRequest {
   forms: ClassifiedForm[];
+  autoFilled: FilledField[];
   availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>;
   // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
   // server-side the same way background/policy/autoApply.ts's own

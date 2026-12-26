@@ -117,6 +117,7 @@ describe('app settings handlers', () => {
       credentialSaveMode: 'auto',
       logLevel: 'debug',
       autoFillReal: false,
+      recordSubmissions: true,
     });
   });
 });

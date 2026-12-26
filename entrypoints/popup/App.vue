@@ -71,6 +71,7 @@ import { useSavedCredentialsStore } from '../../stores/savedCredentials.store';
 import { useSessionStore } from '../../stores/session.store';
 import { summarizeLedgerEntries } from '../../stores/shared/ledgerSummary';
 import { useToastStore } from '../../stores/shared/toast.store';
+import { useSubmissionHistoryStore } from '../../stores/submissionHistory.store';
 import { useVaultStore } from '../../stores/vault.store';
 
 const session = useSessionStore();
@@ -80,6 +81,7 @@ const privacyLedger = usePrivacyLedgerStore();
 const pendingCredential = usePendingCredentialStore();
 const savedCredentials = useSavedCredentialsStore();
 const passwordGenerator = usePasswordGeneratorStore();
+const submissionHistory = useSubmissionHistoryStore();
 const toast = useToastStore();
 
 // biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -178,6 +180,7 @@ function refreshVaultScopedSections(): void {
   session.fetchSessionState();
   firewall.fetchPendingRequest();
   privacyLedger.fetchLedger();
+  submissionHistory.fetchHistory();
   pendingCredential.fetchPendingCredential();
   savedCredentials.fetchCredentials();
 
@@ -230,13 +233,22 @@ async function clickSaveGeneratedPassword(): Promise<void> {
   }
 }
 
+// What Submit would fill, given the choices selected right now.
+// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
+function plannedFills(form: ClassifiedForm): { label: string; key: string; response: string }[] {
+  return fieldEntries(form).flatMap(({ field, key }) => {
+    const response = firewall.getDecision(form.formIndex, key);
+    if (!response || response === 'deny') return [];
+    return [{ key, response, label: field.label || String(field.fieldType) }];
+  });
+}
+
 // Preserves each field's true index within form.fields (needed for
 // getFieldKey's positional fallback) while still letting the template
 // skip unmanaged fields (fieldType === null) -- a plain template
 // v-for + v-if on the same element isn't allowed in Vue 3, and filtering
 // form.fields directly would renumber the survivors, breaking that
 // fallback for any field identified by position rather than name/id.
-// biome-ignore lint/correctness/noUnusedVariables: called from <template>'s v-for -- Biome only lints the <script> block, it can't see template usage.
 function fieldEntries(form: ClassifiedForm): { field: ClassifiedField; key: string }[] {
   return form.fields
     .map((field, index) => ({ field, key: getFieldKey(field, index) }))
@@ -594,6 +606,15 @@ async function submitUnlockPassphrase() {
         autofill has been disabled.
       </p>
 
+      <div v-if="firewall.autoFilled.length > 0" class="mt-2" data-testid="auto-filled">
+        <p class="text-xs font-bold text-if-muted">Filled automatically</p>
+        <ul class="text-xs">
+          <li v-for="(filled, index) in firewall.autoFilled" :key="index" class="break-words">
+            {{ filled.label }} <span class="text-if-faint">({{ filled.responseType }})</span>
+          </li>
+        </ul>
+      </div>
+
       <p
         v-if="firewall.status === 'idle' || firewall.status === 'loading'"
         class="mt-2 flex items-center gap-2 text-if-muted"
@@ -646,7 +667,8 @@ async function submitUnlockPassphrase() {
               class="flex items-center justify-between gap-2"
             >
               <div>
-                <span>{{ entry.field.fieldType }}</span>
+                <span class="break-all">{{ entry.field.label || entry.field.fieldType }}</span>
+                <span class="ml-1 text-xs text-if-faint">{{ entry.field.fieldType }}</span>
                 <span class="ml-1 text-xs text-if-faint">{{ entry.field.sensitivity }}</span>
                 <span v-if="!entry.field.apparentlyRequired" class="ml-1 text-xs text-if-faint"
                   >(optional)</span
@@ -668,6 +690,20 @@ async function submitUnlockPassphrase() {
               </select>
             </li>
           </ul>
+
+          <div class="text-xs" data-testid="planned-fills">
+            <p v-if="plannedFills(form).length === 0" class="text-if-muted">
+              Submit will fill nothing.
+            </p>
+            <template v-else>
+              <p class="font-bold text-if-muted">Submit will fill (hidden fields are skipped)</p>
+              <ul>
+                <li v-for="fill in plannedFills(form)" :key="fill.key" class="break-words">
+                  {{ fill.label }} <span class="text-if-faint">({{ fill.response }})</span>
+                </li>
+              </ul>
+            </template>
+          </div>
 
           <UiButton
             :loading="firewall.submittingFormIndex === form.formIndex"
@@ -791,6 +827,23 @@ async function submitUnlockPassphrase() {
                    masking; that's Phase 8's job, once there's a proper
                    in-page reveal-preview to build instead. -->
               <UiTextInput :model-value="credential.password" type="text" readonly />
+              <div v-if="savedCredentials.fillLabels" class="text-xs" data-testid="login-fills">
+                <p v-if="savedCredentials.fillLabels.length === 0" class="text-if-muted">
+                  No login form detected on this page.
+                </p>
+                <template v-else>
+                  <p class="font-bold text-if-muted">Fill will fill (hidden fields are skipped)</p>
+                  <ul>
+                    <li
+                      v-for="(label, index) in savedCredentials.fillLabels"
+                      :key="index"
+                      class="break-words"
+                    >
+                      {{ label }}
+                    </li>
+                  </ul>
+                </template>
+              </div>
               <UiButton
                 variant="secondary"
                 :loading="savedCredentials.filling === credential"
@@ -842,6 +895,18 @@ async function submitUnlockPassphrase() {
           Last access: {{ new Date(ledgerSummary.lastAccess).toLocaleString() }}
         </p>
       </div>
+    </UiSection>
+
+    <UiSection v-if="submissionHistory.entries.length > 0" title="Forms sent to this site" :icon="ScrollText">
+      <ul class="mt-2 max-h-48 space-y-2 overflow-y-auto" data-testid="sent-forms">
+        <li v-for="(entry, index) in [...submissionHistory.entries].reverse()" :key="index">
+          <p class="text-xs text-if-faint">{{ new Date(entry.at).toLocaleString() }}</p>
+          <p v-for="(field, i) in entry.fields" :key="i" class="break-words">
+            {{ field.label }}
+            <span class="text-if-faint">({{ field.filledByExtension ? 'extension' : 'typed' }})</span>
+          </p>
+        </li>
+      </ul>
     </UiSection>
 
     <!-- Session-wide activity log, not scoped to any one site -- the

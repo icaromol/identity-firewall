@@ -15,8 +15,16 @@
 
 import { getFieldKey } from '../shared/fieldKey';
 import type { AutofillFieldsMessage } from '../shared/messages';
-import { getDetectableFields } from './formDetection';
+import { type DetectableFieldElement, getDetectableFields } from './formDetection';
 import { isVisible, scrollToVisible } from './visibility';
+
+// What this page's fill left in each field, kept in memory only. A field the
+// user edits afterwards no longer matches, and counts as typed.
+const written = new WeakMap<Element, string>();
+
+export function wasFilledByExtension(el: DetectableFieldElement): boolean {
+  return written.get(el) === el.value;
+}
 
 function setNativeValue(
   el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
@@ -64,6 +72,10 @@ export function applyAutofill(doc: Document, message: AutofillFieldsMessage): st
     const value = message.payload.values[key];
     return value !== undefined && canSee(field) ? [{ field, key, value }] : [];
   });
-  for (const { field, value } of approved) setNativeValue(field, value);
+  for (const { field, value } of approved) {
+    setNativeValue(field, value);
+    // Read back: the page's own input mask may have reformatted it.
+    written.set(field, field.value);
+  }
   return approved.map(({ key }) => key);
 }

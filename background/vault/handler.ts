@@ -9,6 +9,8 @@ import type {
   VaultStatusResponse,
   VaultUnlockMessage,
 } from '../../shared/messages';
+import { log } from '../logging/handler';
+import { flushPendingSubmissions } from '../policy/submissions';
 import { exportVaultBackup, restoreVaultBackup } from './export';
 import { createRootIdentity } from './setup';
 import {
@@ -48,6 +50,10 @@ export async function handleVaultUnlock(
   message: VaultUnlockMessage,
 ): Promise<Record<string, never>> {
   await unlockVault(message.payload);
+  // A failed flush keeps the entries for the next unlock.
+  await flushPendingSubmissions().catch((err) => {
+    log('error', 'Identity Firewall: failed to write pending submissions', err);
+  });
   return {};
 }
 

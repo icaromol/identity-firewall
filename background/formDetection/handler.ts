@@ -1,6 +1,8 @@
 import type { Browser } from 'wxt/browser';
+import { getFieldKey } from '../../shared/fieldKey';
 import type {
   DetectedField,
+  FilledField,
   FormDetectedMessage,
   FormSubmittedMessage,
 } from '../../shared/messages';
@@ -48,6 +50,7 @@ export async function handleFormDetected(
   // change what's recognized or how policy resolves it (a /code-review
   // finding).
   let askCount = 0;
+  const autoFilled: FilledField[] = [];
 
   for (const form of classified) {
     if (!autoApplyInputs) {
@@ -80,13 +83,23 @@ export async function handleFormDetected(
     // real values still waiting on a click. The Privacy Ledger entry is what
     // keeps this inspectable after the fact.
     askCount += result.pendingRealCount;
-    const { disclosedFields } = await relayAutofill(tabId, form.formIndex, result.fills);
+    const { values, disclosedFields } = await relayAutofill(tabId, form.formIndex, result.fills);
+    for (const [index, field] of form.fields.entries()) {
+      const key = getFieldKey(field, index);
+      const fill = result.fills.find((f) => f.key === key);
+      if (!fill || !(key in values)) continue;
+      autoFilled.push({
+        formIndex: form.formIndex,
+        label: field.label || fill.fieldType,
+        responseType: fill.responseType,
+      });
+    }
     if (Object.keys(disclosedFields).length > 0 || result.deniedFields.length > 0) {
       await recordDisclosure(origin, result.requestedFields, disclosedFields, result.deniedFields);
     }
   }
 
-  await recordFormDetection(normalizeOrigin(origin), classified, detectedAt, askCount);
+  await recordFormDetection(normalizeOrigin(origin), classified, detectedAt, askCount, autoFilled);
 
   if (tabId !== undefined) {
     await updateBadgeForTab(tabId, origin);

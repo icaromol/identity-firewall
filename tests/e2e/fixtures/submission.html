@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Submission history</title>
+<form id="signup">
+  <label>Full name <input name="name" autocomplete="name" /></label>
+  <label for="mail">Work email</label>
+  <input id="mail" name="email" type="email" autocomplete="email" />
+  <input name="phone" type="tel" aria-label="Phone number" />
+  <label>Message <textarea name="message"></textarea></label>
+  <label>Secret word <input name="pass" type="password" /></label>
+  <fieldset>
+    <legend>Contact preference</legend>
+    <label><input type="radio" name="pref" value="radio-value-xyz" /> Option-text-xyz</label>
+  </fieldset>
+  <button type="submit">Send</button>
+</form>
+<script>
+  document.forms[0].addEventListener('submit', (event) => event.preventDefault());
+</script>
