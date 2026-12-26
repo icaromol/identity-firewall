@@ -21,7 +21,7 @@
 // VaultDataSchema) was migrated off by the vault tiering refactor's Steps
 // 4-6 and deleted here in Step 7 once nothing referenced it anymore.
 //
-// getCachedUnlockKey/setCachedUnlockKey cache raw derived key BITS in
+// getCachedUnlockKey/setCachedUnlockKey cache the vault data key's raw BITS in
 // browser.storage.session, never a CryptoKey object -- confirmed empirically
 // this session that a CryptoKey's properties are WebIDL prototype accessors,
 // not own-enumerable data, so storage's JSON-based serialization silently
@@ -32,7 +32,6 @@ import { browser } from 'wxt/browser';
 import { z } from 'zod';
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
 import {
-  type Argon2Params,
   Argon2ParamsSchema,
   type PersonalData,
   PersonalDataSchema,
@@ -41,13 +40,11 @@ import {
   type VaultIndex,
   VaultIndexSchema,
 } from '../../shared/vault-schema';
+import { UNLOCK_KEY_STORAGE_KEY } from '../../shared/vaultLock';
 import { decryptBlob, encryptBlob, generateAesGcmKeyFromBits } from './crypto';
 import { createSerialQueue } from './serialQueue';
 
-const PASSPHRASE_KDF_STORAGE_KEY = 'if_vault_passphrase_kdf_v1';
-const UNLOCK_METHOD_STORAGE_KEY = 'if_vault_unlock_method_v1';
-const PASSKEY_CREDENTIAL_ID_STORAGE_KEY = 'if_vault_passkey_credential_id_v1';
-const UNLOCK_KEY_STORAGE_KEY = 'if_vault_unlock_key_v1';
+const KEYRING_STORAGE_KEY = 'if_vault_keyring_v1';
 
 export class VaultLockedError extends Error {
   constructor() {
@@ -67,9 +64,17 @@ export class VaultAlreadyInitializedError extends Error {
   }
 }
 
-export class PassphraseArgon2ParamsCorruptedError extends Error {
+// An index with no keyring: written by a version before ADR-022. There is no
+// migration (the old key was derived directly from one unlock method).
+export class VaultFormatOutdatedError extends Error {
   constructor() {
-    super('PASSPHRASE_ARGON2_PARAMS_CORRUPTED');
+    super('VAULT_FORMAT_OUTDATED');
+  }
+}
+
+export class KeyringCorruptedError extends Error {
+  constructor() {
+    super('VAULT_KEYRING_CORRUPTED');
   }
 }
 
@@ -101,90 +106,52 @@ export async function clearCachedUnlockKey(): Promise<void> {
   await browser.storage.session.remove(UNLOCK_KEY_STORAGE_KEY);
 }
 
-export async function getPassphraseArgon2Params(): Promise<Argon2Params | undefined> {
-  const stored = await browser.storage.local.get(PASSPHRASE_KDF_STORAGE_KEY);
-  const raw = stored[PASSPHRASE_KDF_STORAGE_KEY];
+// ===========================================================================
+// Keyring (ADR-022): the data key wrapped once per unlock method. Unencrypted
+// metadata, readable before unlock. The passphrase slot is mandatory by schema.
+
+const WrappedKeySchema = z.object({ ivB64: z.string(), ciphertextB64: z.string() });
+export type WrappedKey = z.infer<typeof WrappedKeySchema>;
+
+const KeyringSchema = z.object({
+  passphrase: WrappedKeySchema.extend({ kdfParams: Argon2ParamsSchema }),
+  passkeys: z.array(WrappedKeySchema.extend({ credentialId: z.string() })),
+});
+export type Keyring = z.infer<typeof KeyringSchema>;
+
+export async function isVaultFormatOutdated(): Promise<boolean> {
+  const stored = await browser.storage.local.get([VAULT_INDEX_STORAGE_KEY, KEYRING_STORAGE_KEY]);
+  return stored[VAULT_INDEX_STORAGE_KEY] !== undefined && stored[KEYRING_STORAGE_KEY] === undefined;
+}
+
+export async function getKeyring(): Promise<Keyring> {
+  const stored = await browser.storage.local.get(KEYRING_STORAGE_KEY);
+  const raw = stored[KEYRING_STORAGE_KEY];
   if (raw === undefined) {
-    return undefined; // passphrase-unlock was never configured for this vault
+    throw (await vaultIndexExists())
+      ? new VaultFormatOutdatedError()
+      : new VaultNotInitializedError();
   }
-  const parsed = Argon2ParamsSchema.safeParse(raw);
+  const parsed = KeyringSchema.safeParse(raw);
   if (!parsed.success) {
-    // Present but malformed is a distinct, real problem from "never
-    // configured" -- silently falling back to DEFAULT_ARGON2_PARAMS here
-    // would derive the wrong key from a correct passphrase, indistinguishable
-    // from the user simply mistyping it.
-    throw new PassphraseArgon2ParamsCorruptedError();
+    throw new KeyringCorruptedError();
   }
   return parsed.data;
 }
 
-export async function setPassphraseArgon2Params(params: Argon2Params): Promise<void> {
-  await browser.storage.local.set({ [PASSPHRASE_KDF_STORAGE_KEY]: params });
+export async function getPasskeyCredentialIds(): Promise<string[]> {
+  const stored = await browser.storage.local.get(KEYRING_STORAGE_KEY);
+  const parsed = KeyringSchema.safeParse(stored[KEYRING_STORAGE_KEY]);
+  return parsed.success ? parsed.data.passkeys.map((passkey) => passkey.credentialId) : [];
 }
 
-// Which unlock method a vault was configured with (M4) -- unencrypted,
-// readable pre-unlock, same justification as FixedAppSalt/passphrase params.
-// Without this, the popup has no real way to know whether to show the
-// passkey or passphrase unlock form; inferring it from
-// getPassphraseArgon2Params() returning non-undefined is only a side-channel
-// guess that breaks the moment "ship both" (ADR-012) is ever read literally.
-//
-// getConfiguredUnlockMethod/getPasskeyCredentialId collapse "never
-// configured" and "stored but fails schema validation" into the same
-// undefined -- deliberately different from getPassphraseArgon2Params's
-// explicit PassphraseArgon2ParamsCorruptedError throw above. The risk
-// profiles differ: corrupted Argon2 params would silently derive the WRONG
-// key from a genuinely correct passphrase (a real correctness landmine).
-// Corrupted unlock-method/credential-id metadata just means the popup falls
-// back to its already-designed "show both unlock forms" degradation --
-// exactly the same UI it shows for "never configured" -- with no risk of
-// deriving a wrong key, since unlockVault's passphrase path never reads
-// this metadata at all, and its passkey path fails loudly (a clear "no
-// credential configured" error) if credentialId is genuinely missing.
-const UnlockMethodSchema = z.enum(['passkey', 'passphrase']);
-export type ConfiguredUnlockMethod = z.infer<typeof UnlockMethodSchema>;
+const keyringQueue = createSerialQueue();
 
-export async function getConfiguredUnlockMethod(): Promise<ConfiguredUnlockMethod | undefined> {
-  const stored = await browser.storage.local.get(UNLOCK_METHOD_STORAGE_KEY);
-  const parsed = UnlockMethodSchema.safeParse(stored[UNLOCK_METHOD_STORAGE_KEY]);
-  return parsed.success ? parsed.data : undefined;
-}
-
-// The passkey credential's base64url id (WebAuthn spec, RFC 4648 §5), so a
-// later unlock attempt can build allowCredentials without the popup needing
-// to guess or rely on unverified discoverable-credential resolution.
-export async function getPasskeyCredentialId(): Promise<string | undefined> {
-  const stored = await browser.storage.local.get(PASSKEY_CREDENTIAL_ID_STORAGE_KEY);
-  const raw = stored[PASSKEY_CREDENTIAL_ID_STORAGE_KEY];
-  return typeof raw === 'string' ? raw : undefined;
-}
-
-// Writes the configured method and its matching credential/params in ONE
-// browser.storage.local.set() call, not two sequential ones -- a
-// /code-review finding: writing them separately left a real, if narrow,
-// window where an interrupted setup (an MV3 service-worker restart is a
-// normal lifecycle event, not a rare crash) could persist
-// configuredUnlockMethod: 'passkey' with no matching passkeyCredentialId,
-// permanently stranding the vault (initializeVaultIndex already succeeded,
-// so a retry throws VaultAlreadyInitializedError with no repair path). A
-// single multi-key .set() call is applied together by the browser, so
-// method and its credential/params now always land or fail as one unit.
-export async function setUnlockMethodMetadata(
-  metadata:
-    | { method: 'passphrase'; argon2Params: Argon2Params }
-    | { method: 'passkey'; credentialId: string },
-): Promise<void> {
-  if (metadata.method === 'passphrase') {
-    await browser.storage.local.set({
-      [UNLOCK_METHOD_STORAGE_KEY]: metadata.method,
-      [PASSPHRASE_KDF_STORAGE_KEY]: metadata.argon2Params,
-    });
-  } else {
-    await browser.storage.local.set({
-      [UNLOCK_METHOD_STORAGE_KEY]: metadata.method,
-      [PASSKEY_CREDENTIAL_ID_STORAGE_KEY]: metadata.credentialId,
-    });
-  }
+export function updateKeyring(mutator: (draft: Keyring) => Keyring): Promise<void> {
+  return keyringQueue(async () => {
+    const next = KeyringSchema.parse(mutator(await getKeyring()));
+    await browser.storage.local.set({ [KEYRING_STORAGE_KEY]: next });
+  });
 }
 
 // ===========================================================================
@@ -216,12 +183,14 @@ async function readEncryptedBlob<T>(
   return schema.parse(JSON.parse(new TextDecoder().decode(plaintext)));
 }
 
-async function persistEncryptedBlob<T>(storageKey: string, data: T, key: CryptoKey): Promise<void> {
+async function encryptJson<T>(data: T, key: CryptoKey) {
   const plaintext = new TextEncoder().encode(JSON.stringify(data));
   const { iv, ciphertext } = await encryptBlob(key, plaintext);
-  await browser.storage.local.set({
-    [storageKey]: { ivB64: bytesToBase64(iv), ciphertextB64: bytesToBase64(ciphertext) },
-  });
+  return { ivB64: bytesToBase64(iv), ciphertextB64: bytesToBase64(ciphertext) };
+}
+
+async function persistEncryptedBlob<T>(storageKey: string, data: T, key: CryptoKey): Promise<void> {
+  await browser.storage.local.set({ [storageKey]: await encryptJson(data, key) });
 }
 
 // Shared by all three tiers' *WithResult variants below -- generalizes over
@@ -264,13 +233,20 @@ export async function vaultIndexExists(): Promise<boolean> {
 // conflated -- a real vault silently reinitialized under some future
 // refactor. Two named, differently-erroring functions is the safer
 // structural choice.
-export function initializeVaultIndex(index: VaultIndex, key: CryptoKey): Promise<void> {
+export function initializeVaultIndex(
+  index: VaultIndex,
+  key: CryptoKey,
+  keyring: Keyring,
+): Promise<void> {
   return indexQueue(async () => {
     if (await blobExists(VAULT_INDEX_STORAGE_KEY)) {
       throw new VaultAlreadyInitializedError();
     }
     const validated = VaultIndexSchema.parse(index);
-    await persistEncryptedBlob(VAULT_INDEX_STORAGE_KEY, validated, key);
+    await browser.storage.local.set({
+      [VAULT_INDEX_STORAGE_KEY]: await encryptJson(validated, key),
+      [KEYRING_STORAGE_KEY]: KeyringSchema.parse(keyring),
+    });
   });
 }
 

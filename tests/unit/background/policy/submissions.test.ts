@@ -42,6 +42,7 @@ beforeEach(async () => {
       highTrustOrigins: [],
     }),
     await generateAesGcmKeyFromBits(bits),
+    { passphrase: { kdfParams: { t: 1, m: 8, p: 1 }, ivB64: '', ciphertextB64: '' }, passkeys: [] },
   );
   await setCachedUnlockKey(bits);
 });

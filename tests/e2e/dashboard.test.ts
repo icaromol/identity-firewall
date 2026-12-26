@@ -57,9 +57,7 @@ test('an unlocked vault with no recorded disclosures shows the ledger tab’s em
 }) => {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup
-    .getByPlaceholder('Or choose a passphrase instead')
-    .fill('correct horse battery staple');
+  await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
@@ -76,9 +74,7 @@ test('the Backup & Recovery tab exports a real backup file once unlocked', async
 }) => {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup
-    .getByPlaceholder('Or choose a passphrase instead')
-    .fill('correct horse battery staple');
+  await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

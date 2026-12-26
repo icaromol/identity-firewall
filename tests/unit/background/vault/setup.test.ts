@@ -4,38 +4,26 @@ import { randomBytes } from '../../../../background/vault/crypto';
 import { createRootIdentity, persistNewVault } from '../../../../background/vault/setup';
 import {
   getCachedUnlockKey,
-  getConfiguredUnlockMethod,
-  getPassphraseArgon2Params,
+  getKeyring,
   readPersonalDataBlob,
   readVaultIndex,
   VaultAlreadyInitializedError,
 } from '../../../../background/vault/storage';
 import { bytesToBase64 } from '../../../../shared/bytes';
-import type { UnlockInput } from '../../../../shared/messages';
 import type { VaultIndex } from '../../../../shared/vault-schema';
 
-const passkeyInput: UnlockInput = {
-  unlockMethod: 'passkey',
-  prfOutputB64: bytesToBase64(randomBytes(32)),
-  credentialId: 'fixture-credential-id',
-  rpId: 'chrome-extension://fixture-extension-id',
-};
-
-const passphraseInput: UnlockInput = {
-  unlockMethod: 'passphrase',
-  passphrase: 'correct horse battery staple',
-};
+const PASSPHRASE = 'correct horse battery staple';
 
 describe('createRootIdentity', () => {
   beforeEach(() => {
     fakeBrowser.reset();
   });
 
-  it('creates a vault via the passkey path and leaves it unlocked', async () => {
-    await createRootIdentity(passkeyInput);
+  it('creates an unlocked vault whose keyring holds only the passphrase', async () => {
+    await createRootIdentity(PASSPHRASE);
 
     expect(await getCachedUnlockKey()).not.toBeNull();
-    expect(await getConfiguredUnlockMethod()).toBe('passkey');
+    expect((await getKeyring()).passkeys).toEqual([]);
 
     const index = await readVaultIndex();
     expect(index.schemaVersion).toBe(1);
@@ -43,29 +31,15 @@ describe('createRootIdentity', () => {
     expect(await readPersonalDataBlob()).toEqual({});
   });
 
-  it('creates a vault via the passphrase path and leaves it unlocked', async () => {
-    await createRootIdentity(passphraseInput);
-
-    expect(await getCachedUnlockKey()).not.toBeNull();
-    expect(await getConfiguredUnlockMethod()).toBe('passphrase');
-    expect(await getPassphraseArgon2Params()).toBeDefined();
-
-    const index = await readVaultIndex();
-    expect(index.schemaVersion).toBe(1);
-  });
-
   it('throws VaultAlreadyInitializedError on a second call and leaves the first vault untouched', async () => {
-    await createRootIdentity(passphraseInput);
-    const paramsBefore = await getPassphraseArgon2Params();
-    const methodBefore = await getConfiguredUnlockMethod();
+    await createRootIdentity(PASSPHRASE);
+    const keyringBefore = await getKeyring();
 
-    await expect(createRootIdentity(passkeyInput)).rejects.toThrow(VaultAlreadyInitializedError);
+    await expect(createRootIdentity('another passphrase')).rejects.toThrow(
+      VaultAlreadyInitializedError,
+    );
 
-    // The ordering invariant: initializeVaultIndex's guard fires before any
-    // unlock-metadata write, so a rejected second call must never have
-    // touched the first vault's already-persisted metadata or cached key.
-    expect(await getConfiguredUnlockMethod()).toBe(methodBefore);
-    expect(await getPassphraseArgon2Params()).toEqual(paramsBefore);
+    expect(await getKeyring()).toEqual(keyringBefore);
     expect(await getCachedUnlockKey()).not.toBeNull();
   });
 });
@@ -87,7 +61,7 @@ describe('persistNewVault', () => {
       highTrustOrigins: [],
     };
 
-    await persistNewVault(providedIndex, passphraseInput);
+    await persistNewVault(providedIndex, PASSPHRASE);
 
     const index = await readVaultIndex();
     expect(index).toEqual(providedIndex);

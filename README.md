@@ -13,8 +13,8 @@ is a personal project, not a company.
 
 ## What it does
 
-- **Keeps an encrypted vault in your browser**, unlocked with a passkey or a passphrase of
-  at least 12 characters, and locks it again after inactivity (30 seconds by default).
+- **Keeps an encrypted vault in your browser**, unlocked with a passphrase of at least 12
+  characters or, once you turn it on, with Windows Hello or another passkey, and locks it again after inactivity (30 seconds by default).
 - **Detects forms and classifies six kinds of personal data**: name, e-mail, phone,
   national ID, address and birth date. It also guesses which fields the site seems to
   require. Optional fields are denied unless you have a rule saying otherwise.
@@ -59,7 +59,7 @@ pnpm build:firefox    # Firefox -> .output/firefox-mv2
   "Load unpacked" and select `.output/chrome-mv3`.
 - **Firefox:** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary
   Add-on" and select `manifest.json` inside `.output/firefox-mv2`. The add-on is removed
-  when Firefox closes. Passkeys do not work in the Firefox build; use a passphrase.
+  when Firefox closes. Passkeys do not work in the Firefox build; it is passphrase-only.
 
 Then open the extension's toolbar icon to create your vault. The next step is the
 [user guide](docs/user-guide.md).

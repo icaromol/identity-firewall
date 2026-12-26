@@ -19,7 +19,7 @@ test('vault setup rejects a short passphrase in the popup and the dashboard', as
 
   for (const page of [popup, options]) {
     await page.bringToFront();
-    const input = page.getByPlaceholder('Or choose a passphrase instead');
+    const input = page.getByPlaceholder('Choose a passphrase');
     const button = page.getByRole('button', { name: 'Set up with Passphrase' });
     await expect(page.getByText(HINT)).toBeVisible();
     await input.fill(SHORT);
@@ -51,7 +51,7 @@ test('restore and export reject a short new passphrase', async ({ context, exten
 
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup.getByPlaceholder('Or choose a passphrase instead').fill(ENOUGH);
+  await popup.getByPlaceholder('Choose a passphrase').fill(ENOUGH);
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

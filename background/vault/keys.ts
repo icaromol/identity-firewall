@@ -1,5 +1,6 @@
 // Semantic wrappers implementing the three-key hierarchy (ADR-013):
-// VaultUnlockKey (ephemeral, derived per-unlock), RootSecret (persistent
+// VaultUnlockKey (ephemeral, derived per-unlock, only unwraps the data key,
+// ADR-022), RootSecret (persistent
 // CSPRNG value, HKDF ikm for every Service Identity per ADR-010),
 // BackupExportKey (derived per export). See ADR-012 for why the vault-unlock
 // path branches on unlockMethod, and why FixedAppSalt is safely reused as the

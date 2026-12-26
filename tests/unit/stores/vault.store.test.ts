@@ -11,6 +11,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { base64UrlToBytes, bytesToBase64 } from '../../../shared/bytes';
+import { UNLOCK_KEY_STORAGE_KEY } from '../../../shared/vaultLock';
 import { useVaultStore } from '../../../stores/vault.store';
 
 const mockCreate = vi.fn();
@@ -99,8 +100,8 @@ describe('useVaultStore', () => {
         data: {
           initialized: true,
           locked: false,
-          configuredUnlockMethod: 'passphrase',
-          passkeyCredentialId: undefined,
+          outdated: false,
+          passkeyCredentialIds: ['AQID'],
         },
       } as never);
 
@@ -110,7 +111,7 @@ describe('useVaultStore', () => {
       expect(store.status).toBe('loaded');
       expect(store.initialized).toBe(true);
       expect(store.locked).toBe(false);
-      expect(store.configuredUnlockMethod).toBe('passphrase');
+      expect(store.passkeyCredentialIds).toEqual(['AQID']);
     });
 
     it('sets error state on a handler-level failure', async () => {
@@ -139,66 +140,123 @@ describe('useVaultStore', () => {
     });
   });
 
-  describe('setupWithPasskey', () => {
-    it('uses the PRF output from create() directly when available', async () => {
+  describe('addPasskey', () => {
+    const PASSPHRASE = 'correct horse battery staple';
+    const okAlways = () => {
+      const spy = vi
+        .spyOn(fakeBrowser.runtime, 'sendMessage')
+        .mockResolvedValue({ ok: true, data: {} } as never);
+      spy.mockClear();
+      return spy;
+    };
+
+    it('checks the passphrase, then sends the PRF output from create()', async () => {
       const prfOutput = fixturePrfOutput();
       mockCreate.mockResolvedValueOnce(fixtureCredential({ prfResultsFirst: prfOutput.buffer }));
-      const sendMessage = vi
-        .spyOn(fakeBrowser.runtime, 'sendMessage')
-        .mockResolvedValueOnce({ ok: true, data: {} } as never);
+      const sendMessage = okAlways();
 
       const store = useVaultStore();
-      await store.setupWithPasskey();
+      await store.addPasskey(PASSPHRASE);
 
       expect(mockGet).not.toHaveBeenCalled();
-      expect(store.status).toBe('loaded');
-      expect(store.initialized).toBe(true);
-      expect(store.locked).toBe(false);
-      expect(store.configuredUnlockMethod).toBe('passkey');
-      expect(sendMessage).toHaveBeenCalledWith({
-        type: 'CREATE_ROOT_IDENTITY',
-        payload: {
-          unlockMethod: 'passkey',
-          prfOutputB64: bytesToBase64(prfOutput),
-          credentialId: 'fixture-credential-id',
-          rpId: 'chrome-extension://test-extension-id',
+      expect(sendMessage.mock.calls.map(([m]) => m)).toEqual([
+        { type: 'VERIFY_PASSPHRASE', payload: { passphrase: PASSPHRASE } },
+        {
+          type: 'ADD_PASSKEY',
+          payload: {
+            passphrase: PASSPHRASE,
+            credentialId: 'fixture-credential-id',
+            prfOutputB64: bytesToBase64(prfOutput),
+          },
         },
-      });
+      ]);
+      expect(store.passkeyCredentialIds).toEqual(['fixture-credential-id']);
+      expect(store.status).toBe('loaded');
     });
 
     it('falls back to an immediate get() when create() reports enabled but no output (the Attestto footgun)', async () => {
       const prfOutput = fixturePrfOutput();
       mockCreate.mockResolvedValueOnce(fixtureCredential({}));
       mockGet.mockResolvedValueOnce(fixtureCredential({ prfResultsFirst: prfOutput.buffer }));
-      vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
-        ok: true,
-        data: {},
-      } as never);
+      okAlways();
 
       const store = useVaultStore();
-      await store.setupWithPasskey();
+      await store.addPasskey(PASSPHRASE);
 
       expect(mockGet).toHaveBeenCalledTimes(1);
       expect(store.status).toBe('loaded');
     });
 
-    it('sets error state when the user cancels the create() ceremony', async () => {
-      mockCreate.mockResolvedValueOnce(null);
+    it('never starts the WebAuthn ceremony on a wrong passphrase', async () => {
+      vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
+        ok: false,
+        error: 'boom',
+      } as never);
 
       const store = useVaultStore();
-      await store.setupWithPasskey();
+      await store.addPasskey('wrong');
 
       expect(store.status).toBe('error');
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('sends no ADD_PASSKEY when the vault locks during the ceremony', async () => {
+      const sendMessage = okAlways();
+      await fakeBrowser.storage.session.set({ [UNLOCK_KEY_STORAGE_KEY]: 'key' });
+      mockCreate.mockImplementationOnce(async () => {
+        await fakeBrowser.storage.session.remove(UNLOCK_KEY_STORAGE_KEY);
+        await fakeBrowser.storage.session.set({ [UNLOCK_KEY_STORAGE_KEY]: 'key' });
+        return fixtureCredential({ prfResultsFirst: fixturePrfOutput().buffer });
+      });
+
+      const store = useVaultStore();
+      await store.addPasskey(PASSPHRASE);
+
+      expect(sendMessage.mock.calls.map(([m]) => (m as unknown as { type: string }).type)).toEqual([
+        'VERIFY_PASSPHRASE',
+      ]);
+      expect(store.error).toBe('VAULT_LOCKED');
+      expect(store.passkeyCredentialIds).toEqual([]);
+    });
+
+    it('sets error state when the user cancels the create() ceremony', async () => {
+      mockCreate.mockResolvedValueOnce(null);
+      okAlways();
+
+      const store = useVaultStore();
+      await store.addPasskey(PASSPHRASE);
+
+      expect(store.status).toBe('error');
+      expect(store.passkeyCredentialIds).toEqual([]);
     });
 
     it('sets error state when neither create() nor the fallback get() yields a PRF output', async () => {
       mockCreate.mockResolvedValueOnce(fixtureCredential({}));
       mockGet.mockResolvedValueOnce(fixtureCredential({}));
+      okAlways();
 
       const store = useVaultStore();
-      await store.setupWithPasskey();
+      await store.addPasskey(PASSPHRASE);
 
       expect(store.status).toBe('error');
+    });
+  });
+
+  describe('removePasskey', () => {
+    it('sends the passphrase with the credential and drops it from the list', async () => {
+      const sendMessage = vi
+        .spyOn(fakeBrowser.runtime, 'sendMessage')
+        .mockResolvedValueOnce({ ok: true, data: {} } as never);
+
+      const store = useVaultStore();
+      store.passkeyCredentialIds = ['AQID', 'BAUG'];
+      await store.removePasskey('AQID', 'correct horse battery staple');
+
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'REMOVE_PASSKEY',
+        payload: { passphrase: 'correct horse battery staple', credentialId: 'AQID' },
+      });
+      expect(store.passkeyCredentialIds).toEqual(['BAUG']);
     });
   });
 
@@ -214,15 +272,14 @@ describe('useVaultStore', () => {
       expect(mockCreate).not.toHaveBeenCalled();
       expect(sendMessage).toHaveBeenCalledWith({
         type: 'CREATE_ROOT_IDENTITY',
-        payload: { unlockMethod: 'passphrase', passphrase: 'correct horse battery staple' },
+        payload: { passphrase: 'correct horse battery staple' },
       });
-      expect(store.configuredUnlockMethod).toBe('passphrase');
       expect(store.locked).toBe(false);
     });
   });
 
   describe('unlockWithPasskey', () => {
-    it('builds allowCredentials from the persisted credentialId', async () => {
+    it('builds allowCredentials from the persisted credential ids', async () => {
       const prfOutput = fixturePrfOutput();
       const credentialId = 'CQkJCQ'; // base64url of [9, 9, 9, 9]
       mockGet.mockResolvedValueOnce(fixtureCredential({ prfResultsFirst: prfOutput.buffer }));
@@ -232,7 +289,7 @@ describe('useVaultStore', () => {
       } as never);
 
       const store = useVaultStore();
-      store.passkeyCredentialId = credentialId;
+      store.passkeyCredentialIds = [credentialId];
       await store.unlockWithPasskey();
 
       expect(store.status).toBe('loaded');
@@ -243,9 +300,9 @@ describe('useVaultStore', () => {
       );
     });
 
-    it('sets error state and makes no WebAuthn call if no passkeyCredentialId is known', async () => {
+    it('sets error state and makes no WebAuthn call if no passkey is known', async () => {
       const store = useVaultStore();
-      store.passkeyCredentialId = undefined;
+      store.passkeyCredentialIds = [];
       await store.unlockWithPasskey();
 
       expect(store.status).toBe('error');
@@ -261,11 +318,11 @@ describe('useVaultStore', () => {
       } as never);
 
       const store = useVaultStore();
-      await store.setupWithPasskey();
+      await store.addPasskey('correct horse battery staple');
       const evalFirstAtSetup = firstCallArgs(mockCreate).publicKey.extensions?.prf?.eval?.first;
 
       mockGet.mockResolvedValueOnce(fixtureCredential({ prfResultsFirst: prfOutput.buffer }));
-      store.passkeyCredentialId = 'AQID'; // base64url of [1, 2, 3]
+      store.passkeyCredentialIds = ['AQID']; // base64url of [1, 2, 3]
       await store.unlockWithPasskey();
       const evalFirstAtUnlock = firstCallArgs(mockGet).publicKey.extensions?.prf?.eval?.first;
 
@@ -357,12 +414,11 @@ describe('useVaultStore', () => {
         payload: {
           bundle,
           backupPassphrase: 'backup-passphrase-1234',
-          newUnlockInput: { unlockMethod: 'passphrase', passphrase: 'a new passphrase' },
+          newPassphrase: 'a new passphrase',
         },
       });
       expect(store.initialized).toBe(true);
       expect(store.locked).toBe(false);
-      expect(store.configuredUnlockMethod).toBe('passphrase');
       expect(store.status).toBe('loaded');
     });
 
@@ -394,53 +450,6 @@ describe('useVaultStore', () => {
 
       expect(store.status).toBe('error');
       expect(sendMessage).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('restoreWithPasskey', () => {
-    it('validates the file BEFORE running any WebAuthn ceremony -- a malformed file never touches navigator.credentials', async () => {
-      const file = new File(['not valid json'], 'backup.json', { type: 'application/json' });
-
-      const store = useVaultStore();
-      await store.restoreWithPasskey(file, 'backup-passphrase-1234');
-
-      expect(store.status).toBe('error');
-      expect(mockCreate).not.toHaveBeenCalled();
-    });
-
-    it('runs the passkey ceremony and sends RESTORE_VAULT_BACKUP for a valid file', async () => {
-      const bundle = fixtureBundle();
-      const file = new File([JSON.stringify(bundle)], 'backup.json', {
-        type: 'application/json',
-      });
-      const prfOutput = fixturePrfOutput();
-      mockCreate.mockResolvedValueOnce(fixtureCredential({ prfResultsFirst: prfOutput.buffer }));
-      const sendMessage = vi
-        .spyOn(fakeBrowser.runtime, 'sendMessage')
-        .mockResolvedValueOnce({ ok: true, data: {} } as never);
-
-      const store = useVaultStore();
-      await store.restoreWithPasskey(file, 'backup-passphrase-1234');
-
-      expect(mockCreate).toHaveBeenCalledTimes(1);
-      expect(sendMessage).toHaveBeenCalledWith({
-        type: 'RESTORE_VAULT_BACKUP',
-        payload: {
-          bundle,
-          backupPassphrase: 'backup-passphrase-1234',
-          newUnlockInput: {
-            unlockMethod: 'passkey',
-            prfOutputB64: bytesToBase64(prfOutput),
-            credentialId: 'fixture-credential-id',
-            rpId: 'chrome-extension://test-extension-id',
-          },
-        },
-      });
-      expect(store.initialized).toBe(true);
-      expect(store.locked).toBe(false);
-      expect(store.configuredUnlockMethod).toBe('passkey');
-      expect(store.passkeyCredentialId).toBe('fixture-credential-id');
-      expect(store.status).toBe('loaded');
     });
   });
 });

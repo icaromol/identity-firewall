@@ -50,9 +50,7 @@ test('popup shows detected forms, accumulating across origins as the user naviga
     // depended on the vault. Unlock once here; the cached unlock key lives
     // in browser.storage.session, so it survives this test's later
     // popup.reload() calls without needing to unlock again.
-    await popup
-      .getByPlaceholder('Or choose a passphrase instead')
-      .fill('correct horse battery staple');
+    await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
     await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
     await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

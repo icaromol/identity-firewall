@@ -8,41 +8,12 @@ import {
   shouldLockOnIdleState,
 } from '../../../../background/settings/idleLock';
 import { setAppSettings } from '../../../../background/settings/storage';
-import { generateAesGcmKeyFromBits, randomBytes } from '../../../../background/vault/crypto';
-import { deriveVaultUnlockKey } from '../../../../background/vault/keys';
-import { getOrCreateFixedAppSalt } from '../../../../background/vault/salt';
-import { initializeVaultIndex, VaultLockedError } from '../../../../background/vault/storage';
-import { requireUnlocked, unlockVault } from '../../../../background/vault/unlock';
-import { bytesToBase64 } from '../../../../shared/bytes';
-import type { UnlockInput } from '../../../../shared/messages';
-import type { VaultIndex } from '../../../../shared/vault-schema';
-
-function minimalVaultIndex(): VaultIndex {
-  return {
-    schemaVersion: 1,
-    rootIdentity: { rootSecretB64: 'c2VjcmV0', createdAt: Date.now() },
-    serviceIdentities: {},
-    aliasProviderConfig: { provider: 'none' },
-    policies: [],
-    privacyLedger: [],
-    submissionHistory: [],
-    highTrustOrigins: [],
-  };
-}
+import { createRootIdentity } from '../../../../background/vault/setup';
+import { VaultLockedError } from '../../../../background/vault/storage';
+import { requireUnlocked } from '../../../../background/vault/unlock';
 
 async function setUpUnlockedVault(): Promise<void> {
-  const prfOutputB64 = bytesToBase64(randomBytes(32));
-  const passkeyInput: UnlockInput = {
-    unlockMethod: 'passkey',
-    prfOutputB64,
-    credentialId: 'Y3JlZA',
-    rpId: 'example.com',
-  };
-  const fixedAppSalt = await getOrCreateFixedAppSalt();
-  const bits = await deriveVaultUnlockKey(passkeyInput, fixedAppSalt);
-  const key = await generateAesGcmKeyFromBits(bits);
-  await initializeVaultIndex(minimalVaultIndex(), key);
-  await unlockVault(passkeyInput);
+  await createRootIdentity('correct horse battery staple');
 }
 
 describe('shouldLockOnIdleState', () => {

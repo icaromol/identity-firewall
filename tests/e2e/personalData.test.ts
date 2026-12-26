@@ -22,7 +22,7 @@ test('entering personal data through the Options page survives a reload (real en
   const passphrase = 'correct horse battery staple';
 
   // Setup via the real UI -- same pattern as vaultLifecycle.test.ts.
-  await popup.getByPlaceholder('Or choose a passphrase instead').fill(passphrase);
+  await popup.getByPlaceholder('Choose a passphrase').fill(passphrase);
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
@@ -54,7 +54,7 @@ test('a malformed email does not block saving the other fields (/code-review reg
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   const passphrase = 'correct horse battery staple';
 
-  await popup.getByPlaceholder('Or choose a passphrase instead').fill(passphrase);
+  await popup.getByPlaceholder('Choose a passphrase').fill(passphrase);
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

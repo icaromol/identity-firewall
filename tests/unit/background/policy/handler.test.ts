@@ -12,7 +12,7 @@ import { recordDisclosure } from '../../../../background/policy/ledger';
 import { createRootIdentity } from '../../../../background/vault/setup';
 import type { UnlockInput } from '../../../../shared/messages';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -20,7 +20,7 @@ const passphraseInput: UnlockInput = {
 describe('policy handlers', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('handleGetPolicies/handleSetPolicy/handleDeletePolicy round-trip through the message handlers', async () => {

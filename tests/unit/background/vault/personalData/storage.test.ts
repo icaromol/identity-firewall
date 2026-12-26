@@ -9,7 +9,7 @@ import { VaultLockedError } from '../../../../../background/vault/storage';
 import { lockVault } from '../../../../../background/vault/unlock';
 import type { UnlockInput } from '../../../../../shared/messages';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -17,7 +17,7 @@ const passphraseInput: UnlockInput = {
 describe('personalData storage', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('getPersonalData returns an empty object on a fresh vault', async () => {

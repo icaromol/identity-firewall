@@ -50,6 +50,7 @@ import {
 } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
+import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSection from '../../components/ui/UiSection.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
@@ -57,6 +58,7 @@ import UiTextInput from '../../components/ui/UiTextInput.vue';
 import UiToastHost from '../../components/ui/UiToastHost.vue';
 import UiToggle from '../../components/ui/UiToggle.vue';
 import UiTooltip from '../../components/ui/UiTooltip.vue';
+import VaultOutdatedNotice from '../../components/ui/VaultOutdatedNotice.vue';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
 import { getFieldKey } from '../../shared/fieldKey';
@@ -64,6 +66,7 @@ import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
+import { onVaultLock } from '../../shared/vaultLock';
 import { useFirewallStore } from '../../stores/firewall.store';
 import { usePasswordGeneratorStore } from '../../stores/passwordGenerator.store';
 import { usePendingCredentialStore } from '../../stores/pendingCredential.store';
@@ -128,27 +131,11 @@ const vaultStatusIcon = computed(() => {
 
 // import.meta.env.BROWSER is a WXT build-time constant resolved per the
 // `-b`/`--browser` target (e.g. `pnpm dev:firefox`), not a runtime
-// user-agent sniff -- verified against WXT's own config typings
-// (targetBrowsers narrows this to a string-literal union). WebAuthn from
-// a Firefox extension popup throws "The operation is insecure" --
-// confirmed via manual testing, a live Firefox bug closes the popup the
-// instant a WebAuthn prompt would appear (see createPasskeyUnlockInput's
-// own header comment in stores/vault.store.ts) -- so every passkey
-// button here is disabled, with a tooltip explaining why, rather than
-// letting the user hit that opaque browser error.
+// user-agent sniff. WebAuthn from a Firefox extension popup does not work (see
+// stores/vault.store.ts), so Firefox is passphrase-only.
 const isFirefox = import.meta.env.BROWSER === 'firefox';
 
-// Whether a passkey unlock is CONFIGURED for this vault (or the method is
-// still unknown, e.g. before setup has happened) -- independent of
-// whether passkeys actually work in this browser at all. The passkey
-// button additionally requires passkeyCredentialId to actually be present
-// (not just configuredUnlockMethod === 'passkey') -- defense in depth
-// against the case where that pairing was ever only partially persisted.
-const passkeyConfigured = computed(
-  () =>
-    vault.configuredUnlockMethod === undefined ||
-    (vault.configuredUnlockMethod === 'passkey' && vault.passkeyCredentialId !== undefined),
-);
+const passkeyUsable = computed(() => !isFirefox && vault.passkeyCredentialIds.length > 0);
 
 // "Blocked mode" -- while the vault is anything other than genuinely set
 // up and unlocked, the popup shows ONLY the header and the Vault card
@@ -168,6 +155,11 @@ function clickOpenOptions(): void {
 
 const setupPassphrase = ref('');
 const unlockPassphrase = ref('');
+// Set right after setup, to offer the passkey without asking for it again.
+const offerPassphrase = ref('');
+onVaultLock(() => {
+  offerPassphrase.value = '';
+});
 
 // Every section scoped to the vault's own contents (as opposed to
 // vault.store.ts's own status) needs re-fetching both on mount AND right
@@ -340,17 +332,14 @@ async function clickFillCredential(credential: CredentialRecord) {
   }
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
-async function clickSetupWithPasskey() {
-  await vault.setupWithPasskey();
-  if (!vault.locked) refreshVaultScopedSections();
-}
-
 // biome-ignore lint/correctness/noUnusedVariables: called from @submit.prevent in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function submitSetupPassphrase() {
-  await vault.setupWithPassphrase(setupPassphrase.value);
+  const passphrase = setupPassphrase.value;
+  await vault.setupWithPassphrase(passphrase);
   setupPassphrase.value = '';
-  if (!vault.locked) refreshVaultScopedSections();
+  if (vault.locked) return;
+  if (!isFirefox) offerPassphrase.value = passphrase;
+  refreshVaultScopedSections();
 }
 
 async function clickUnlockWithPasskey() {
@@ -360,19 +349,13 @@ async function clickUnlockWithPasskey() {
 
 // What the header's icon button does, if anything, in the vault's current
 // state -- deliberately narrow: only the two transitions that need no
-// further input at all. Locking never needs anything beyond "do it";
-// unlocking only qualifies here when a passkey is actually usable (the
-// exact same condition the Locked section's own "Unlock with Passkey"
-// button already checks below) -- a passphrase-only vault has no way to
-// collect that passphrase from a bare icon click, so it stays null and
-// the full Locked section (still rendered) is the only way in for that
-// case. null also covers "not initialized" -- setup needs its own form
-// UI no click alone can replace.
+// further input at all. A passphrase can't be collected from a bare icon
+// click, and setup needs its own form, so those stay null.
 type VaultIconAction = 'lock' | 'unlockWithPasskey' | null;
 const vaultIconAction = computed<VaultIconAction>(() => {
   if (vault.status !== 'loaded' || !vault.initialized) return null;
   if (!vault.locked) return 'lock';
-  return passkeyConfigured.value && !isFirefox ? 'unlockWithPasskey' : null;
+  return passkeyUsable.value ? 'unlockWithPasskey' : null;
 });
 
 // biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -477,27 +460,15 @@ async function submitUnlockPassphrase() {
       <div v-else-if="!vault.initialized" class="mt-2 space-y-3">
         <p class="text-if-muted">Set up your vault to get started.</p>
 
-        <UiTooltip
-          v-if="isFirefox"
-          v-slot="{ id }"
-          text="Passkeys aren't supported in Firefox extensions yet -- use the passphrase option below."
-        >
-          <UiButton disabled :aria-describedby="id">Set up with Passkey (recommended)</UiButton>
-        </UiTooltip>
-        <UiButton v-else :loading="vault.status === 'loading'" @click="clickSetupWithPasskey()">
-          Set up with Passkey (recommended)
-        </UiButton>
-
         <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
           <UiTextInput
             v-model="setupPassphrase"
             type="password"
-            placeholder="Or choose a passphrase instead"
+            placeholder="Choose a passphrase"
           />
           <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
           <UiButton
             type="submit"
-            variant="secondary"
             :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
             :loading="vault.status === 'loading'"
           >
@@ -506,36 +477,22 @@ async function submitUnlockPassphrase() {
         </form>
       </div>
 
-      <!-- Initialized but locked: unlock form, keyed off which method this
-           vault was actually configured with (passkeyConfigured, above) --
-           undefined -> show both, graceful degradation rather than an
-           error. The passphrase form is shown whenever the passkey button
-           ISN'T fully usable (including "usable in principle, but not on
-           this browser" -- isFirefox), so the user is never left with
-           zero visible way to unlock. -->
+      <VaultOutdatedNotice v-else-if="vault.outdated" class="mt-2" />
+
+      <!-- Initialized but locked: biometrics first when a passkey is
+           registered, the passphrase always available below it. -->
       <div v-else-if="vault.locked" class="mt-2 space-y-3">
         <p class="text-if-muted">Vault is locked.</p>
 
-        <UiTooltip
-          v-if="passkeyConfigured && isFirefox"
-          v-slot="{ id }"
-          text="Passkeys aren't supported in Firefox extensions yet -- use the passphrase option below."
-        >
-          <UiButton disabled :aria-describedby="id">Unlock with Passkey</UiButton>
-        </UiTooltip>
         <UiButton
-          v-else-if="passkeyConfigured"
+          v-if="passkeyUsable"
           :loading="vault.status === 'loading'"
           @click="clickUnlockWithPasskey()"
         >
-          Unlock with Passkey
+          Unlock with Windows Hello / passkey
         </UiButton>
 
-        <form
-          v-if="!passkeyConfigured || isFirefox"
-          class="space-y-2"
-          @submit.prevent="submitUnlockPassphrase"
-        >
+        <form class="space-y-2" @submit.prevent="submitUnlockPassphrase">
           <UiTextInput v-model="unlockPassphrase" type="password" placeholder="Passphrase" />
           <UiButton
             type="submit"
@@ -549,6 +506,13 @@ async function submitUnlockPassphrase() {
       </div>
 
     </UiSection>
+
+    <PasskeyOffer
+      v-if="offerPassphrase && !vault.locked"
+      :passphrase="offerPassphrase"
+      class="mt-3"
+      @done="offerPassphrase = ''"
+    />
 
     <!-- Blocked mode: nothing below this point exists in the DOM at all
          until vaultReady -- see that computed's own comment for why this

@@ -20,7 +20,7 @@ import type {
 } from '../../../../shared/messages';
 import { normalizeOrigin } from '../../../../shared/origin';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -208,7 +208,7 @@ describe('handleFormDetected -- Phase 4 automation path (vault unlocked)', () =>
     // on its own -- without this, a `not.toHaveBeenCalled()` assertion in
     // a later test could see a call left over from an earlier test's spy.
     vi.restoreAllMocks();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('relays AUTOFILL_FIELDS and clears the badge when policy fully covers the form', async () => {
@@ -471,7 +471,7 @@ describe('handleFormSubmitted -- credentialSaveMode: "auto" (Phase 7 Part A M4)'
   });
 
   it('saves straight to the vault and skips staging when the vault is unlocked', async () => {
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     await setAppSettings({ credentialSaveMode: 'auto' });
 
     const result = await handleFormSubmitted(loginSubmission(), { sender: {} });
@@ -484,7 +484,7 @@ describe('handleFormSubmitted -- credentialSaveMode: "auto" (Phase 7 Part A M4)'
   });
 
   it('sets an auto-save notice the popup can take once', async () => {
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     await setAppSettings({ credentialSaveMode: 'auto' });
 
     await handleFormSubmitted(loginSubmission(), { sender: {} });

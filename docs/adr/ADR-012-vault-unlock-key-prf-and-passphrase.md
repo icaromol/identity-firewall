@@ -1,7 +1,7 @@
 # ADR-012: Vault unlock key derivation — WebAuthn PRF primary, Argon2id-passphrase fallback secondary
 
 ## Status
-Accepted
+Accepted. Partly replaced by [ADR-022](ADR-022-wrapped-data-key.md): the two derivations still apply, but each now wraps a random data key instead of being the vault key, the passphrase is mandatory, and a passkey is added on top of it.
 
 ## Context
 [`security-model.md`](../security-model.md) flagged this explicitly as "a genuinely open design question, not yet a final decision, and worth resolving explicitly before Phase 2 (Local Identity Vault) locks in the vault's unlock path": Attestto deliberately dropped a passphrase-based fallback KDF for their *live* unlock path, reasoning that a passphrase-derived key is indistinguishable from a passkey-derived one, which would make "passkey-protected" an unverifiable claim for their signature-centric product. Identity Firewall makes no marketed security claim to any third-party verifier ([`product-vision.md`](../product-vision.md) — a personal, local-first tool), so that reasoning does not transfer here.

@@ -1,22 +1,26 @@
 import type {
+  AddPasskeyMessage,
   CreateRootIdentityMessage,
   ExportVaultBackupMessage,
   ExportVaultBackupResponse,
+  RemovePasskeyMessage,
   RestoreVaultBackupMessage,
   RestoreVaultBackupResponse,
   VaultLockMessage,
   VaultStatusMessage,
   VaultStatusResponse,
   VaultUnlockMessage,
+  VerifyPassphraseMessage,
 } from '../../shared/messages';
 import { log } from '../logging/handler';
 import { flushPendingSubmissions } from '../policy/submissions';
 import { exportVaultBackup, restoreVaultBackup } from './export';
+import { addPasskey, removePasskey, verifyPassphrase } from './keyring';
 import { createRootIdentity } from './setup';
 import {
   getCachedUnlockKey,
-  getConfiguredUnlockMethod,
-  getPasskeyCredentialId,
+  getPasskeyCredentialIds,
+  isVaultFormatOutdated,
   vaultIndexExists,
 } from './storage';
 import { lockVault, unlockVault } from './unlock';
@@ -30,19 +34,19 @@ import { lockVault, unlockVault } from './unlock';
 export async function handleVaultStatus(
   _message: VaultStatusMessage,
 ): Promise<VaultStatusResponse> {
-  const [initialized, cachedKey, configuredUnlockMethod, passkeyCredentialId] = await Promise.all([
+  const [initialized, cachedKey, outdated, passkeyCredentialIds] = await Promise.all([
     vaultIndexExists(),
     getCachedUnlockKey(),
-    getConfiguredUnlockMethod(),
-    getPasskeyCredentialId(),
+    isVaultFormatOutdated(),
+    getPasskeyCredentialIds(),
   ]);
-  return { initialized, locked: cachedKey === null, configuredUnlockMethod, passkeyCredentialId };
+  return { initialized, locked: cachedKey === null, outdated, passkeyCredentialIds };
 }
 
 export async function handleCreateRootIdentity(
   message: CreateRootIdentityMessage,
 ): Promise<Record<string, never>> {
-  await createRootIdentity(message.payload);
+  await createRootIdentity(message.payload.passphrase);
   return {};
 }
 
@@ -74,7 +78,27 @@ export async function handleRestoreVaultBackup(
   await restoreVaultBackup(
     message.payload.bundle,
     message.payload.backupPassphrase,
-    message.payload.newUnlockInput,
+    message.payload.newPassphrase,
   );
+  return {};
+}
+
+export async function handleVerifyPassphrase(
+  message: VerifyPassphraseMessage,
+): Promise<Record<string, never>> {
+  await verifyPassphrase(message.payload.passphrase);
+  return {};
+}
+
+export async function handleAddPasskey(message: AddPasskeyMessage): Promise<Record<string, never>> {
+  const { passphrase, credentialId, prfOutputB64 } = message.payload;
+  await addPasskey(passphrase, { credentialId, prfOutputB64 });
+  return {};
+}
+
+export async function handleRemovePasskey(
+  message: RemovePasskeyMessage,
+): Promise<Record<string, never>> {
+  await removePasskey(message.payload.passphrase, message.payload.credentialId);
   return {};
 }

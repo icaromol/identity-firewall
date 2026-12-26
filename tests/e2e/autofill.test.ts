@@ -36,9 +36,7 @@ async function send(page: Page, type: string, payload: unknown = {}): Promise<un
 async function setUpVault(context: BrowserContext, extensionId: string): Promise<Page> {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup
-    .getByPlaceholder('Or choose a passphrase instead')
-    .fill('correct horse battery staple');
+  await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

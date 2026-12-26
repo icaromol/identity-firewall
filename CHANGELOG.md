@@ -12,7 +12,8 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 - A CI workflow that installs with the frozen lockfile and runs `pnpm check`, the Chrome and Firefox builds, the Playwright end-to-end tests and `pnpm audit --prod`.
 - Dependabot updates for npm and GitHub Actions, with a 7-day cooldown.
 - A documentation checker (`scripts/check-docs.mjs`) for links, stale statements and required files.
-- Local encrypted vault unlocked with a WebAuthn passkey (PRF) or a passphrase, with auto-lock after inactivity.
+- Local encrypted vault unlocked with a passphrase and, optionally, a WebAuthn passkey such as Windows Hello (PRF), with auto-lock after inactivity.
+- Add and remove passkeys in Dashboard → Configuration, confirmed with the passphrase.
 - Per-site identities derived from a root secret, with a unique generated password per site.
 - Signup and login form detection, personal-data field classification, and an approval flow with real, synthetic, nonsense and deny responses.
 - Policy Engine with global per-field rules, a per-site safe mode, and a local Privacy Ledger.
@@ -21,6 +22,8 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Changed
 
+- **Breaking:** the vault now has a random data key wrapped by each unlock method ([ADR-022](docs/adr/ADR-022-wrapped-data-key.md)). Vaults created earlier do not open and are not migrated: export a backup first, reinstall, restore. Backup files stay compatible.
+- The vault passphrase is mandatory at setup and restore.
 - New vault passphrases must have at least 12 characters.
 - Autofill skips hidden fields and requires a click before filling real data.
 

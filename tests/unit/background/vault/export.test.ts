@@ -10,15 +10,12 @@ import { normalizeOrigin } from '../../../../shared/origin';
 // half's already-imported modules -- matching salt.test.ts's own
 // established vi.resetModules() + fresh dynamic import precedent.
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
 
-const restoreUnlockInput: UnlockInput = {
-  unlockMethod: 'passphrase',
-  passphrase: 'a brand new passphrase',
-};
+const restorePassphrase = 'a brand new passphrase';
 
 describe('vault backup export/restore', () => {
   let exportVaultBackup: typeof import('../../../../background/vault/export').exportVaultBackup;
@@ -45,7 +42,7 @@ describe('vault backup export/restore', () => {
   });
 
   it('export -> restore into a simulated fresh vault reproduces the identical Service Identity', async () => {
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     const origin = normalizeOrigin('https://a.example');
     const before = await createServiceIdentity(origin);
 
@@ -57,7 +54,7 @@ describe('vault backup export/restore', () => {
     ({ restoreVaultBackup } = await import('../../../../background/vault/export'));
     ({ getServiceIdentity } = await import('../../../../background/identity/storage'));
 
-    await restoreVaultBackup(bundle, 'backup-passphrase-1234', restoreUnlockInput);
+    await restoreVaultBackup(bundle, 'backup-passphrase-1234', restorePassphrase);
 
     const after = await getServiceIdentity(origin);
     expect(after?.identifierB64).toBe(before.identifierB64);
@@ -65,7 +62,7 @@ describe('vault backup export/restore', () => {
   });
 
   it('restoring with the wrong backupPassphrase rejects before any write', async () => {
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     const bundle = await exportVaultBackup('correct-backup-pass');
 
     fakeBrowser.reset();
@@ -73,12 +70,12 @@ describe('vault backup export/restore', () => {
     ({ restoreVaultBackup } = await import('../../../../background/vault/export'));
 
     await expect(
-      restoreVaultBackup(bundle, 'wrong-backup-pass', restoreUnlockInput),
+      restoreVaultBackup(bundle, 'wrong-backup-pass', restorePassphrase),
     ).rejects.toThrow();
   });
 
   it('a corrupted ciphertext rejects cleanly, not a silent garbage decrypt', async () => {
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     const bundle = await exportVaultBackup('backup-passphrase-1234');
 
     const corrupted: VaultBackupBundle = {
@@ -93,19 +90,19 @@ describe('vault backup export/restore', () => {
     ({ restoreVaultBackup } = await import('../../../../background/vault/export'));
 
     await expect(
-      restoreVaultBackup(corrupted, 'backup-passphrase-1234', restoreUnlockInput),
+      restoreVaultBackup(corrupted, 'backup-passphrase-1234', restorePassphrase),
     ).rejects.toThrow();
   });
 
   it('restoring onto an already-initialized vault rejects and never writes the salt storage key', async () => {
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     const bundle = await exportVaultBackup('backup-passphrase-1234');
 
     const setSpy = vi.spyOn(fakeBrowser.storage.local, 'set');
     setSpy.mockClear();
 
     await expect(
-      restoreVaultBackup(bundle, 'backup-passphrase-1234', restoreUnlockInput),
+      restoreVaultBackup(bundle, 'backup-passphrase-1234', restorePassphrase),
     ).rejects.toThrow(VaultAlreadyInitializedError);
 
     const saltWrites = setSpy.mock.calls.filter(([entries]) => 'if_vault_salt_v1' in entries);
@@ -123,7 +120,7 @@ describe('vault backup export/restore', () => {
     let setupModule = await import('../../../../background/vault/setup');
     let identityModule = await import('../../../../background/identity/storage');
     let exportModule = await import('../../../../background/vault/export');
-    await setupModule.createRootIdentity(passphraseInput);
+    await setupModule.createRootIdentity(passphraseInput.passphrase);
     const backupOrigin = await identityModule.createServiceIdentity(origin);
     const bundle = await exportModule.exportVaultBackup('backup-passphrase-1234');
 
@@ -141,8 +138,8 @@ describe('vault backup export/restore', () => {
     );
 
     const [freshResult, restoreResult] = await Promise.allSettled([
-      setupModule.createRootIdentity(passphraseInput),
-      exportModule.restoreVaultBackup(bundle, 'backup-passphrase-1234', restoreUnlockInput),
+      setupModule.createRootIdentity(passphraseInput.passphrase),
+      exportModule.restoreVaultBackup(bundle, 'backup-passphrase-1234', restorePassphrase),
     ]);
 
     // Exactly one of the two first-vault-writes succeeds; the loser must be
@@ -175,7 +172,7 @@ describe('vault backup export/restore', () => {
 
   it('exportVaultBackup rejects with VaultLockedError when locked', async () => {
     const { lockVault } = await import('../../../../background/vault/unlock');
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     await lockVault();
 
     await expect(exportVaultBackup('backup-passphrase-1234')).rejects.toThrow(VaultLockedError);

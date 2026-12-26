@@ -13,7 +13,7 @@ import { base64ToBytes } from '../../../../shared/bytes';
 import type { UnlockInput } from '../../../../shared/messages';
 import { normalizeOrigin } from '../../../../shared/origin';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -24,7 +24,7 @@ const originB = normalizeOrigin('https://b.example');
 describe('identity storage', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('getServiceIdentity returns null before creation', async () => {

@@ -16,7 +16,7 @@ import type {
   UnlockInput,
 } from '../../../../shared/messages';
 
-const passphraseInput: UnlockInput = {
+const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
   passphrase: 'correct horse battery staple',
 };
@@ -63,7 +63,7 @@ async function detectEmailForm(origin: string) {
 describe('handleGetPendingRequest', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
   });
 
   it('returns the classified forms and per-fieldType availableResponses for a normalized origin', async () => {
@@ -183,7 +183,7 @@ describe('handleGetPendingRequest', () => {
 describe('handleSubmitFieldDecisions', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
-    await createRootIdentity(passphraseInput);
+    await createRootIdentity(passphraseInput.passphrase);
     // fakeBrowser.tabs.get resolves to `undefined` for any id it doesn't
     // know about (no in-memory tab was ever created) rather than throwing
     // the way real chrome.tabs.get does for a closed tab -- mocked here so

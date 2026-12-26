@@ -19,6 +19,15 @@ import { ExtensionMessageSchema, type MessageResponse } from '../../shared/messa
 import { log } from '../logging/handler';
 import { registry } from './registry';
 
+// Chrome's AES-GCM failure is an OperationError with an empty message, and an
+// empty `error` reads as success to every `if (error)` on the other side.
+function describeError(err: unknown): string {
+  if (err instanceof Error && err.name === 'OperationError') {
+    return 'Could not decrypt: wrong passphrase or passkey, or damaged data.';
+  }
+  return (err instanceof Error ? err.message : String(err)) || 'UNKNOWN_ERROR';
+}
+
 // This is the ONE universal chokepoint every message already passes
 // through -- logging here gives every current and future message type
 // basic 'info'-level tracing for free, without touching each individual
@@ -66,7 +75,7 @@ export function handleRuntimeMessage(
     .catch((err: unknown) => {
       // Reply path #3: handler threw or its promise rejected. This is
       // the exact branch Attestto's own bug was missing.
-      const errorMessage = err instanceof Error ? err.message : String(err);
+      const errorMessage = describeError(err);
       log('error', 'Identity Firewall: dispatch handler threw', {
         type: message.type,
         error: errorMessage,

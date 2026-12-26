@@ -10,7 +10,7 @@
 // Recovery tab's own bespoke branch already made before this existed).
 //
 // Mirrors entrypoints/popup/App.vue's own Vault section (setup/unlock
-// forms, passkey-vs-passphrase branching) rather than inventing new
+// forms, passkey-then-passphrase order) rather than inventing new
 // logic -- reuses the exact same vault.store.ts actions. Deliberately
 // NOT wired into the popup itself: that section has popup-specific
 // context (the header status icon, the "moved to the Dashboard" note)
@@ -24,17 +24,13 @@ import { useVaultStore } from '../../stores/vault.store';
 import UiButton from './UiButton.vue';
 import UiSpinner from './UiSpinner.vue';
 import UiTextInput from './UiTextInput.vue';
-import UiTooltip from './UiTooltip.vue';
+import VaultOutdatedNotice from './VaultOutdatedNotice.vue';
 
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 
 withDefaults(defineProps<{ description?: string }>(), { description: '' });
 
-// import.meta.env.BROWSER is a WXT build-time constant (see
-// entrypoints/popup/App.vue's own header comment for the full "why" --
-// WebAuthn throws "The operation is insecure" from a Firefox extension
-// popup, confirmed via manual testing). Mirrored here for the same reason
-// this whole component mirrors that file's setup/unlock logic.
+// Firefox is passphrase-only (see stores/vault.store.ts).
 // biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
 const isFirefox = import.meta.env.BROWSER === 'firefox';
 
@@ -62,22 +58,6 @@ watch(
 
 const setupPassphrase = ref('');
 const unlockPassphrase = ref('');
-
-// Same condition as the popup's own "Unlock with Passkey" button --
-// undefined (unknown method, graceful degradation) or a passkey actually
-// configured with its credential id present.
-// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
-function passkeyUsable(): boolean {
-  return (
-    vault.configuredUnlockMethod === undefined ||
-    (vault.configuredUnlockMethod === 'passkey' && vault.passkeyCredentialId !== undefined)
-  );
-}
-
-// biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
-async function clickSetupWithPasskey(): Promise<void> {
-  await vault.setupWithPasskey();
-}
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @submit.prevent in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function submitSetupPassphrase(): Promise<void> {
@@ -114,54 +94,37 @@ async function submitUnlockPassphrase(): Promise<void> {
     </p>
 
     <div v-else-if="!vault.initialized" class="mt-4 space-y-3 text-left">
-      <UiTooltip
-        v-if="isFirefox"
-        v-slot="{ id }"
-        text="Passkeys aren't supported in Firefox extensions yet -- use the passphrase option below."
-      >
-        <UiButton disabled :aria-describedby="id">Set up with Passkey (recommended)</UiButton>
-      </UiTooltip>
-      <UiButton v-else :loading="vault.status === 'loading'" @click="clickSetupWithPasskey()">
-        Set up with Passkey (recommended)
-      </UiButton>
       <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
         <UiTextInput
           v-model="setupPassphrase"
           type="password"
-          placeholder="Or choose a passphrase instead"
+          placeholder="Choose a passphrase"
         />
         <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
         <UiButton
           type="submit"
-          variant="secondary"
           :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
           :loading="vault.status === 'loading'"
         >
           Set up with Passphrase
         </UiButton>
       </form>
+      <p v-if="!isFirefox" class="text-xs text-if-faint">
+        You can add Windows Hello / a passkey afterwards in Dashboard → Configuration.
+      </p>
     </div>
 
+    <VaultOutdatedNotice v-else-if="vault.outdated" class="mt-4" />
+
     <div v-else class="mt-4 space-y-3 text-left">
-      <UiTooltip
-        v-if="passkeyUsable() && isFirefox"
-        v-slot="{ id }"
-        text="Passkeys aren't supported in Firefox extensions yet -- use the passphrase option below."
-      >
-        <UiButton disabled :aria-describedby="id">Unlock with Passkey</UiButton>
-      </UiTooltip>
       <UiButton
-        v-else-if="passkeyUsable()"
+        v-if="!isFirefox && vault.passkeyCredentialIds.length > 0"
         :loading="vault.status === 'loading'"
         @click="clickUnlockWithPasskey()"
       >
-        Unlock with Passkey
+        Unlock with Windows Hello / passkey
       </UiButton>
-      <form
-        v-if="!passkeyUsable() || isFirefox"
-        class="space-y-2"
-        @submit.prevent="submitUnlockPassphrase"
-      >
+      <form class="space-y-2" @submit.prevent="submitUnlockPassphrase">
         <UiTextInput v-model="unlockPassphrase" type="password" placeholder="Passphrase" />
         <UiButton
           type="submit"

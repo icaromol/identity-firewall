@@ -37,7 +37,7 @@ test('a Service Identity survives a real service-worker restart', async ({
 
   // Setup via the REAL UI, not a raw message -- exercises
   // stores/vault.store.ts's actual setupWithPassphrase code path.
-  await popup.getByPlaceholder('Or choose a passphrase instead').fill(passphrase);
+  await popup.getByPlaceholder('Choose a passphrase').fill(passphrase);
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
