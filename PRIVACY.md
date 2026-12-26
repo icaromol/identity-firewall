@@ -1,0 +1,106 @@
+# Privacy
+
+Identity Firewall runs entirely inside your browser. The project operates no server, has no
+accounts, and collects nothing. This page says what the extension stores, where, and what
+leaves your device. It describes the code in this repository; if you change the code, check
+it yourself.
+
+It protects your identity data from the forms you fill, not your network traffic. See
+[Limitations](docs/limitations.md).
+
+## What leaves your device
+
+**The extension itself sends nothing anywhere.** It makes no network requests: no
+telemetry, no analytics, no crash reports, no update check of its own, and no remote
+configuration. The Safe Mode site list is built into the extension and is not downloaded.
+
+Data leaves your device only in these ways, all started by you or by the page you are on:
+
+- **What a site receives.** When the extension fills a form, the page can read the values it
+  wrote, the same as if you had typed them. That is the point of the extension, and it is
+  why you choose per field what to send. A page's scripts can also read what you type.
+- **Backup file.** When you press Download backup, the browser saves an encrypted file where
+  you tell it to. What you do with that file is up to you. See
+  [Backup and recovery](docs/backup-and-recovery.md).
+- **Log file.** The Configuration tab can download the local dev log, after you confirm
+  your passphrase or passkey. The file is not encrypted.
+- **Clipboard.** The Copy button on a generated password puts it on the system clipboard.
+- **Passkey.** If you unlock with a passkey, the browser and your operating system or
+  password manager handle it, as with any passkey. Nothing about it is sent to the project.
+
+## What is stored, and where
+
+### Encrypted: the vault (`storage.local`)
+
+Kept in the browser's local extension storage and encrypted with AES-GCM under a key from
+your passkey or passphrase. Three parts, each encrypted separately:
+
+- **Index:** the root secret, the list of sites that have an identity, your rules, the Safe
+  Mode sites you chose, the Privacy Ledger (per site: which fields were sent with which
+  answer, which were denied, and when) and the record of submitted fields (labels only,
+  never values, at most 500 per site; see [ADR-021](docs/adr/ADR-021-submission-history-labels-only.md)).
+- **Personal data:** name, e-mail, phone, address, birth date and national ID, as you
+  entered them.
+- **One block per site:** that site's saved logins (username and password).
+
+### Not encrypted (`storage.local`)
+
+These are stored in plain form because the vault cannot be opened without them or because
+they are not secret:
+
+- The app's fixed salt, the passphrase key-derivation parameters, which unlock method you
+  chose, and the passkey's credential ID (not the passkey itself).
+- **Settings:** auto-lock time, auto-save mode, "Fill real data automatically", "Record
+  which fields are sent" and the log level.
+- **The local dev log.** It is on by default, at Debug level, and keeps the last 500
+  entries. Entries hold things like site origins, how many forms were found, field types,
+  and which answer a rule picked, plus error details. They are not meant to hold your
+  personal values or passwords. They do reveal which sites you visited that had forms, to
+  anyone who can read your browser profile. You can set the level to Off, and Clear logs
+  deletes what is stored. Reading and clearing it in the extension needs the vault to be
+  unlocked, but that does not encrypt the data on disk.
+
+### In memory (`storage.session`)
+
+The browser keeps this only while it is running and clears it when it closes:
+
+- The key that unlocks the vault, while it is unlocked, until it locks.
+- The list of sites on which forms were found this session, with each form's structure:
+  field names, ids, types and labels. Not their values.
+- A login captured on submit, including the password in plain text, until you press Save or
+  Discard (or until the browser closes).
+- Submitted-field records and the "auto-saved" notice, when the vault was locked and they
+  are waiting to be written.
+
+## What the extension reads from pages
+
+A content script runs on every `http` and `https` page. It reads:
+
+- The structure of each form: field types, names, ids, autocomplete hints and visible
+  labels. Labels are untrusted page text and are cleaned of e-mail addresses and long
+  numbers before they are recorded.
+- On submit, only for the submitted-field record: the label of each field that carries
+  data, and whether the extension filled it. The values are not sent.
+- On submit of a form that has a password field: the typed values, to offer to save a login.
+  They go to the extension's own background process, not to the page or the network.
+
+It writes into the form fields only the values you approved, or that your rules and
+settings allow.
+
+## What the extension does not store
+
+- No browsing history beyond what is listed above (sites with forms, sites with an
+  identity, the ledger, the submitted-field record, and the dev log).
+- No values from fields it does not manage.
+- No account, e-mail address or identifier of yours on any server.
+
+## Deleting your data
+
+Removing the extension removes its stored data from your browser. Within the extension,
+you can clear the dev log and change your personal data and rules. There is no delete
+button yet for saved logins, the Privacy Ledger or the record of submitted fields. The
+record of submitted fields can be switched off, which stops new entries but does not remove
+old ones.
+A backup file you saved stays where you saved it.
+
+Report a privacy problem as described in [SECURITY.md](SECURITY.md).
