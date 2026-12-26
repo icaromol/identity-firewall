@@ -41,7 +41,12 @@ export const test = base.extend<{
   context: async ({ extensionPath }, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+      args: [
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
+        // No test may ever reach the real alias provider.
+        '--host-resolver-rules=MAP app.addy.io ~NOTFOUND',
+      ],
     });
     await use(context);
     await context.close();

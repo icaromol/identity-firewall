@@ -132,7 +132,7 @@ The product is built in three levels, each of which delivers value on its own �
 
 ### Level 1 — Privacy Vault (partly built)
 
-Built: a per-site identity derived from the root secret, a unique generated password per site, and local encrypted storage. Planned: the unique email alias, which needs an alias provider integration that does not exist yet (Phase 9).
+Built: a per-site identity derived from the root secret, a unique generated password per site, and local encrypted storage. The unique email alias is available through the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)).
 
 ```text
 Service
@@ -261,12 +261,12 @@ Because HTML form markup doesn't reliably reflect what the backend truly require
 
 ### Response types per field
 
-For each requested field, the user can choose one of the responses below. **Alias is planned**: it needs an email alias provider integration that does not exist yet (Phase 9), so it is not offered today. The other four are implemented.
+For each requested field, the user can choose one of the responses below. All five are implemented; Alias needs the user's own addy.io account.
 
 | Response | Behavior | Example |
 |---|---|---|
 | **Real** | Delivers the real value | `Name → Icaro` |
-| **Alias** (planned) | Delivers a valid but artificial value (useful for detecting who leaked your data) | `Email → a8f92@alias` |
+| **Alias** | Delivers a valid but artificial value (useful for detecting who leaked your data) | `Email → a8f92@alias` |
 | **Synthetic** | Delivers a plausible but fabricated value | `Name → John Smith` |
 | **Nonsense** | Delivers a deliberately fake value | `Name → Xablau 9000` |
 | **Deny** | Delivers nothing | `Phone → NOT SENT` |

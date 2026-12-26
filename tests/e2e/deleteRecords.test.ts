@@ -196,7 +196,9 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   }
   expect(questions).toHaveLength(3);
   expect(questions[0]).toContain(`Delete all records of ${site.origin}?`);
-  expect(questions[0]).toContain('rules, Safe Mode choices and saved logins are kept');
+  expect(questions[0]).toContain(
+    'rules, Safe Mode choices, saved logins and e-mail aliases are kept',
+  );
   for (const question of questions) {
     expect(question).toContain('the site keeps whatever it has already received');
   }

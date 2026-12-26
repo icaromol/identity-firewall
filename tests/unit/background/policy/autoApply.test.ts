@@ -30,6 +30,7 @@ const baseContext = {
   personalData: {} as PersonalData,
   isHighTrustOrigin: false,
   aliasProviderConfigured: false,
+  siteAlias: null,
   autoFillReal: false,
   // Phase 5 M6 -- only actually consumed by a 'synthetic' resolution's
   // ADR-016 derivation; every other branch below ignores it.
@@ -97,7 +98,7 @@ describe('computeAutoApply', () => {
 
     expect(result.fullyResolved).toBe(true);
     expect(result.fills).toMatchObject([{ responseType: 'real', value: 'Ícaro' }]);
-    expect(result.pendingRealCount).toBe(0);
+    expect(result.pendingClickCount).toBe(0);
   });
 
   it('treats a "real" policy with nothing on file as denied, not as a crash', async () => {
@@ -216,7 +217,7 @@ describe('computeAutoApply', () => {
     const result = await computeAutoApply('https://example.com', mixedForm, mixed);
 
     expect(result.fullyResolved).toBe(true);
-    expect(result.pendingRealCount).toBe(1);
+    expect(result.pendingClickCount).toBe(1);
     expect(result.fills.map((f) => f.fieldType)).toEqual(['email', 'phone']);
     expect(result.fills.map((f) => f.value)).not.toContain('Ícaro');
     expect(result.deniedFields).toEqual([]);
@@ -228,7 +229,7 @@ describe('computeAutoApply', () => {
       autoFillReal: true,
     });
 
-    expect(result.pendingRealCount).toBe(0);
+    expect(result.pendingClickCount).toBe(0);
     expect(result.fills.map((f) => f.fieldType)).toEqual(['name', 'email', 'phone']);
   });
 

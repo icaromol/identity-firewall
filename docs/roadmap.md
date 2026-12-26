@@ -365,7 +365,7 @@ The first version of the product where using it doesn't require opening the exte
 - Controlled autofill.
 - Unique password per service.
 - Email aliases.
-- Optional integration with an email-alias provider — **SimpleLogin first** (its single-call random-alias endpoint and native `hostname` tagging field are the simplest fit for this flow), addy.io as a fast-follow via the same `AliasProvider` interface. See `docs/research/email-alias-integration.md`.
+- Optional integration with an email-alias provider — done with **addy.io only** ([ADR-023](adr/ADR-023-addy-email-aliases.md)). `docs/research/email-alias-integration.md` is the earlier comparison.
 - Compatibility across different form structures.
 - Detection of dynamically rendered pages.
 
@@ -579,7 +579,7 @@ Model B must not be assumed safer than Model A by default — that needs to be d
 - [x] Optional fields blocked by default
 - [x] User approval
 - [x] Real data (reachable via the popup's Personal Data screen as of Phase 5)
-- [ ] Alias data (Synthetic is now locally deterministic per site as of Phase 5; a real deliverable Alias address still needs Phase 9's provider integration)
+- [x] Alias data (addy.io, ADR-023)
 - [x] Synthetic data
 - [x] Denial
 - [x] Sensitive-data classification

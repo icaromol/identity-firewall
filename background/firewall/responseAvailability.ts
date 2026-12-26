@@ -10,7 +10,6 @@ import { PERSONAL_DATA_FIELD_SENSITIVITY } from '../../shared/vault-schema';
 export function availableResponses(
   fieldType: keyof PersonalData,
   hasRealValue: boolean,
-  aliasProviderConfigured: boolean,
 ): ResponseType[] {
   const sensitivity = PERSONAL_DATA_FIELD_SENSITIVITY[fieldType];
 
@@ -21,12 +20,9 @@ export function availableResponses(
       ? ['real', 'deny']
       : ['real', 'synthetic', 'nonsense', 'deny'];
 
-  // Alias is confirmed-with-the-user disabled without a configured
-  // provider (Phase 6's job) rather than generating a non-functional
-  // local placeholder -- see the plan doc's resolved design question.
-  // Scoped to email only: no other field type has a meaningful "alias"
-  // concept without real infrastructure behind it.
-  if (fieldType === 'email' && aliasProviderConfigured) {
+  // Scoped to email only. Offered before addy.io is connected too: choosing it
+  // is what asks the user to connect.
+  if (fieldType === 'email') {
     responses = [...responses, 'alias'];
   }
 

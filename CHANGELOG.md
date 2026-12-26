@@ -8,6 +8,7 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Added
 
+- Optional e-mail aliases through your own addy.io account: one per site, created only when you click, listed and disabled in the Dashboard ([ADR-023](docs/adr/ADR-023-addy-email-aliases.md)). The extension makes network requests only to app.addy.io, and only after you connect.
 - The Dashboard shows which sites have which of your data: an overview (real, fake, denied), a view by site and one by data type, with filters and search. "Record which fields are sent" now keeps the kind of data (never the value) on every site, including what you type by hand.
 - Community files: security policy, contributing guide, code of conduct, third-party notices, issue forms and a pull request template.
 - A CI workflow that installs with the frozen lockfile and runs `pnpm check`, the Chrome and Firefox builds, the Playwright end-to-end tests and `pnpm audit --prod`.

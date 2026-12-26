@@ -7,6 +7,7 @@ import type {
   FormSubmittedMessage,
 } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
+import { findSiteAlias } from '../alias/storage';
 import { tryLoadAutoApplyInputs, updateBadgeForTab } from '../badge';
 import { classifyForm } from '../firewall/classifier';
 import { detectLoginForm } from '../firewall/loginDetector';
@@ -58,6 +59,8 @@ export async function handleFormDetected(
       continue;
     }
 
+    // Read per form: the alias may be disabled while earlier forms are filled.
+    const siteAlias = await findSiteAlias(normalizeOrigin(origin)).catch(() => null);
     const result = await computeAutoApply(origin, form, {
       policies: autoApplyInputs.policies,
       personalData: autoApplyInputs.personalData,
@@ -65,6 +68,7 @@ export async function handleFormDetected(
       aliasProviderConfigured: autoApplyInputs.aliasProviderConfigured,
       autoFillReal,
       rootSecret: autoApplyInputs.rootSecret,
+      siteAlias,
     });
     log('info', 'Identity Firewall: resolved auto-apply for a form', {
       origin,
@@ -80,10 +84,16 @@ export async function handleFormDetected(
 
     // Every recognized field on this form has a non-'ask' policy action --
     // act immediately, no popup involved (design decision 4), except for
-    // real values still waiting on a click. The Privacy Ledger entry is what
+    // real values and new aliases still waiting on a click. The Privacy Ledger entry is what
     // keeps this inspectable after the fact.
-    askCount += result.pendingRealCount;
-    const { values, disclosedFields } = await relayAutofill(tabId, form.formIndex, result.fills);
+    askCount += result.pendingClickCount;
+    const { values, disclosedFields } = await relayAutofill(
+      tabId,
+      form.formIndex,
+      result.fills,
+      false,
+      normalizeOrigin(origin),
+    );
     for (const [index, field] of form.fields.entries()) {
       const key = getFieldKey(field, index);
       const fill = result.fills.find((f) => f.key === key);

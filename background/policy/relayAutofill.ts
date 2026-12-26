@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import type { AutofillFieldsMessage } from '../../shared/messages';
+import type { CanonicalOrigin } from '../../shared/origin';
 import type { PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
 
 export interface PlannedFill {
@@ -21,7 +22,8 @@ export async function relayAutofill(
   tabId: number | undefined,
   formIndex: number,
   fills: PlannedFill[],
-  userClicked = false,
+  userClicked: boolean,
+  origin: CanonicalOrigin,
 ): Promise<FilledResult> {
   const result: FilledResult = { values: {}, disclosedFields: {} };
   if (tabId === undefined || fills.length === 0) return result;
@@ -32,6 +34,7 @@ export async function relayAutofill(
       formIndex,
       values: Object.fromEntries(fills.map((f) => [f.key, f.value])),
       userClicked,
+      origin,
     },
   };
   const reply: unknown = await browser.tabs.sendMessage(tabId, message);

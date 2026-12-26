@@ -21,6 +21,8 @@
 import { DatabaseBackup, ScrollText, Settings, Shield, UserRound } from '@lucide/vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { browser } from 'wxt/browser';
+import AddyConnect from '../../components/AddyConnect.vue';
+import AliasList from '../../components/AliasList.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import SavedLogins from '../../components/SavedLogins.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
@@ -33,7 +35,7 @@ import UiTooltip from '../../components/ui/UiTooltip.vue';
 import UnlockMethods from '../../components/ui/UnlockMethods.vue';
 import VaultLockedNotice from '../../components/ui/VaultLockedNotice.vue';
 import VaultOutdatedNotice from '../../components/ui/VaultOutdatedNotice.vue';
-import type { LogEntry, LogLevel, SavedLogin } from '../../shared/messages';
+import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/messages';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
@@ -42,6 +44,7 @@ import { isAutoLockDisabled } from '../../shared/settings';
 import type { PersonalData, PersonalDataFieldName, PolicyAction } from '../../shared/vault-schema';
 import { PERSONAL_DATA_FIELD_DEFAULT_ACTION } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
+import { useAliasStore } from '../../stores/alias.store';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
 import { useAppSettingsStore } from '../../stores/appSettings.store';
 import { useLogsStore } from '../../stores/logs.store';
@@ -59,6 +62,7 @@ const toast = useToastStore();
 const appSettings = useAppSettingsStore();
 const policies = usePoliciesStore();
 const logs = useLogsStore();
+const aliasStore = useAliasStore();
 
 type Tab = 'ledger' | 'personalData' | 'backup' | 'configuration';
 // biome-ignore lint/correctness/noUnusedVariables: read/written from <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -100,11 +104,12 @@ function fetchPersonalDataTab(): void {
 function fetchLedgerTab(): void {
   allSitesLedger.fetchLedger();
   savedLogins.fetchLogins();
+  aliasStore.fetchAliases();
 }
 
 const LOCAL_ONLY =
   'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
-const KEPT = 'Your firewall rules, Safe Mode choices and saved logins are kept.';
+const KEPT = 'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept.';
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
@@ -120,6 +125,13 @@ async function deleteLogin(login: SavedLogin): Promise<void> {
   const question = `Delete the saved login for ${login.origin}${who}?\n\nOnly the login is removed: records and firewall rules are kept, and your account on the site is not touched.\n\n${LOCAL_ONLY}`;
   if (!window.confirm(question)) return;
   if (await savedLogins.deleteLogin(login)) toast.push('Login deleted.', 'success');
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: called from <template>
+async function disableAlias({ origin, email }: SiteAlias): Promise<void> {
+  const question = `Disable ${email}, the alias for ${origin}?\n\nIt stops receiving mail. To use it again, enable it on addy.io.`;
+  if (!window.confirm(question)) return;
+  if (await aliasStore.disable(origin)) toast.push('Alias disabled.', 'success');
 }
 
 onMounted(() => {
@@ -502,6 +514,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </div>
         <p v-if="savedLogins.error" class="text-red-600">{{ savedLogins.error }}</p>
         <SavedLogins :logins="savedLogins.logins" @delete="deleteLogin($event)" />
+        <p v-if="aliasStore.error" class="text-red-600">{{ aliasStore.error }}</p>
+        <AliasList :aliases="aliasStore.aliases" :busy="aliasStore.busy" @disable="disableAlias($event)" />
       </div>
     </section>
 
@@ -760,6 +774,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <div v-else class="grid gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
         <div class="space-y-4">
           <UnlockMethods />
+
+          <AddyConnect v-if="!vault.locked && vault.initialized" />
 
           <div class="rounded border border-if-hairline p-3">
             <label for="auto-lock-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">

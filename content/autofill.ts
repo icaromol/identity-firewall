@@ -15,6 +15,7 @@
 
 import { getFieldKey } from '../shared/fieldKey';
 import type { AutofillFieldsMessage } from '../shared/messages';
+import { normalizeOrigin } from '../shared/origin';
 import { type DetectableFieldElement, getDetectableFields } from './formDetection';
 import { isVisible, scrollToVisible } from './visibility';
 
@@ -63,7 +64,10 @@ function setNativeValue(
  * (the tab may have navigated away between the request and the response).
  */
 export function applyAutofill(doc: Document, message: AutofillFieldsMessage): string[] {
-  const form = doc.forms[message.payload.formIndex];
+  const { origin, formIndex } = message.payload;
+  // The tab may have navigated to another site since these values were resolved.
+  if (origin !== undefined && normalizeOrigin(doc.location.href) !== origin) return [];
+  const form = doc.forms[formIndex];
   if (!form) return [];
 
   const canSee = message.payload.userClicked ? scrollToVisible : isVisible;

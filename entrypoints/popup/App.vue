@@ -50,6 +50,7 @@ import {
 } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
+import AddyConnect from '../../components/AddyConnect.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSection from '../../components/ui/UiSection.vue';
@@ -681,6 +682,13 @@ async function submitUnlockPassphrase() {
               </ul>
             </template>
           </div>
+
+          <template v-if="plannedFills(form).some((fill) => fill.response === 'alias')">
+            <AddyConnect v-if="!firewall.aliasReady" @connected="firewall.aliasReady = true" />
+            <p v-else class="text-xs text-if-faint">
+              If this site has no alias yet, Submit creates one in your addy.io account.
+            </p>
+          </template>
 
           <UiButton
             :loading="firewall.submittingFormIndex === form.formIndex"

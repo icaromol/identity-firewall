@@ -29,9 +29,8 @@ export async function generateResponseValue(
     case 'deny':
       return null;
     case 'alias':
-      // Unreachable while responseAvailability.ts gates 'alias' behind
-      // aliasProviderConfigured, which nothing sets true yet
-      // (AliasProviderConfigSchema defaults to 'none') -- Phase 9's job.
-      throw new Error('Alias response generation is not implemented until Phase 9');
+      // Needs the site's stored or newly created address, so callers resolve it
+      // themselves (background/alias/storage.ts).
+      throw new Error('An alias is not a generated value');
   }
 }

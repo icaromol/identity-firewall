@@ -35,8 +35,9 @@ export interface AutoApplyResult {
   // fields below are meaningless in that case.
   fullyResolved: boolean;
   askCount: number;
-  // Real values held back until the user clicks Submit in the popup.
-  pendingRealCount: number;
+  // Real values, and aliases still to be created, held back until the user
+  // clicks Submit in the popup.
+  pendingClickCount: number;
   fills: PlannedFill[];
   requestedFields: PersonalDataFieldName[];
   deniedFields: PersonalDataFieldName[];
@@ -47,6 +48,8 @@ export interface AutoApplyContext {
   personalData: PersonalData;
   isHighTrustOrigin: boolean;
   aliasProviderConfigured: boolean;
+  // This site's existing alias. Never created here: a page load is not a click.
+  siteAlias: string | null;
   // The user's opt-in; off by default, so a real value needs a click.
   autoFillReal: boolean;
   // Phase 5 M6 -- needed only for a 'synthetic' resolution's deterministic
@@ -68,6 +71,7 @@ export async function computeAutoApply(
     aliasProviderConfigured,
     autoFillReal,
     rootSecret,
+    siteAlias,
   } = context;
 
   const recognized = form.fields
@@ -81,7 +85,7 @@ export async function computeAutoApply(
     return {
       fullyResolved: false,
       askCount: 0,
-      pendingRealCount: 0,
+      pendingClickCount: 0,
       fills: [],
       requestedFields: [],
       deniedFields: [],
@@ -120,14 +124,14 @@ export async function computeAutoApply(
     return {
       fullyResolved: false,
       askCount,
-      pendingRealCount: 0,
+      pendingClickCount: 0,
       fills: [],
       requestedFields: [],
       deniedFields: [],
     };
   }
 
-  let pendingRealCount = 0;
+  let pendingClickCount = 0;
   const fills: PlannedFill[] = [];
   const deniedFields: PersonalDataFieldName[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
@@ -150,6 +154,12 @@ export async function computeAutoApply(
     // returns null in that case, same as it would for a manual 'real'
     // choice with nothing on file. Treated as denied: there's nothing
     // honest to disclose.
+    if (responseType === 'alias' && r.field.fieldType === 'email') {
+      if (siteAlias === null) pendingClickCount++;
+      else fills.push({ key: r.key, fieldType: 'email', responseType, value: siteAlias });
+      continue;
+    }
+
     const value = await generateResponseValue(
       r.field.fieldType,
       responseType,
@@ -163,7 +173,7 @@ export async function computeAutoApply(
     }
 
     if (responseType === 'real' && !autoFillReal) {
-      pendingRealCount++;
+      pendingClickCount++;
       continue;
     }
 
@@ -173,7 +183,7 @@ export async function computeAutoApply(
   return {
     fullyResolved: true,
     askCount: 0,
-    pendingRealCount,
+    pendingClickCount,
     fills,
     requestedFields,
     deniedFields,

@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
+import { ADDY_PERMISSION } from './shared/addy';
 
 // See https://wxt.dev/api/config.html
 // Permissions are kept minimal on purpose — see docs/security-model.md
@@ -28,9 +29,15 @@ import { defineConfig } from 'wxt';
 // Doesn't trigger a Chrome permission warning at all.
 export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
-  manifest: {
+  // app.addy.io is optional: asked for only when the user connects an alias
+  // account (ADR-023). Manifest V2 (the Firefox build) lists it with the
+  // optional permissions.
+  manifest: ({ manifestVersion }) => ({
     permissions: ['storage', 'activeTab', 'idle'],
-  },
+    ...(manifestVersion === 3
+      ? { optional_host_permissions: ADDY_PERMISSION.origins }
+      : { optional_permissions: ADDY_PERMISSION.origins }),
+  }),
   vite: () => ({
     plugins: [tailwindcss()],
   }),

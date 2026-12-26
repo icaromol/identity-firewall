@@ -59,10 +59,21 @@ For each field you pick one answer:
 | Synthetic | A fake value derived from your vault and the site. It is the same every time for that site and different between sites. |
 | Nonsense | A random-looking fake value. |
 | Deny | Nothing. The field is left empty. |
+| Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
 
-National ID is highly sensitive: it only offers Real or Deny, never a fake. An "alias"
-answer for e-mail exists in the design but is not available, because no alias provider
-can be configured yet.
+National ID is highly sensitive: it only offers Real or Deny, never a fake.
+
+**E-mail aliases.** Choosing Alias before you have connected shows a box in the popup:
+create a free addy.io account, create an API key there, paste it and allow access to
+app.addy.io. You can also connect in the Dashboard under Configuration. The alias is
+created when you press **Submit**, never just by opening a page. A saved, active alias is
+reused on later visits without calling addy.io. If a call to addy.io fails (unreachable,
+key refused or limit hit), nothing is filled by that submit and the popup says why; fields
+already filled automatically stay filled. The Dashboard lists which site has which alias
+and can disable one. New addresses end in your username subdomain, so sites can link them
+to each other.
+Don't mark forwarded e-mails as spam (disable the alias instead), and keep only one free
+account per person: addy.io's [terms](https://addy.io/terms/) let it close accounts for either.
 
 The popup pre-selects what your rules say. A field that no rule answers starts on Deny.
 **Deny optional** sets every optional field on the form to Deny in one click.
@@ -93,7 +104,7 @@ defaults are:
 | Field | Default |
 |---|---|
 | Name | Ask |
-| E-mail | Ask |
+| E-mail | Alias if addy.io is connected and the field is required; Ask without a connection |
 | Phone | Deny |
 | National ID | Ask |
 | Address | Ask |

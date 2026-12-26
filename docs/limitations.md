@@ -127,6 +127,29 @@ extension. It does not look anything up, so many banks, governments and payment 
 missing. Turn Safe Mode on by hand for those. It also only changes how the six
 personal-data fields are answered; it does not affect capturing or filling a saved login.
 
+## E-mail aliases
+
+- **Sites can link them.** Aliases are created on your addy.io username subdomain
+  (`x@you.anonaddy.me`), which is yours alone. Two sites that compare addresses can tell
+  they belong to the same person.
+- **addy.io only**, with your own account. The free plan has one recipient and a monthly
+  bandwidth limit; past addy.io's limits, creating or forwarding fails.
+- **addy.io can close your account.** Its [terms](https://addy.io/terms/) allow it if you
+  repeatedly mark forwarded e-mails as spam (disable the alias instead) or keep several
+  free accounts (use only one per person).
+- **One alias per site address** (scheme, host and port): `www.example.com` and
+  `example.com` get different ones.
+- **Changes made on addy.io are not noticed.** An alias deleted or disabled there is still
+  filled from the vault.
+- **Another account.** After connecting a different account, older aliases are still filled
+  but cannot be disabled from the extension.
+- **The permission prompt** may close the popup in some browsers. Open it again and press
+  Connect, or connect from the Dashboard's Configuration tab.
+- A restored backup holds the key but not the permission: connect again.
+- There is no button to delete an alias or to replace a disabled one.
+- Opening and saving the vault with an earlier version of the extension drops an alias's
+  "disabled" state.
+
 ## Passkeys
 
 - **Firefox.** The extension's passkey unlock does not work in Firefox: the
@@ -154,8 +177,6 @@ personal-data fields are answered; it does not affect capturing or filling a sav
 
 ## Not built yet
 
-- **E-mail aliases.** The "alias" answer exists in the design and is not offered, because
-  no alias provider can be configured.
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
 - **In-page interface.** There is no icon or prompt inside web pages. Everything is in the
