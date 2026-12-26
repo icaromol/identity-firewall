@@ -50,6 +50,7 @@ export interface FirewallStoreState {
   resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
   // Phase 4 M6 -- government/financial safe mode for THIS origin.
   isHighTrustOrigin: boolean;
+  aliasReady: boolean;
   decisions: Record<string, ResponseType>; // keyed by compoundKey()
   // Tracks which decisions THIS store auto-filled from resolvedActions,
   // as opposed to ones the user picked by hand -- a /code-review finding:
@@ -78,6 +79,7 @@ export const useFirewallStore = defineStore('firewall', {
     availableResponses: {},
     resolvedActions: {},
     isHighTrustOrigin: false,
+    aliasReady: false,
     decisions: {},
     autoFilledKeys: new Set(),
     status: 'idle',
@@ -106,6 +108,7 @@ export const useFirewallStore = defineStore('firewall', {
       this.availableResponses = data.availableResponses ?? {};
       this.resolvedActions = data.resolvedActions ?? {};
       this.isHighTrustOrigin = data.isHighTrustOrigin ?? false;
+      this.aliasReady = data.aliasReady ?? false;
 
       for (const key of this.autoFilledKeys) delete this.decisions[key];
       this.autoFilledKeys = new Set();

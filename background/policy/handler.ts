@@ -46,11 +46,9 @@ export async function handleGetPolicies(
   _message: GetPoliciesMessage,
 ): Promise<GetPoliciesResponse> {
   const [personalData, index] = await Promise.all([getPersonalData(), readVaultIndex()]);
-  const aliasProviderConfigured = index.aliasProviderConfig.provider !== 'none';
-
   const perField = PERSONAL_DATA_FIELD_NAMES.map((fieldType) => [
     fieldType,
-    availableResponses(fieldType, personalData[fieldType] !== undefined, aliasProviderConfigured),
+    availableResponses(fieldType, personalData[fieldType] !== undefined),
   ]);
 
   return {

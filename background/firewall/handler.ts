@@ -15,6 +15,8 @@ import type {
   PolicyAction,
   ResponseType,
 } from '../../shared/vault-schema';
+import { addyStatus } from '../alias/handler';
+import { findSiteAlias, getOrCreateSiteAlias } from '../alias/storage';
 import { log } from '../logging/handler';
 import { recordDisclosure } from '../policy/ledger';
 import { type PlannedFill, relayAutofill } from '../policy/relayAutofill';
@@ -31,6 +33,7 @@ async function loadPolicyContext() {
   const normalizedHighTrust = new Set(index.highTrustOrigins.map((o) => normalizeOrigin(o)));
   return {
     policies: index.policies,
+    aliasProviderConfig: index.aliasProviderConfig,
     aliasProviderConfigured: index.aliasProviderConfig.provider !== 'none',
     isHighTrustOrigin: (origin: string) =>
       getAutoSafeModeReason(origin) !== null || normalizedHighTrust.has(normalizeOrigin(origin)),
@@ -47,18 +50,13 @@ async function loadPolicyContext() {
 function computeAvailableResponses(
   forms: ClassifiedForm[],
   personalData: PersonalData,
-  aliasProviderConfigured: boolean,
 ): Partial<Record<PersonalDataFieldName, ResponseType[]>> {
   const result: Partial<Record<PersonalDataFieldName, ResponseType[]>> = {};
   for (const form of forms) {
     for (const field of form.fields) {
       if (!field.fieldType || result[field.fieldType]) continue;
       const hasRealValue = personalData[field.fieldType] !== undefined;
-      result[field.fieldType] = availableResponses(
-        field.fieldType,
-        hasRealValue,
-        aliasProviderConfigured,
-      );
+      result[field.fieldType] = availableResponses(field.fieldType, hasRealValue);
     }
   }
   return result;
@@ -129,13 +127,12 @@ export async function handleGetPendingRequest(
   return {
     forms,
     autoFilled: record?.autoFilled ?? [],
-    availableResponses: computeAvailableResponses(
-      forms,
-      personalData,
-      policyContext.aliasProviderConfigured,
-    ),
+    availableResponses: computeAvailableResponses(forms, personalData),
     resolvedActions: computeResolvedActions(message.payload.origin, forms, policyContext),
     isHighTrustOrigin: policyContext.isHighTrustOrigin(message.payload.origin),
+    aliasReady:
+      (await addyStatus(policyContext.aliasProviderConfig)).connected ||
+      (await findSiteAlias(normalizeOrigin(message.payload.origin))) !== null,
   };
 }
 
@@ -171,8 +168,6 @@ export async function handleSubmitFieldDecisions(
   });
 
   const [personalData, policyContext] = await Promise.all([getPersonalData(), loadPolicyContext()]);
-  const aliasProviderConfigured = policyContext.aliasProviderConfigured;
-
   const fills: PlannedFill[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
   const deniedFields: PersonalDataFieldName[] = [];
@@ -197,20 +192,25 @@ export async function handleSubmitFieldDecisions(
     }
 
     const hasRealValue = personalData[field.fieldType] !== undefined;
-    const allowed = availableResponses(field.fieldType, hasRealValue, aliasProviderConfigured);
+    const allowed = availableResponses(field.fieldType, hasRealValue);
     if (!allowed.includes(responseType)) {
       throw new Error(
         `Response type "${responseType}" is not allowed for field "${key}" (fieldType "${field.fieldType}")`,
       );
     }
 
-    const value = await generateResponseValue(
-      field.fieldType,
-      responseType,
-      personalData,
-      normalizeOrigin(origin),
-      policyContext.rootSecret,
-    );
+    // This handler is the user's click, the one place an alias may be created.
+    // A failure rejects the whole submit: nothing is filled in its place.
+    const value =
+      responseType === 'alias'
+        ? await getOrCreateSiteAlias(normalizeOrigin(origin))
+        : await generateResponseValue(
+            field.fieldType,
+            responseType,
+            personalData,
+            normalizeOrigin(origin),
+            policyContext.rootSecret,
+          );
     // SECURITY-SENSITIVE LOG CALL -- this log() call sits 6 lines from the
     // real disclosed value (`value`, above). It must NEVER be changed to
     // include `value` itself: this log is persisted to a plain,
@@ -230,6 +230,9 @@ export async function handleSubmitFieldDecisions(
       deniedFields.push(field.fieldType);
     }
   }
+
+  // Creating an alias takes a network round trip; the tab may have moved on.
+  await assertTabShowsOrigin(tabId, origin, 'autofill');
 
   // Tab-scoped via browser.tabs.sendMessage, not browser.runtime.sendMessage
   // -- this reaches the ONE tab's content script directly, never

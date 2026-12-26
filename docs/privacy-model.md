@@ -87,7 +87,7 @@ Both are expressions of the same rule: **required fields get reviewed and consci
 
 ## The five response types
 
-For each field the user chooses to act on, the Firewall supports five distinct response types — not just yes/no. Real, Synthetic, Nonsense, and Deny are implemented. **Alias is planned:** it is only offered for email once an alias provider is configured, the provider setting is always `none` today, and generating an alias throws until the provider integration exists (see [roadmap.md](roadmap.md), Phase 9). National ID is only ever offered as Real or Deny, never Synthetic or Nonsense.
+For each field the user chooses to act on, the Firewall supports five distinct response types — not just yes/no. Real, Synthetic, Nonsense, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is only ever offered as Real or Deny, never Synthetic or Nonsense.
 
 ### 🟢 Real
 
@@ -179,7 +179,7 @@ Each entry records (`PrivacyLedgerEntry` in `shared/vault-schema.ts`):
 - `deniedFields`
 - `authorizationMethod`, which is always `null` today. The field exists so a future biometric or PIN gate has somewhere to record itself, but no such gate exists yet.
 
-An entry does not record which Service Identity was used, and Alias cannot appear as a value type until an alias provider integration exists.
+An entry does not record which Service Identity was used.
 
 ### Example entry (design mockup)
 
@@ -239,7 +239,7 @@ The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.
 
 | Field | Classification | Baseline |
 |---|---|---|
-| Email | Private | Ask (Alias is planned, once an alias provider exists) |
+| Email | Private | Alias once addy.io is connected, otherwise Ask |
 | Name | Sensitive | Ask |
 | Phone | Sensitive | Deny |
 | Address | Sensitive | Ask |

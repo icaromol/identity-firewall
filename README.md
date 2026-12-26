@@ -30,6 +30,9 @@ is a personal project, not a company.
   random password, and fill a saved login on request.
 - **Keeps a local record of what each site received** (the Privacy Ledger) and of which
   form fields you submitted to a site, by field name only, never by value.
+- **Fills an e-mail alias** from your own [addy.io](https://addy.io) account, one per site,
+  created only when you click. This is optional and the only time the extension uses the
+  network. See [Privacy](PRIVACY.md).
 - **Exports an encrypted backup** and restores it into an empty vault.
 
 ## What it does not do
@@ -39,7 +42,7 @@ is a personal project, not a company.
   a form receives, nothing more.
 - It does not stop a site from keeping data you chose to send, or from collecting what you
   type yourself.
-- It does not create e-mail aliases or site passkeys yet. Both are planned.
+- It does not create site passkeys yet. Planned.
 - It does not authorize anything with biometrics yet. Planned.
 - It does not sync between devices. Moving to another device is done with a backup file.
 - It does not cover forms that appear after the page has loaded, or every step of a

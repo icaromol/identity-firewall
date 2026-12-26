@@ -10,15 +10,27 @@ It protects your identity data from the forms you fill, not your network traffic
 
 ## What leaves your device
 
-**The extension itself sends nothing anywhere.** It makes no network requests: no
-telemetry, no analytics, no crash reports, no update check of its own, and no remote
-configuration. The Safe Mode site list is built into the extension and is not downloaded.
+**The project receives nothing.** There is no telemetry, no analytics, no crash reports,
+no update check of its own and no remote configuration. The Safe Mode site list is built
+into the extension and is not downloaded.
+
+The extension makes **no network requests unless you connect an addy.io account** for
+e-mail aliases. After that, it talks to `https://app.addy.io` and nothing else.
 
 Data leaves your device only in these ways, all started by you or by the page you are on:
 
 - **What a site receives.** When the extension fills a form, the page can read the values it
   wrote, the same as if you had typed them. That is the point of the extension, and it is
   why you choose per field what to send. A page's scripts can also read what you type.
+- **E-mail aliases (optional).** If you connect your own
+  [addy.io](https://addy.io/privacy/) account, addy.io receives your API key with each
+  request, and the address of a site when you create an alias for it: it is saved as the
+  alias's description (`Identity Firewall: https://site.example`). The extension also reads
+  your account's username, plan and domains, searches your aliases for that description,
+  and reads or disables an alias it made. It never sends your vault, your real e-mail or
+  any other personal data. addy.io forwards the mail, so it handles those messages under
+  its own policy. New aliases use your username subdomain (`x@you.anonaddy.me`), so sites
+  that compare addresses can tell they belong to the same person.
 - **Backup file.** When you press Download backup, the browser saves an encrypted file where
   you tell it to. What you do with that file is up to you. See
   [Backup and recovery](docs/backup-and-recovery.md).
@@ -37,7 +49,7 @@ a random data key. That key is stored only encrypted, once under your passphrase
 under each passkey you add. Three parts, each encrypted separately:
 
 - **Index:** the root secret, the list of sites that have an identity, your rules, the Safe
-  Mode sites you chose, the Privacy Ledger (per site: which fields were sent with which
+  Mode sites you chose, your addy.io API key, subdomain and plan (if connected), the Privacy Ledger (per site: which fields were sent with which
   answer, which were denied, and when) and the record of submitted fields (labels and the
   kind of data, such as e-mail or phone, never values, at most 500 per site; see
   [ADR-021](docs/adr/ADR-021-submission-history-labels-only.md)). "Record which fields are
@@ -46,7 +58,8 @@ under each passkey you add. Three parts, each encrypted separately:
   data are recorded.
 - **Personal data:** name, e-mail, phone, address, birth date and national ID, as you
   entered them.
-- **One block per site:** that site's saved logins (username and password).
+- **One block per site:** that site's saved logins (username and password) and its e-mail
+  alias.
 
 ### Not encrypted (`storage.local`)
 
@@ -108,6 +121,10 @@ you can clear the dev log and change your personal data and rules. In the Dashbo
 the vault unlocked, you can delete the records of one site or of all sites (the Privacy
 Ledger and the record of submitted fields) and any saved login. Switching the record of
 submitted fields off stops new entries but does not remove old ones.
+
+Aliases are disabled from the Dashboard and deleted on addy.io's site; deleting records does
+not touch them. **Disconnect addy.io** in Configuration removes the stored key and the
+permission. Backup files made while connected still hold the key.
 
 Deleting is local. A site keeps what it already received. The dev log is cleared
 separately, and the list of sites that have an identity is not removed.

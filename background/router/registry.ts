@@ -10,6 +10,13 @@
 
 import type { Browser } from 'wxt/browser';
 import type { ExtensionMessage } from '../../shared/messages';
+import {
+  handleAddyConnect,
+  handleAddyDisconnect,
+  handleAddyStatus,
+  handleDisableAlias,
+  handleGetAliases,
+} from '../alias/handler';
 import { handleGetPendingRequest, handleSubmitFieldDecisions } from '../firewall/handler';
 import { handleFormDetected, handleFormSubmitted } from '../formDetection/handler';
 import { handleCreateServiceIdentity, handleGetServiceIdentity } from '../identity/handler';
@@ -53,6 +60,7 @@ import {
 import { handleGetPersonalData, handleSetPersonalData } from '../vault/personalData/handler';
 
 export type Capability =
+  | 'alias'
   | 'formDetection'
   | 'session'
   | 'vault'
@@ -82,6 +90,26 @@ type Registry = Partial<{
 }>;
 
 export const registry: Registry = {
+  ADDY_STATUS: {
+    capability: 'alias',
+    handle: (message, ctx) => handleAddyStatus(message, ctx),
+  },
+  ADDY_CONNECT: {
+    capability: 'alias',
+    handle: (message, ctx) => handleAddyConnect(message, ctx),
+  },
+  ADDY_DISCONNECT: {
+    capability: 'alias',
+    handle: (message, ctx) => handleAddyDisconnect(message, ctx),
+  },
+  GET_ALIASES: {
+    capability: 'alias',
+    handle: (message, ctx) => handleGetAliases(message, ctx),
+  },
+  DISABLE_ALIAS: {
+    capability: 'alias',
+    handle: (message, ctx) => handleDisableAlias(message, ctx),
+  },
   FORM_DETECTED: {
     capability: 'formDetection',
     handle: (message, ctx) => handleFormDetected(message, ctx),

@@ -52,9 +52,9 @@ describe('policy handlers', () => {
     const { availableResponses } = await handleGetPolicies({ type: 'GET_POLICIES' });
 
     // No PersonalData set and no alias provider configured in this test --
-    // 'real' and 'alias' are both excluded; nationalId (highlySensitive)
+    // 'real' is excluded; nationalId (highlySensitive)
     // never offers synthetic/nonsense at all.
-    expect(availableResponses.email).toEqual(['synthetic', 'nonsense', 'deny']);
+    expect(availableResponses.email).toEqual(['synthetic', 'nonsense', 'deny', 'alias']);
     expect(availableResponses.nationalId).toEqual(['deny']);
   });
 

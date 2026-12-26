@@ -188,6 +188,8 @@ export const AliasRecordSchema = z
     value: z.string(),
     note: z.string().nullable(), // SimpleLogin's `hostname` / addy.io's `description`
     createdAt: z.number(),
+    // false once disabled from the Dashboard: it no longer receives mail.
+    active: z.boolean().default(true),
   })
   // Enforces the invariant the field comment above already documents:
   // providerAliasId is null exactly when there's no real provider behind
@@ -197,12 +199,13 @@ export const AliasRecordSchema = z
   });
 export type AliasRecord = z.infer<typeof AliasRecordSchema>;
 
-// Schema-only in Phase 2: defaults to 'none', no outbound network calls --
-// Phase 6 wires the actual provider API integration.
+// 'none' until the user connects their own addy.io account (ADR-023).
 export const AliasProviderConfigSchema = z.object({
   provider: AliasProviderNameSchema.default('none'),
   apiKey: z.string().optional(),
   baseUrl: z.string().optional(), // supports a self-hosted instance
+  domain: z.string().optional(), // the username subdomain new aliases are created on
+  plan: z.string().optional(),
 });
 export type AliasProviderConfig = z.infer<typeof AliasProviderConfigSchema>;
 

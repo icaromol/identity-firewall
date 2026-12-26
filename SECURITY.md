@@ -32,7 +32,7 @@ Only the `main` branch. The extension is in early development and has no publish
 ## Out of scope
 
 - **What the project does not claim.** It protects identity, not network privacy. It does not hide your IP address, fingerprint, DNS queries, cookies or traffic, so reports that a site can still see those are not vulnerabilities.
-- **Features that are not built yet**, such as biometric authorization, email aliases and automatic detection of government and financial sites. The README lists them under "Not built yet".
+- **Features that are not built yet**, such as biometric authorization and automatic detection of government and financial sites. The README lists them under "Not built yet".
 - **The known detection limits** listed in the README (single-page-app signup forms, multi-step forms, third-party login widgets).
 - **Automated scanner output without a working exploit**, and outdated browsers.
 - Social engineering, physical attacks, and anything that requires a compromised device or a browser the attacker already controls.

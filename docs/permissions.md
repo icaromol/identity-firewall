@@ -13,9 +13,17 @@ shows the same values.
 | `activeTab` | Lets the popup read the URL and title of the tab you are looking at, so it knows which site its sections are about. It applies only to the current tab, after you open the extension. | It is not the broader `tabs` permission: no standing view of every open tab, and no "read your browsing history" warning. |
 | `idle` | Lets the background process learn when the computer has been idle or its screen has locked, so the vault can auto-lock. | It sees only that state (active, idle or locked), not what you do. It raises no permission warning in Chrome. |
 
-There are no `host_permissions`. The extension does not ask for access to specific sites
-or to all sites through a permission. The content script's match patterns (below) are what
-put code on pages.
+There are no `host_permissions` at install. The content script's match patterns (below)
+are what put code on pages.
+
+## Optional permission
+
+| Permission | When it is asked | Why |
+|---|---|---|
+| `https://app.addy.io/*` | When you press **Connect addy.io** | Lets the background call the addy.io API to create, find and disable your e-mail aliases. **Disconnect addy.io** gives it up. |
+
+It is declared as `optional_host_permissions` in the Chrome build and `optional_permissions`
+in the Firefox build. It is the only host the extension ever calls.
 
 ## Content script
 
@@ -49,7 +57,7 @@ permission.
 
 - `tabs`, `cookies`, `history`, `webRequest`, `downloads`, `clipboardRead`,
   `clipboardWrite`, `notifications`, `unlimitedStorage` and `identity`.
-- Any `host_permissions`, `externally_connectable` entry or `web_accessible_resources`.
+- Any `host_permissions` at install, `externally_connectable` entry or `web_accessible_resources`.
 
 The Copy button for a generated password uses the page's clipboard API from the popup, and
 the backup and log downloads are saved through the browser's normal download of a file

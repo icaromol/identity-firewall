@@ -10,7 +10,7 @@ The project is designed around a hard split between two operating modes, so that
 
 Legacy mode requires *zero* cooperation from the site. The extension detects the site's ordinary signup/login form, classifies its fields, and fills in a generated identity: an email alias, a per-service username, a random password, or — where supported — a passkey.
 
-Implemented today: form detection, field classification, real/synthetic/nonsense values, and a generated random password saved per site. Planned: the email alias (needs a provider integration, Phase 9) and passkeys for sites. The sketch below shows the full intended flow.
+Implemented today: form detection, field classification, real/synthetic/nonsense values, and a generated random password saved per site. The email alias uses the user's addy.io account. Planned: passkeys for sites. The sketch below shows the full intended flow.
 
 ```text
 Browser Extension
@@ -74,7 +74,7 @@ Selective Disclosure
 Sites receive only what's necessary
 ```
 
-- **Stage 1** — the site still only knows "email + password." The extension's value is entirely in isolation and generation: a different alias and password per site, so a breach on one site doesn't cascade to others. This is the only stage with any implementation today, and the per-site alias part of it is still planned.
+- **Stage 1** — the site still only knows "email + password." The extension's value is entirely in isolation and generation: a different alias and password per site, so a breach on one site doesn't cascade to others. This is the only stage with any implementation today.
 - **Stage 2** — passkeys replace the password as the authentication mechanism, but the identity layer (which site gets which identity, what data is disclosed) is still ours to manage.
 - **Stage 3** — sites that adopt the SDK get a real protocol relationship with the vault instead of a form-filling relationship.
 - **Stage 4** — the protocol is expressive enough that sites can ask for a specific claim (e.g. "is this person over 18") and get a proof, not the underlying personal data.

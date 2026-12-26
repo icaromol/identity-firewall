@@ -3,12 +3,12 @@ import { availableResponses } from '../../../../background/firewall/responseAvai
 
 describe('availableResponses', () => {
   it('offers only Real and Deny for nationalId (highly sensitive), never fabricated values', () => {
-    expect(availableResponses('nationalId', true, false)).toEqual(['real', 'deny']);
+    expect(availableResponses('nationalId', true)).toEqual(['real', 'deny']);
   });
 
   it('offers Real/Synthetic/Nonsense/Deny for sensitive fields (name, phone, address, birthDate)', () => {
     for (const fieldType of ['name', 'phone', 'address', 'birthDate'] as const) {
-      expect(availableResponses(fieldType, true, false)).toEqual([
+      expect(availableResponses(fieldType, true)).toEqual([
         'real',
         'synthetic',
         'nonsense',
@@ -17,17 +17,8 @@ describe('availableResponses', () => {
     }
   });
 
-  it('does not offer Alias for email without a configured provider', () => {
-    expect(availableResponses('email', true, false)).toEqual([
-      'real',
-      'synthetic',
-      'nonsense',
-      'deny',
-    ]);
-  });
-
-  it('offers Alias for email once a provider is configured', () => {
-    expect(availableResponses('email', true, true)).toEqual([
+  it('offers Alias for email, connected to a provider or not', () => {
+    expect(availableResponses('email', true)).toEqual([
       'real',
       'synthetic',
       'nonsense',
@@ -37,11 +28,11 @@ describe('availableResponses', () => {
   });
 
   it('never offers Alias for a non-email field, even with a provider configured', () => {
-    expect(availableResponses('phone', true, true)).not.toContain('alias');
+    expect(availableResponses('phone', true)).not.toContain('alias');
   });
 
   it('omits Real when there is no real value to disclose', () => {
-    expect(availableResponses('name', false, false)).toEqual(['synthetic', 'nonsense', 'deny']);
-    expect(availableResponses('nationalId', false, false)).toEqual(['deny']);
+    expect(availableResponses('name', false)).toEqual(['synthetic', 'nonsense', 'deny']);
+    expect(availableResponses('nationalId', false)).toEqual(['deny']);
   });
 });

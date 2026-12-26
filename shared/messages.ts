@@ -260,6 +260,41 @@ export const GetAllExposureMessageSchema = z.object({
 });
 export type GetAllExposureMessage = z.infer<typeof GetAllExposureMessageSchema>;
 
+// --- Popup / Dashboard -> Background: e-mail aliases (ADR-023) ---
+export const AddyStatusMessageSchema = z.object({ type: z.literal('ADDY_STATUS') });
+export type AddyStatusMessage = z.infer<typeof AddyStatusMessageSchema>;
+
+export const AddyConnectMessageSchema = z.object({
+  type: z.literal('ADDY_CONNECT'),
+  // Printable ASCII only: it goes into a request header.
+  payload: z.object({ apiKey: z.string().regex(/^[\x21-\x7e]+$/) }),
+});
+export type AddyConnectMessage = z.infer<typeof AddyConnectMessageSchema>;
+
+export const AddyDisconnectMessageSchema = z.object({ type: z.literal('ADDY_DISCONNECT') });
+export type AddyDisconnectMessage = z.infer<typeof AddyDisconnectMessageSchema>;
+
+export const GetAliasesMessageSchema = z.object({ type: z.literal('GET_ALIASES') });
+export type GetAliasesMessage = z.infer<typeof GetAliasesMessageSchema>;
+
+export const DisableAliasMessageSchema = z.object({
+  type: z.literal('DISABLE_ALIAS'),
+  payload: z.object({ origin: z.string() }),
+});
+export type DisableAliasMessage = z.infer<typeof DisableAliasMessageSchema>;
+
+export interface AddyStatus {
+  connected: boolean;
+  plan: string | null;
+  domain: string | null;
+}
+
+export interface SiteAlias {
+  origin: string;
+  email: string;
+  active: boolean;
+}
+
 // --- Popup -> Background: vault unlock ---
 export const UnlockInputSchema = z.discriminatedUnion('unlockMethod', [
   z.object({
@@ -569,6 +604,11 @@ export const RestoreVaultBackupMessageSchema = z.object({
 export type RestoreVaultBackupMessage = z.infer<typeof RestoreVaultBackupMessageSchema>;
 
 export const ExtensionMessageSchema = z.discriminatedUnion('type', [
+  AddyStatusMessageSchema,
+  AddyConnectMessageSchema,
+  AddyDisconnectMessageSchema,
+  GetAliasesMessageSchema,
+  DisableAliasMessageSchema,
   FormDetectedMessageSchema,
   FormSubmittedMessageSchema,
   FieldsSubmittedMessageSchema,
@@ -668,6 +708,8 @@ export interface PendingRequest {
   // above resolved to 'ask' regardless of any stored policy rule (see
   // resolvePolicy's own safe-mode-first ordering).
   isHighTrustOrigin: boolean;
+  // Whether choosing 'alias' works as is: connected, or this site already has one.
+  aliasReady: boolean;
 }
 // Never null (a /code-review finding fixed this): isHighTrustOrigin is a
 // persistent per-origin setting the popup needs even when no form has

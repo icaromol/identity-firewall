@@ -23,7 +23,7 @@ Vault
 - **ServiceIdentities** — one entry per origin: an identifier, which credential *kinds* exist and how many aliases, and history, for that specific site, as defined in [identity-model.md](identity-model.md). The actual credential/alias *values* are not part of this entry — see "Storage tiers" below.
 - **Credentials** — passwords and passkeys, scoped per service identity.
 - **Aliases** — generated substitute values (email aliases, usernames, etc.) used in place of real personal data where appropriate. An email alias entry round-trips the fields a real alias provider actually needs: `provider` (e.g. `simplelogin`, `addy`, or `none`), `providerAliasId` (the provider's own ID, needed to later toggle/delete it), `value` (the alias address itself), and `note`/`hostname` (the site it was minted for — SimpleLogin has a native `hostname` field for exactly this; addy.io does not, so we own that tagging convention ourselves via its `description` field). See `docs/research/email-alias-integration.md` for the full provider comparison.
-- **AliasProviderConfig** — optional, user-supplied configuration for an email-alias provider: `provider` (`none` by default), the user's own API key for that provider, and an optional base URL override to support a self-hosted instance. This key is never sent anywhere except directly from the user's browser to the provider endpoint the user themselves configured — see the "our server vs. the user's own chosen third party" distinction in [ADR-007](adr/ADR-007-no-server-dependency.md).
+- **AliasProviderConfig** — optional, the user's own addy.io connection: `provider` (`none` by default, `addy` once connected), the user's API key, the username subdomain new aliases are created on, and the account's plan. This key is never sent anywhere except directly from the user's browser to addy.io — see the "our server vs. the user's own chosen third party" distinction in [ADR-007](adr/ADR-007-no-server-dependency.md).
 - **Policies** — the rules that decide, per field and per sensitivity level, whether to auto-allow, alias, ask, or deny. The engine that applies these lives in `docs/privacy-model.md` (sibling doc); this document only defines the data those policies act on.
 - **PrivacyLedger** — a local (never blockchain) log of what each site requested, what was disclosed, what was denied, and how the disclosure was authorized. Its behavior is detailed in `docs/privacy-model.md` (sibling doc).
 
@@ -46,7 +46,7 @@ Every attribute the vault might hold is assigned a sensitivity level, and each l
 | Level | Examples | Default behavior |
 |---|---|---|
 | **Public** | country, language, timezone (planned; no stored field has this level yet) | Allow automatically |
-| **Private** | email (`username` is planned, not a stored field yet) | Ask today. Planned: Alias once an alias provider integration exists (`AliasProviderConfig.provider` is always `none` today) |
+| **Private** | email (`username` is planned, not a stored field yet) | Alias once addy.io is connected (`AliasProviderConfig.provider` is `addy`), otherwise Ask |
 | **Sensitive** | full name, phone, address, birth date | Name, address, and birth date: Ask. Phone: Deny |
 | **Highly Sensitive** | national ID/CPF (implemented). Official documents and financial information are planned | Ask (never auto-resolved to a real or fabricated value). Planned: require biometric authorization |
 
