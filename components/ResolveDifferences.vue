@@ -52,7 +52,7 @@ async function resolve(ids: string[], use: 'local' | 'other'): Promise<void> {
           v-for="divergence in merge.divergences"
           :key="divergence.id"
           data-testid="divergence"
-          class="space-y-2 rounded border border-if-hairline p-3"
+          class="space-y-2 rounded-xl border border-if-hairline p-3"
         >
           <p class="break-all font-bold text-if-navy">{{ divergence.label }}</p>
           <dl class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-2 text-xs">

@@ -1,9 +1,9 @@
 @font-face {
-  font-family: "Manrope";
+  font-family: "Gabarito";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("./fonts/manrope-700.woff2") format("woff2");
+  src: url("./fonts/gabarito-700.woff2") format("woff2");
 }
 
 @font-face {
@@ -26,21 +26,36 @@
   --color-if-white: #ffffff;
   --color-if-navy: #141f4d;
   --color-if-blue: #2e5dc9;
-  --color-if-biscuit: #fbf1e4;
-  --color-if-sunbeam: #efc96b;
+  /* The one tint: hover of white controls. */
+  --color-if-mist: #f3f6fd;
   --color-if-tangerine: #ff8259;
   --color-if-dahlia: #ae3fa0;
   --color-if-lagoon: #4ec3c6;
 
-  /* Named opacity steps of if-navy -- a single place to retune "muted
+  /* Named steps of if-navy (text) and if-blue (borders) -- a single place to retune "muted
      text" or "hairline border" everywhere it's used, instead of hunting
      down every if-navy/NN call site by hand. */
-  --color-if-hairline: color-mix(in srgb, var(--color-if-navy) 12%, transparent);
-  --color-if-line: color-mix(in srgb, var(--color-if-navy) 25%, transparent);
-  --color-if-faint: color-mix(in srgb, var(--color-if-navy) 45%, transparent);
-  --color-if-muted: color-mix(in srgb, var(--color-if-navy) 60%, transparent);
-  --color-if-subtle: color-mix(in srgb, var(--color-if-navy) 70%, transparent);
+  --color-if-hairline: color-mix(in srgb, var(--color-if-blue) 18%, transparent);
+  --color-if-line: color-mix(in srgb, var(--color-if-blue) 40%, transparent);
+  --color-if-faint: color-mix(in srgb, var(--color-if-navy) 65%, transparent);
+  --color-if-muted: color-mix(in srgb, var(--color-if-navy) 72%, transparent);
+  --color-if-subtle: color-mix(in srgb, var(--color-if-navy) 82%, transparent);
 
-  --font-heading: "Manrope", system-ui, sans-serif;
+  --font-heading: "Gabarito", system-ui, sans-serif;
   --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/* Two rows of the logo's bricks, with their gaps. */
+@utility if-bricks {
+  height: 14px;
+  background:
+    repeating-linear-gradient(90deg, var(--color-if-blue) 0 28px, transparent 28px 31px) top / 100%
+    6px no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      var(--color-if-blue) 0 12.5px,
+      transparent 12.5px 15.5px,
+      var(--color-if-blue) 15.5px 31px
+    )
+    bottom / 100% 6px no-repeat;
 }

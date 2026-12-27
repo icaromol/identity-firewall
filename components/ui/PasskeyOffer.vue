@@ -30,7 +30,7 @@ async function turnOn(): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-2 rounded border border-if-hairline p-3 text-left">
+  <div class="space-y-2 rounded-xl border border-if-hairline p-3 text-left">
     <p class="text-xs text-if-muted">
       Unlock with your fingerprint, face or PIN from now on? Your passphrase keeps working and is
       still your way back in.

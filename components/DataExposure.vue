@@ -67,7 +67,7 @@ function details(record: DataRecord): string {
 
   <div v-else class="space-y-4">
     <dl class="grid grid-cols-3 gap-2" data-testid="exposure-summary">
-      <div v-for="outcome in OUTCOMES" :key="outcome.value" class="rounded border border-if-hairline p-3">
+      <div v-for="outcome in OUTCOMES" :key="outcome.value" class="rounded-xl border border-if-hairline p-3">
         <dt class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
           {{ outcome.label }}
         </dt>
@@ -86,7 +86,7 @@ function details(record: DataRecord): string {
       <select
         v-model="filter.type"
         aria-label="Data type"
-        class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy"
+        class="rounded-xl border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy"
       >
         <option value="">All data types</option>
         <option v-for="(label, type) in DATA_TYPE_LABELS" :key="type" :value="type">{{ label }}</option>
@@ -94,7 +94,7 @@ function details(record: DataRecord): string {
       <select
         v-model="filter.outcome"
         aria-label="Kind"
-        class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy"
+        class="rounded-xl border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy"
       >
         <option value="">Real, fake and denied</option>
         <option v-for="outcome in OUTCOMES" :key="outcome.value" :value="outcome.value">
@@ -119,7 +119,7 @@ function details(record: DataRecord): string {
         v-for="site in shown"
         :key="site.origin"
         data-testid="exposure-site"
-        class="rounded border border-if-hairline p-3"
+        class="rounded-xl border border-if-hairline p-3"
       >
         <div class="flex items-start justify-between gap-2">
           <h2 class="break-all font-heading font-bold text-if-navy">{{ site.origin }}</h2>
@@ -140,7 +140,7 @@ function details(record: DataRecord): string {
         v-for="group in byType"
         :key="group.type"
         data-testid="exposure-type"
-        class="rounded border border-if-hairline p-3"
+        class="rounded-xl border border-if-hairline p-3"
       >
         <h2 class="font-heading font-bold text-if-navy">
           {{ DATA_TYPE_LABELS[group.type] }} ({{ group.sites.length }})
@@ -160,7 +160,7 @@ function details(record: DataRecord): string {
       v-for="origin in otherSites"
       :key="origin"
       data-testid="other-site"
-      class="flex items-center justify-between gap-2 rounded border border-if-hairline p-3"
+      class="flex items-center justify-between gap-2 rounded-xl border border-if-hairline p-3"
     >
       <span class="break-all font-bold text-if-navy">{{ origin }}</span>
       <UiButton variant="secondary" size="sm" :block="false" @click="$emit('deleteSite', origin)">

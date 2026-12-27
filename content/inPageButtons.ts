@@ -6,6 +6,11 @@
 // data is never offered or written from here: that is the popup's.
 
 import { browser } from 'wxt/browser';
+import LABEL from '../brand/identity-firewall-fill-label.svg?raw';
+// Inlined as text: the page is offered no extension resource to load. All text
+// is Gabarito drawn as outlines, because loading the font would show the page.
+import GLYPHS from '../brand/identity-firewall-glyphs.json';
+import MARK from '../brand/identity-firewall-icon-inpage.svg?raw';
 import { getFieldKey } from '../shared/fieldKey';
 import type {
   ExtensionMessage,
@@ -46,24 +51,29 @@ import { isVisible, native } from './visibility';
 export const STABLE_MS = 500;
 const REFRESH_MS = 500;
 
-const LABELS: Record<InPageChoice, string> = { alias: 'Alias', synthetic: 'Fake' };
+export const CHOICE_TEXT: Record<InPageChoice, { name: string; about: string }> = {
+  alias: { name: 'Alias', about: 'Forwards to your own inbox' },
+  synthetic: { name: 'Fake', about: 'Made-up value, just for this site' },
+};
 export const LOCKED_TEXT =
   'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.';
 export const FORM_BUTTON_TEXT = 'Fill with ID Firewall';
 // The menu of a field with no choice here, whether or not a value is saved.
 export const USE_ICON_TEXT = 'To fill real data, use the Identity Firewall toolbar button.';
-const NOT_FILLED_TEXT = 'Nothing was filled: the field is hidden or covered, or the page changed.';
-// Lucide's shield-check.
-const ICON_PATHS = [
-  'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
-  'm9 12 2 2 4-4',
-];
+export const NOT_FILLED_TEXT =
+  'Nothing was filled: the field is hidden or covered, or the page changed.';
+const NAVY = '#141f4d';
+const BLUE = '#2e5dc9';
+const WHITE = '#ffffff';
+const TINT = '#eef2fc';
+const TINT_HOVER = '#d9e2f8';
+const MUTED = '#4a5478';
 const TEXT = {
   'font-family': 'system-ui, sans-serif',
   'font-size': '13px',
   'font-weight': '400',
   'line-height': '1.3',
-  color: '#1f2937',
+  color: NAVY,
   'text-align': 'left',
   'letter-spacing': 'normal',
   'text-transform': 'none',
@@ -130,30 +140,91 @@ export function report(done: InPageFillAllResponse): string[] {
   return lines;
 }
 
-function icon(doc: Document): SVGSVGElement {
+// One of the drawings in brand/: its size and its filled paths.
+export function drawing(doc: Document, source: string): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = doc.createElementNS(ns, 'svg');
-  for (const [name, value] of Object.entries({
-    viewBox: '0 0 24 24',
-    width: '16',
-    height: '16',
-    fill: 'none',
-    stroke: '#4338ca',
-    'stroke-width': '2',
-    'stroke-linecap': 'round',
-    'stroke-linejoin': 'round',
-    'aria-hidden': 'true',
-  })) {
-    svg.setAttribute(name, value);
+  for (const name of ['viewBox', 'width', 'height']) {
+    svg.setAttribute(name, source.match(new RegExp(` ${name}="([^"]+)"`))?.[1] ?? '');
   }
+  svg.setAttribute('aria-hidden', 'true');
   // Hit tests see through it, so the button itself is what is on top.
-  css(svg, { display: 'block', 'pointer-events': 'none' });
-  for (const d of ICON_PATHS) {
+  css(svg, { display: 'block', flex: 'none', 'pointer-events': 'none' });
+  const paths = source.matchAll(/<path fill="(#[0-9a-f]{6})" fill-rule="([a-z]+)" d="([^"]+)"/g);
+  for (const [, fill = '', rule = '', d = ''] of paths) {
     const path = doc.createElementNS(ns, 'path');
+    path.setAttribute('fill', fill);
+    path.setAttribute('fill-rule', rule);
     path.setAttribute('d', d);
     svg.append(path);
   }
   return svg;
+}
+
+// Line height of the drawn text.
+const LINE = 1.25;
+
+/**
+ * `value` in Gabarito: one drawing per word, so lines still wrap, and the words
+ * themselves unseen for screen readers. A word with a character that has no
+ * outline stays in the system font.
+ */
+export function lettering(
+  doc: Document,
+  value: string,
+  size: number,
+  color: string,
+): HTMLSpanElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const { unitsPerEm: em } = GLYPHS;
+  const glyphs: Record<string, (string | number)[]> = GLYPHS.glyphs;
+  const all = doc.createElement('span');
+  const spoken = doc.createElement('span');
+  const shown = doc.createElement('span');
+  spoken.textContent = value;
+  shown.setAttribute('aria-hidden', 'true');
+  // Hit tests see through it, as through the drawings.
+  css(all, { display: 'block', color, 'pointer-events': 'none' });
+  css(spoken, {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    'clip-path': 'inset(50%)',
+  });
+  css(shown, {
+    display: 'block',
+    'font-size': `${size}px`,
+    'line-height': String(LINE),
+  });
+  // Each word carries Gabarito's space after it; a line may break between two.
+  const space = Number(glyphs[' ']?.[0]);
+  for (const word of value.split(' ')) {
+    const chars = [...word].map((c) => glyphs[c]);
+    if (!chars.every((g) => g !== undefined)) {
+      shown.append(`${word} `);
+      continue;
+    }
+    const svg = doc.createElementNS(ns, 'svg');
+    let x = 0;
+    for (const [advance, d] of chars) {
+      const path = doc.createElementNS(ns, 'path');
+      path.setAttribute('d', String(d));
+      path.setAttribute('transform', `translate(${x})`);
+      path.setAttribute('fill', 'currentColor');
+      svg.append(path);
+      x += Number(advance);
+    }
+    x += space;
+    // As tall as the line, with the capitals (0.7 em) in its middle.
+    svg.setAttribute('viewBox', `0 ${-(LINE / 2 + 0.35) * em} ${x} ${LINE * em}`);
+    svg.setAttribute('width', String((x * size) / em));
+    svg.setAttribute('height', String(size * LINE));
+    css(svg, { display: 'inline-block', 'vertical-align': 'top', overflow: 'visible' });
+    shown.append(svg);
+  }
+  all.append(spoken, shown);
+  return all;
 }
 
 /**
@@ -265,18 +336,23 @@ export function installInPageButtons(
       width: `${wide ? FORM_BUTTON_WIDTH : BUTTON_SIZE}px`,
       height: `${wide ? FORM_BUTTON_HEIGHT : BUTTON_SIZE}px`,
       margin: '0',
-      padding: wide ? '2px 8px' : '2px',
-      border: '1px solid #a5b4fc',
-      'border-radius': '6px',
-      background: '#eef2ff',
+      padding: wide ? '2px 8px' : '1px',
+      border: `1px solid ${BLUE}`,
+      'border-radius': wide ? '9px' : '7px',
+      background: wide ? NAVY : WHITE,
       cursor: 'pointer',
       'align-items': 'center',
       'justify-content': 'center',
       gap: '6px',
       'white-space': 'nowrap',
     });
-    button.append(icon(doc));
-    if (wide) button.append(doc.createTextNode(FORM_BUTTON_TEXT));
+    const mark = drawing(doc, MARK);
+    button.append(mark);
+    if (wide) {
+      // A white tile keeps the mark readable on the navy button.
+      css(mark, { padding: '1px', background: WHITE, 'border-radius': '5px' });
+      button.append(drawing(doc, LABEL));
+    }
     const t: Tracked = { anchor, kind, el: button, box: null, since: performance.now() };
     button.addEventListener('click', (event) => void (wide ? onFormButton : onButton)(t, event));
     root().append(button);
@@ -362,47 +438,57 @@ export function installInPageButtons(
       padding: `${MENU_PADDING}px`,
       // No border: it would move the choices off the boxes they are checked against.
       border: '0',
-      'border-radius': '8px',
-      background: '#ffffff',
-      'box-shadow': '0 0 0 1px #d1d5db, 0 4px 12px rgba(0, 0, 0, 0.15)',
+      'border-radius': '14px',
+      background: WHITE,
+      'box-shadow': `0 0 0 1px ${TINT_HOVER}, 0 8px 24px rgba(20, 31, 77, 0.22)`,
     });
+    // The mark and what this is about: the field's data, or our name.
+    const heading = doc.createElement('p');
+    css(heading, {
+      ...TEXT,
+      display: 'flex',
+      'align-items': 'center',
+      gap: '8px',
+      height: `${HEADING_HEIGHT}px`,
+      margin: '0',
+      padding: '0 10px',
+      overflow: 'hidden',
+    });
+    const mark = drawing(doc, MARK);
+    css(mark, { width: '16px', height: '16px' });
+    heading.append(mark, lettering(doc, field?.name ?? 'Identity Firewall', 12, MUTED));
+    el.append(heading);
     // The heading, then the choices: their boxes are known once the menu is placed.
     const watched: Watched[] = [];
     if (field) {
-      const heading = doc.createElement('p');
-      heading.textContent = field.name;
-      css(heading, {
-        ...TEXT,
-        display: 'block',
-        height: `${HEADING_HEIGHT}px`,
-        margin: '0',
-        padding: '2px 8px',
-        overflow: 'hidden',
-        'overflow-wrap': 'anywhere',
-        'font-weight': '600',
-      });
-      el.append(heading);
       const named: Watched = { el: heading, box: null, since: 0 };
       watched.push(named);
       field.choices.forEach((choice) => {
+        const { name, about } = CHOICE_TEXT[choice];
         const item = doc.createElement('button');
         item.type = 'button';
         item.setAttribute('role', 'menuitem');
-        item.textContent = LABELS[choice];
+        item.setAttribute('aria-label', name);
+        item.setAttribute('aria-description', about);
         css(item, {
           ...TEXT,
-          display: 'block',
+          display: 'flex',
+          'flex-direction': 'column',
+          'align-items': 'flex-start',
+          'justify-content': 'center',
           width: '100%',
           height: `${ITEM_HEIGHT}px`,
           margin: '0',
           padding: '0 8px',
-          border: '0',
-          'border-radius': '4px',
-          background: 'transparent',
+          // Inside the item's box: the space between two rows.
+          border: `2px solid ${WHITE}`,
+          'border-radius': '10px',
+          background: TINT,
           cursor: 'pointer',
         });
-        item.addEventListener('mouseenter', () => css(item, { background: '#eef2ff' }));
-        item.addEventListener('mouseleave', () => css(item, { background: 'transparent' }));
+        item.append(lettering(doc, name, 14, NAVY), lettering(doc, about, 11.5, MUTED));
+        item.addEventListener('mouseenter', () => css(item, { background: TINT_HOVER }));
+        item.addEventListener('mouseleave', () => css(item, { background: TINT }));
         const drawn: Watched = { el: item, box: null, since: 0 };
         watched.push(drawn);
         item.addEventListener(
@@ -412,11 +498,11 @@ export function installInPageButtons(
         el.append(item);
       });
     }
-    for (const text of lines) {
+    for (const line of lines) {
       const p = doc.createElement('p');
       p.setAttribute('role', 'status');
-      p.textContent = text;
-      css(p, { ...TEXT, display: 'block', margin: '0', padding: '4px 8px' });
+      css(p, { ...TEXT, display: 'block', margin: '0', padding: '0 10px 8px' });
+      p.append(lettering(doc, line, 12.5, NAVY));
       el.append(p);
     }
     root().append(el);

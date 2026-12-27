@@ -44,7 +44,6 @@ import {
   Save,
   ScrollText,
   Settings,
-  Shield,
   ShieldBan,
   TriangleAlert,
   X,
@@ -52,6 +51,7 @@ import {
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
+import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
@@ -412,13 +412,13 @@ async function submitUnlockPassphrase() {
 
     <div class="flex items-center justify-between">
       <h1 class="flex items-center gap-1.5 font-heading text-base font-bold text-if-navy">
-        <Shield class="h-4 w-4" aria-hidden="true" /> Identity Firewall
+        <BrandMark class="h-6 w-6" /> <span>Identity <span class="text-if-blue">Firewall</span></span>
       </h1>
       <div class="flex items-center gap-1">
         <UiTooltip v-slot="{ id }" text="Open Dashboard" align="end">
           <button
             type="button"
-            class="cursor-pointer rounded p-1 text-if-muted enabled:hover:text-if-blue"
+            class="cursor-pointer rounded-lg p-1 text-if-muted enabled:hover:text-if-blue"
             aria-label="Open Dashboard"
             :aria-describedby="id"
             @click="clickOpenOptions()"
@@ -429,7 +429,7 @@ async function submitUnlockPassphrase() {
         <UiTooltip v-if="vaultStatusIcon" v-slot="{ id }" :text="vaultIconLabel" align="end">
           <button
             type="button"
-            class="rounded p-1 text-if-muted enabled:cursor-pointer enabled:hover:text-if-blue disabled:cursor-default"
+            class="rounded-lg p-1 text-if-muted enabled:cursor-pointer enabled:hover:text-if-blue disabled:cursor-default"
             :disabled="vaultIconAction === null || vault.status === 'loading'"
             :aria-label="vaultIconLabel"
             :aria-describedby="id"
@@ -440,6 +440,8 @@ async function submitUnlockPassphrase() {
         </UiTooltip>
       </div>
     </div>
+
+    <div class="if-bricks mt-3 opacity-20" aria-hidden="true" />
 
     <!-- Hidden once fully unlocked, per the user's own request -- once the
          header icon above is clickable (click it to Lock), there's
@@ -653,7 +655,7 @@ async function submitUnlockPassphrase() {
         <div
           v-for="form in firewall.forms"
           :key="form.formIndex"
-          class="space-y-2 rounded border border-if-hairline p-2"
+          class="space-y-2 rounded-xl border border-if-hairline p-2"
         >
           <ul class="space-y-1">
             <li
@@ -670,7 +672,7 @@ async function submitUnlockPassphrase() {
                 >
               </div>
               <select
-                class="rounded border border-if-line bg-if-biscuit px-1 py-0.5 text-xs text-if-navy"
+                class="rounded-lg border border-if-line bg-if-white px-1 py-0.5 text-xs text-if-navy"
                 :value="firewall.getDecision(form.formIndex, entry.key) ?? ''"
                 @change="onDecisionChange(form.formIndex, entry.key, $event)"
               >
@@ -729,7 +731,7 @@ async function submitUnlockPassphrase() {
             v-if="firewall.submitErrors[form.formIndex]"
             role="alert"
             :data-submit-error="form.formIndex"
-            class="rounded border border-red-600 p-2 text-sm text-red-600"
+            class="rounded-lg border border-red-600 p-2 text-sm text-red-600"
           >
             {{ firewall.submitErrors[form.formIndex] }}
           </p>
@@ -837,7 +839,7 @@ async function submitUnlockPassphrase() {
           v-if="savedCredentials.passwords.length > 1"
           data-testid="login-account"
           aria-label="Account to fill"
-          class="w-full rounded border border-if-line bg-if-biscuit px-1 py-0.5 text-xs text-if-navy"
+          class="w-full rounded-lg border border-if-line bg-if-white px-1 py-0.5 text-xs text-if-navy"
           :value="savedCredentials.selected"
           @change="savedCredentials.select(Number(($event.target as HTMLSelectElement).value))"
         >
@@ -849,7 +851,7 @@ async function submitUnlockPassphrase() {
           <li
             v-for="credential in savedCredentials.shown"
             :key="credential.kind === 'password' ? credential.username ?? '' : credential.kind"
-            class="space-y-1 rounded border border-if-hairline p-2"
+            class="space-y-1 rounded-xl border border-if-hairline p-2"
           >
             <template v-if="credential.kind === 'password'">
               <p class="text-if-subtle">{{ credential.username ?? '(no username)' }}</p>

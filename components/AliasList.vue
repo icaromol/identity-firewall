@@ -20,7 +20,7 @@ defineEmits<{ disable: [alias: SiteAlias] }>();
         v-for="alias in aliases"
         :key="alias.origin"
         data-testid="site-alias"
-        class="flex items-center justify-between gap-2 rounded border border-if-hairline p-3"
+        class="flex items-center justify-between gap-2 rounded-xl border border-if-hairline p-3"
       >
         <span class="break-all">
           <span class="font-bold text-if-navy">{{ alias.origin }}</span>
