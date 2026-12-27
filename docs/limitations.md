@@ -87,7 +87,7 @@ button, the choice and the field pass the visibility check
   check the name the menu shows. With "Fill real data automatically" on, a page may notice that
   a field a custom field claims was left empty.
 - **While the vault is locked**, the menu only asks you to unlock from the toolbar button.
-- **No Deny entry.** To send nothing, do not choose anything. A field with nothing to offer has
+- **Nothing is not in the menu.** To send nothing, do not choose anything. A field with nothing to offer has
   no button, except national ID, whose menu only sends you to the toolbar button.
 
 ## The button above a form
@@ -103,7 +103,7 @@ buttons beside the fields, with these differences:
 - **You do not see the answers first.** The panel under the button, the fields themselves and
   "What this site knows about you" show afterwards what happened.
 - **A required field it leaves for you.** A field the extension does not recognise, a national ID,
-  and any required field your rules or default behaviour answer with Deny or Ask (all of them on a
+  and any required field your rules or default behaviour answer with Nothing or Ask (all of them on a
   safe-mode site) are listed as "fill by hand". An optional field is blocked as it is everywhere.
 - **Layout.** The button sits above the form's top left corner, or in its top right corner when
   the form starts at the top of the page, where it can cover a little of the form.
@@ -112,7 +112,7 @@ buttons beside the fields, with these differences:
 
 The visibility check rejects when in doubt, so you may have to type some fields yourself:
 
-- A field only reachable by scrolling is not filled automatically. Pressing Submit in
+- A field only reachable by scrolling is not filled automatically. Pressing the fill button in
   the popup scrolls to it.
 - A field only partly on screen, or partly covered at a sampled point (a floating label or
   a badge over the input, a sticky header).
@@ -183,20 +183,20 @@ frame.
   and job title), and the custom fields you add, matched when the words of a custom
   label appear in a field's label, name or id. A form's other fields are not managed.
 - **Custom fields always ask.** They are never filled automatically, and no rule or
-  setting changes that. They offer Real and Deny only, are matched only once the vault is
-  unlocked, and the "Who knows what about me" tab does not list them: the Privacy Ledger
+  setting changes that. They offer Real and Nothing only, are matched only once the vault is
+  unlocked, and the "Who knows what" tab does not list them: the Privacy Ledger
   keeps their labels only.
-- **The default behaviour only preselects.** "Default for fields without a rule" in
-  Configuration (Alias and fake, Real, Ask or Deny) sets what the popup starts on for a
-  field no rule answers. It never fills by itself: you still press Submit. It does not
-  apply to national ID or to sites in Safe Mode, which start on Deny, or blank when the
-  form requires the field, nor to optional fields, whose built-in answer is Deny. A
-  required field never starts on Deny: where the setting would give Deny it starts on a
-  fake value. A rule you set always wins, a Deny rule included. When a backup is imported
+- **The default behaviour only preselects.** "Default for every field" on the
+  Personal data tab (Alias and fake, Real, Ask or Nothing) sets what the popup starts on for a
+  field no rule answers. It never fills by itself: you still press the fill button. It does not
+  apply to national ID or to sites in Safe Mode, which start on Nothing, or blank when the
+  form requires the field, nor to optional fields, whose built-in answer is Nothing. A
+  required field never starts on Nothing: where the setting would give Nothing it starts on a
+  fake value. A rule you set always wins, a Nothing rule included. When a backup is imported
   into an existing vault, this device keeps its own default.
 - **Fill by hand lists what the popup knows.** It lists a required field that is not
-  recognised or has nothing but Deny to answer with. A field Submit leaves empty for
-  another reason (hidden, a Deny you chose, a dropdown with no option matching your
+  recognised or can only be answered with Nothing. A field the fill button leaves empty for
+  another reason (hidden, a Nothing you chose, a dropdown with no option matching your
   value) is not listed.
 - **One field holding several things.** A single full-name field gets first and last name
   joined, and a single address field gets the address parts joined. It is answered

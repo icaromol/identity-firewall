@@ -54,6 +54,7 @@ test('popup shows detected forms, accumulating across origins as the user naviga
     await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
     await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
+    await popup.getByText('More options').click();
     await expect(popup.getByText(originA, { exact: true })).toBeVisible();
     await expect(popup.getByText('1 form(s)', { exact: true })).toBeVisible();
 
@@ -82,6 +83,7 @@ test('popup shows detected forms, accumulating across origins as the user naviga
 
     // Confirms accumulation, not replacement -- siteA must still be there
     // after siteB shows up.
+    await popup.getByText('More options').click();
     await expect(popup.getByText(originA, { exact: true })).toBeVisible();
   } finally {
     await siteA?.close();

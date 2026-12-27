@@ -8,6 +8,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures/extension';
 import { type FixtureServer, startFixtureServer } from './fixtures/server';
 
+const FILL_BUTTON = /^Fill (\d+ fields?|nothing)$/;
 type ChromeApi = {
   chrome: {
     runtime: { sendMessage: (m: unknown) => Promise<{ ok: boolean; data: unknown }> };
@@ -57,7 +58,7 @@ async function send(page: Page, type: string, payload: unknown = {}): Promise<un
   return response.data;
 }
 
-async function setUp(context: BrowserContext, extensionId: string) {
+async function setUp(context: BrowserContext, extensionId: string, origin = site.origin) {
   const setup = await context.newPage();
   await setup.goto(`chrome-extension://${extensionId}/popup.html`);
   await setup.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
@@ -77,18 +78,22 @@ async function setUp(context: BrowserContext, extensionId: string) {
   }
 
   const page = await context.newPage();
-  await page.goto(site.origin);
-  await expect.poll(() => send(setup, 'GET_ORIGIN_STATE', { origin: site.origin })).not.toBeNull();
+  await page.goto(origin);
+  await expect.poll(() => send(setup, 'GET_ORIGIN_STATE', { origin })).not.toBeNull();
   return { setup, page };
 }
 
-async function openPopup(context: BrowserContext, extensionId: string): Promise<Page> {
+async function openPopup(
+  context: BrowserContext,
+  extensionId: string,
+  origin = site.origin,
+): Promise<Page> {
   const popup = await context.newPage();
   await popup.addInitScript((target) => {
     const { tabs } = (globalThis as unknown as ChromeApi).chrome;
     const query = tabs.query.bind(tabs);
     tabs.query = async () => (await query({})).filter((tab) => tab.url?.startsWith(target));
-  }, site.origin);
+  }, origin);
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   return popup;
 }
@@ -115,15 +120,22 @@ test('lists what will be and was filled, then records the sent labels and no val
   const filled = popup.getByTestId('auto-filled').getByRole('listitem');
   await expect(filled).toHaveText(['Work email (Fake)', 'Phone number (Fake)']);
 
-  // 1. Before the click: everything Submit will fill.
-  const planned = popup.getByTestId('planned-fills').getByRole('listitem');
-  await expect(planned).toHaveText([
-    'Full name (Real)',
-    'Work email (Fake)',
-    'Phone number (Fake)',
-  ]);
+  // 1. Before the click: one row per field with its answer, and their count.
+  const rows = popup.getByTestId('request-field');
+  await expect(rows).toContainText(['Full name', 'Work email', 'Phone number']);
+  await expect(rows.locator('select option:checked')).toHaveText(['Real', 'Fake', 'Fake']);
+  await expect(popup.getByRole('button', { name: 'Fill 3 fields' })).toBeVisible();
+  // The secondary actions wait under "More options".
+  const denyOptional = popup.getByRole('button', { name: 'Deny optional fields' });
+  await expect(denyOptional).toBeHidden();
+  await expect(popup.getByRole('button', { name: 'Generate' })).toBeHidden();
+  await popup.getByText('More options').click();
+  await expect(denyOptional).toBeVisible();
+  await expect(popup.getByText('Safe mode for this site')).toBeVisible();
+  await popup.getByText('Password generator').click();
+  await expect(popup.getByRole('button', { name: 'Generate' })).toBeVisible();
   await expect(page.locator('[name=name]')).toHaveValue('');
-  await popup.getByRole('button', { name: 'Submit' }).click();
+  await popup.getByRole('button', { name: FILL_BUTTON }).click();
   await expect(page.locator('[name=name]')).toHaveValue(REAL_NAME);
 
   // 3. The form is sent.
@@ -149,6 +161,17 @@ test('lists what will be and was filled, then records the sent labels and no val
   const shown = await openPopup(context, extensionId);
   await expect(shown.getByTestId('sent-forms')).toContainText('Secret word (typed)');
 
+  // Both lists start closed and open with one click.
+  const sent = shown.getByTestId('sent-forms');
+  await expect(sent).toBeHidden();
+  await shown.getByText('Forms sent to this site').click();
+  await expect(sent).toBeVisible();
+  const lastAccess = shown.getByTestId('site-knows').getByText(/Last access:/);
+  await expect(lastAccess).toHaveCount(1);
+  await expect(lastAccess).toBeHidden();
+  await shown.getByText('What this site knows about you').click();
+  await expect(lastAccess).toBeVisible();
+
   expect(await send(setup, 'GET_LOGS')).not.toEqual([]);
   const persisted = JSON.stringify([
     await history(setup),
@@ -158,6 +181,39 @@ test('lists what will be and was filled, then records the sent labels and no val
   for (const value of [REAL_NAME, ...TYPED, ...generated, 'radio-value-xyz', 'Option-text-xyz']) {
     expect(value).not.toBe('');
     expect(persisted).not.toContain(value);
+  }
+});
+
+test('the fill button counts the answers; denying the optional fields spares the required one', async ({
+  context,
+  extensionId,
+}) => {
+  const form = await startFixtureServer('optional-fields.html');
+  try {
+    await setUp(context, extensionId, form.origin);
+    const popup = await openPopup(context, extensionId, form.origin);
+    const answers = popup.getByTestId('request-field').locator('select');
+    const chosen = answers.locator('option:checked');
+    const button = popup.getByRole('button', { name: FILL_BUTTON });
+
+    await expect(chosen).toHaveText(['Real', 'Fake', 'Fake']);
+    await expect(button).toHaveText('Fill 3 fields');
+    await answers.nth(2).selectOption({ label: 'Nothing' });
+    await expect(button).toHaveText('Fill 2 fields');
+    await answers.nth(1).selectOption({ label: 'Nothing' });
+    await expect(button).toHaveText('Fill 1 field');
+    await answers.nth(0).selectOption({ label: 'Nothing' });
+    await expect(button).toHaveText('Fill nothing');
+
+    for (const [index, label] of ['Real', 'Fake', 'Fake'].entries()) {
+      await answers.nth(index).selectOption({ label });
+    }
+    await popup.getByText('More options').click();
+    await popup.getByRole('button', { name: 'Deny optional fields' }).click();
+    await expect(chosen).toHaveText(['Real', 'Nothing', 'Nothing']);
+    await expect(button).toHaveText('Fill 1 field');
+  } finally {
+    await form.close();
   }
 });
 
@@ -188,7 +244,7 @@ test('a form sent while locked is written on unlock; the setting turns it off', 
 
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Settings' }).click();
   const toggle = options.getByLabel('Record which fields are sent');
   await expect(toggle).toBeChecked();
   await options.getByText('Record which fields are sent').click();

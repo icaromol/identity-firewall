@@ -78,7 +78,7 @@ const saveLogin = (page: Page, origin: string, password: string) =>
 async function dashboard(context: BrowserContext, extensionId: string): Promise<Page> {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/options.html`);
-  await page.getByRole('button', { name: 'Backup & recovery' }).click();
+  await page.getByRole('button', { name: 'Backup', exact: true }).click();
   return page;
 }
 
@@ -215,7 +215,7 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     });
 
     // The same file again: nothing to do, nothing doubled.
-    await options.getByRole('button', { name: 'Backup & recovery' }).click();
+    await options.getByRole('button', { name: 'Backup', exact: true }).click();
     await preview(options, file);
     await expect(list).toContainText('Nothing in this file would change your vault.');
     const undo = options.getByTestId('undo-action');

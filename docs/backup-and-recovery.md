@@ -24,7 +24,7 @@ What goes with it:
 
 ## Make a backup
 
-Dashboard, **Backup & recovery** tab, with the vault unlocked:
+Dashboard, **Backup** tab, with the vault unlocked:
 
 1. Type a backup passphrase of at least 12 characters. It can differ from your vault
    passphrase, and it is the only thing that opens the file.
@@ -53,7 +53,7 @@ The extension does not make backups on its own.
 
 ### What it does not contain
 
-- The Configuration settings (auto-lock time, the toggles, the log level). After a
+- The Settings tab's settings (auto-lock time, the toggles, the log level). After a
   restore they are at their defaults.
 - The local dev log.
 - Your unlock methods. Passkeys and the vault passphrase are not exported. You choose a new
@@ -67,7 +67,7 @@ It never overwrites one. With a vault already there, use [Import](#import-into-a
 Steps:
 
 1. Install the extension and do **not** create a new vault.
-2. Open the Dashboard (gear icon in the popup) and go to **Backup & recovery**. With no
+2. Open the Dashboard (gear icon in the popup) and go to **Backup**. With no
    vault, the tab shows **Restore from backup**.
 3. Choose the backup file and type the backup passphrase.
 4. Type a new vault passphrase of at least 12 characters and press **Restore + new
@@ -88,7 +88,7 @@ Passkeys do not work in the Firefox build, so there is no passkey offer there.
 Importing joins a backup file with the vault you have. The two may have been created
 separately. The decision is [ADR-024](adr/ADR-024-backup-import-merge.md).
 
-1. Dashboard, **Backup & recovery**, **Import a backup into this vault**, with the vault
+1. Dashboard, **Backup**, **Import a backup into this vault**, with the vault
    unlocked.
 2. Choose the file, type **its** backup passphrase and press **Preview import**.
 3. Read the list of what would be added, changed, removed and left to resolve. Nothing is saved
@@ -112,13 +112,13 @@ What happens to the data:
   deletion. This applies to vaults created separately too, so read the preview.
 - **A site keeps the fake values it was given.** A site that only the other vault had sent any
   keeps receiving those.
-- Your vault passphrase, passkeys and Configuration settings stay as they are.
+- Your vault passphrase, passkeys and settings stay as they are.
 
 ### Resolve differences
 
 When the two hold different values for the same thing (the password of one username on a site, the alias of a site, a personal
 data field, a rule, the fake values of a site both had sent some, the addy.io account), both are
-kept and **this device's is used**. The **Resolve differences** tab lists them: choose one by
+kept and **this device's is used**. The **Resolve differences** tab, shown while something differs, lists them: choose one by
 one or all at once. Passwords are shown only when you press **Show passwords**. The value you
 leave out is discarded; a different value arriving later is listed again. When two files gave
 different values for the same thing, taking all of the other ones uses one and leaves the next

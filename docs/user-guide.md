@@ -6,8 +6,8 @@ This guide covers everyday use of the extension. To install it, see the
 The extension has two screens:
 
 - The **popup**, opened from the toolbar icon. It is about the site in the current tab.
-- The **Dashboard**, opened with the gear icon in the popup. It has four tabs: *Who knows
-  what about me*, *Personal data*, *Backup & recovery* and *Configuration*.
+- The **Dashboard**, opened with the gear icon in the popup. Its tabs are *Who knows what*, *Personal data*, *Backup* and *Settings*, plus *Resolve differences*
+  while something differs after an import. **Lock** in the top corner locks the vault.
 
 ## 1. Create the vault
 
@@ -35,7 +35,7 @@ one, and the passphrase field below it.
 
 ### Add or remove a passkey
 
-Dashboard, **Configuration** tab, **Unlock methods** card, with the vault unlocked. Type your
+Dashboard, **Settings** tab, **Unlock methods** card, with the vault unlocked. Type your
 passphrase again, then press **Add Windows Hello / passkey**, or **Remove** next to a
 passkey. The passphrase itself cannot be removed.
 
@@ -45,9 +45,9 @@ manager until you delete it there.
 ## 2. Fill in your personal data
 
 Dashboard, **Personal data** tab. Enter the values the extension may send when you choose
-"real", then press Save. The fields are grouped as **Personal** (first name, last name,
-birth date, national ID, gender), **Contact** (e-mail, phone, website), **Address** (street,
-number, complement, city, state, postal code, country) and **Work** (company, job title).
+"real", then press **Save changes**. The fields are: first name, last name,
+birth date, national ID, gender, e-mail, phone, website, street, number, complement, city,
+state, postal code, country, company and job title.
 You do not have to fill all of them. A field you leave empty cannot be sent as "real".
 
 Under the profile, **Custom fields** holds values of your own for forms the profile does not
@@ -56,19 +56,19 @@ press **Save**, or **Delete** it. A form field whose label, name or id contains 
 your label is offered that value: "Passport number" is offered to a field named
 `passport_number`, and "Mother's name" to `mother_name` (instead of your own name). A custom
 field is always sensitive. It is never filled automatically, whatever your rules say and even
-if "Fill real data automatically" is on; the popup starts it on Deny (blank when the form
-requires it) and only offers Real and Deny. Pressing Submit with Real fills it. It is stored encrypted, is part of the backup
+if "Fill real data automatically" is on; the popup starts it on Nothing (blank when the form
+requires it) and only offers Real and Nothing. Filling with Real writes it. It is stored encrypted, is part of the backup
 and is merged like the rest of the profile.
 
 ## 3. Answer per field
 
-On a page with a form, the popup's **Pending request** section lists the fields the
+On a page with a form, the popup shows the site, how many fields it found and one row per field the
 extension recognized. It recognizes the fields of your profile, from the field's type,
 `autocomplete`, name and id, and otherwise from its visible label, in English and
-Portuguese. Other fields on the form are left alone. Next to each field you see its type
-in plain words ("First name", "E-mail", left out when it is the page's own label), its sensitivity (Public, Private, Sensitive or
-Highly sensitive) and "(optional)" if the form does not seem to require it. The same words are
-used for the answers everywhere in the popup and the Dashboard: Real, Alias, Fake, Deny and Ask. A field counts
+Portuguese. Other fields on the form are left alone. Each row has an icon for the kind of data and the page's label. Under it, when
+they apply: the type in plain words ("First name", "E-mail", left out when the label already
+says it), "Highly sensitive" and "optional" if the form does not seem to require it. The same words are
+used for the answers everywhere in the popup and the Dashboard: Real, Alias, Fake, Nothing and Ask. A field counts
 as required when it has the `required` attribute, `aria-required` or an asterisk in its
 label.
 
@@ -93,18 +93,17 @@ For each field you pick one answer:
 |---|---|
 | Real | The value from your Personal data tab. Only offered if you saved one. |
 | Fake | A made-up value derived from your vault and the site. It is the same every time for that site and different between sites. |
-| Deny | Nothing. The field is left empty. |
+| Nothing | Sends nothing. The field is left empty. |
 | Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
 
-National ID is highly sensitive: it only offers Real or Deny, never a fake.
+National ID is highly sensitive: it only offers Real or Nothing, never a fake.
 
 **E-mail aliases.** Choosing Alias before you have connected shows a box in the popup:
 create a free addy.io account and an API key there, press **Authorise access to
 app.addy.io** and allow it, then paste the key. The key field stays disabled until access
 is allowed; if you refuse, the box says why and you can press the button again. The popup
 also offers **Open the Dashboard to connect**. You can connect in the Dashboard under
-Configuration too. The alias is
-created when you press **Submit**, never just by opening a page. A saved, active alias is
+Settings too. The alias is created when you press the fill button, never just by opening a page. A saved, active alias is
 reused on later visits without calling addy.io. If a call to addy.io fails (unreachable,
 key refused or limit hit), the e-mail field is not filled, the other fields you approved
 still are, and the popup says why. The real e-mail is never used instead. The Dashboard
@@ -115,34 +114,35 @@ Don't mark forwarded e-mails as spam (disable the alias instead), and keep only 
 account per person: addy.io's [terms](https://addy.io/terms/) let it close accounts for either.
 
 The popup pre-selects what your rules say. For a field that no rule answers, it
-pre-selects your **default for fields without a rule** (Dashboard, Configuration tab):
+pre-selects your **Default for every field** (top of the Dashboard's Personal data tab, used
+for fields without a rule):
 **Alias and fake** (the default: an alias for e-mail, a Fake value for everything
-else), **Real**, **Ask** (the picker is left blank) or **Deny**. This only pre-selects:
-nothing is filled until you press **Submit**, and a Real value still needs that press.
+else), **Real**, **Ask** (the picker is left blank) or **Nothing**. This only pre-selects:
+nothing is filled until you press the fill button, and a Real value still needs that press.
 Your own rules always win. National ID and sites in safe mode are never pre-selected with
 a value: a required field there starts blank, so you choose, and an optional one starts on
-Deny, as do other optional fields. A required field never starts on Deny without a rule
-of yours: if your default is Deny, or the Real answer is not offered, it starts on the
+Nothing, as do other optional fields. A required field never starts on Nothing without a rule
+of yours: if your default is Nothing, or the Real answer is not offered, it starts on the
 alias or the Fake value instead. An optional field whose Real answer is not offered
-starts on Deny. The setting is kept in your vault, so a backup carries it.
-**Deny optional** sets every optional field on the form to Deny in one click.
+starts on Nothing. The setting is kept in your vault, so a backup carries it.
+Under **More options**, **Deny optional fields** sets every optional field to Nothing in one
+click. The Safe mode switch and the password generator are there too.
 
-Press **Submit** to fill. Before you press it, the popup lists what it is about to write
-("Submit will fill (hidden fields are skipped)"). After you press it, the popup confirms
+Press the fill button to fill. It says how many fields it will write ("Fill 3 fields", or
+"Fill nothing" when every answer is Nothing); hidden fields are skipped. After you press it, the popup confirms
 with a short message, and what the site received is recorded (see section 9). If you approved
 at least one field and none could be written (fields hidden or covered, or the page changed),
 the popup says that nothing was filled instead: reload the page and try again.
 
 ### Fields shown before and after filling
 
-- **Before:** "Submit will fill" under each form, with each field's name and the answer
-  chosen. For a saved login, "Fill will fill" lists the fields it would write. Fields the
+- **Before:** one row per field with the answer chosen, and the number of fields on the button. For a saved login, "Fill will fill" lists the fields it would write. Fields the
   extension would skip are not listed.
 - **After, when it filled by itself:** a "Filled automatically" list with each field and
   its answer.
-- **After, in every case:** the section "What this site knows about you" and the
-  Dashboard's *Who knows what about me* tab, which show what each site received or was
-  denied (section 9).
+- **After, in every case:** the list "What this site knows about you" (closed until you click
+  its title) and the Dashboard's *Who knows what* tab, which show what each site received or
+  was denied (section 9).
 
 The extension skips a field that is not visible and records only what it really wrote.
 
@@ -164,7 +164,7 @@ buttons and menus look the same whatever you have saved. To send nothing, close 
 elsewhere or press Escape).
 
 Only the field you chose is filled, with that one value, and it is recorded in "What this
-site knows about you" like a Submit from the popup. Your rules and default behaviour do
+site knows about you" like a fill from the popup. Your rules and default behaviour do
 not change what the menu offers: the click is your choice. While the vault is locked, the
 menu asks you to unlock it from the toolbar button.
 
@@ -180,7 +180,7 @@ click it without seeing it; that never writes real data. See
 Above each form with recognized fields (in its top right corner when the form starts at the top
 of the page) there is a **Fill with ID Firewall** button. One click fills every recognized
 field with what the popup would have preselected for it: your rule for that field if there is
-one, otherwise your default behaviour (section 4). That means a field set to Ask or Deny is
+one, otherwise your default behaviour (section 4). That means a field set to Ask or Nothing is
 left empty, an optional field stays blocked, a national ID is never filled, and on a site in
 safe mode nothing is filled. **A Real value is never written by this button**: a field your rule
 or default behaviour sets to Real stays empty, whether or not you saved a value, and is listed for
@@ -199,7 +199,7 @@ locked, the button asks you to unlock it. See
 ## 4. Rules (automatic answers)
 
 Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used
-for every site: **Default**, Real, Fake, Deny or **Ask**. The built-in
+for every site: **Default**, Real, Fake, Nothing or **Ask**. The built-in
 defaults are:
 
 | Field | Default |
@@ -213,10 +213,10 @@ How an answer is chosen for a field, in order:
 2. A rule for that specific site. The engine supports these, but there is no screen to
    create one yet.
 3. Your rule for the field type (the dropdown above).
-4. If the field looks optional: Deny.
+4. If the field looks optional: Nothing.
 5. The built-in default above.
 
-National ID never resolves automatically to a real value. Unless the rule is Deny, it
+National ID never resolves automatically to a real value. Unless the rule is Nothing, it
 still asks.
 
 If every recognized field on a form has an answer other than Ask, the form is handled
@@ -229,7 +229,7 @@ for you, plus one for a captured login you have not saved yet.
 Safe Mode makes the extension ask about every field and ignore your saved rules for the
 site. It is meant for sites where a mistake is costly.
 
-- **Manual:** in the popup, use the **Safe mode** switch for the current site. The popup
+- **Manual:** in the popup, use the **Safe mode for this site** switch under **More options**. The popup
   warns that automatic identity autofill is disabled.
 - **Automatic:** the extension turns Safe Mode on by itself for addresses that look like
   government or financial sites, using a fixed list built into the extension (no network
@@ -247,18 +247,17 @@ or filled when you ask.
 ## 6. Your real data needs a click
 
 By default, a "real" value is never written on its own. When a rule says Real, that
-value waits, and it is filled only after you press **Submit** in the popup. No button in the
+value waits, and it is filled only after you press the fill button in the popup. No button in the
 page writes it. Fake values
 can be filled on page load without a click, once every recognized field
 on the form has an answer.
 
 The extension also skips any field it cannot confirm is visible: hidden, covered, tiny or
-off screen. A field that needs scrolling is not filled automatically, but pressing Submit
-scrolls to it.
+off screen. A field that needs scrolling is not filled automatically, but pressing the fill button scrolls to it.
 
 ### The opt-in toggle, and its risk
 
-Dashboard, **Configuration** tab, **Fill real data automatically**. It is off by default.
+Dashboard, **Settings** tab, **Fill real data automatically**. It is off by default.
 When on, fields whose rule is Real are filled when the page loads, without a click.
 National ID still asks.
 
@@ -277,10 +276,10 @@ replaces its password. A site has at most one passkey.
   recognizes the login, the popup shows **Save this login?** with Save and Discard. The
   captured password is held in the browser's session storage, not saved, until you press
   Save.
-- **Auto-save:** Configuration, **Auto-save without asking**. When on, the login is saved
+- **Auto-save:** Settings, **Auto-save without asking**. When on, the login is saved
   to the vault immediately and the popup tells you the next time you open it. If the
   vault is locked at that moment, the login is held and you are asked once you unlock.
-- **Generate password:** the popup's **Generate password** section creates a random
+- **Generate password:** the popup's **More options**, **Password generator**, creates a random
   20-character password. You can copy it, or enter a site (prefilled with the current
   one) and a username and press **Save credential**.
 - **Saved logins:** the popup shows a login saved for the current site: the username and
@@ -292,7 +291,7 @@ A saved login is only filled when you press Fill. There is no automatic login fi
 
 ## 8. Auto-lock
 
-Dashboard, **Configuration** tab, **Auto-lock after**: 30 seconds, 1 minute, 5 minutes,
+Dashboard, **Settings** tab, **Auto-lock after**: 30 seconds, 1 minute, 5 minutes,
 15 minutes, 30 minutes, 1 hour or Never. The default is **30 seconds**.
 
 It uses the browser's idle detection for the whole computer, not only activity in the
@@ -305,18 +304,23 @@ session storage, which the browser clears when it closes.
 
 - **What this site knows about you** in the popup lists which fields were sent and with
   which answer (Real, Alias or Fake), which were denied, and the time of the last
-  access. It holds field names and answers, not the values.
-- **Who knows what about me** in the Dashboard answers "which sites have my data, and which
-  data". At the top, how many sites have your real data, have fake data, or were denied (one
-  site can count in more than one). Below, **By site** shows each kind of data with the
-  answers given, whether it was typed or filled, and the first and last date. **By data
-  type** shows, for example, every site that has your phone. Both can be filtered by data
-  type and by real, fake or denied, and searched by site address.
+  access. It holds field names and answers, not the values. It starts closed: click the
+  title to open it.
+- **Who knows what** in the Dashboard answers "which sites have my data, and which
+  data". One card per site, with the day it last
+  got something and each kind of data listed once under Real, Alias, Fake or Nothing.
+  **Details** on a card shows the answers given, whether the data was typed or filled, the first
+  and last date, the site's saved logins and alias, and the delete buttons. The search matches a
+  site address or a kind of data. **Filters and totals** shows how many sites have your real
+  data, have fake data, or got nothing (one site can count in more than one), filters by data
+  type and by that kind, and switches to **By data type**, which shows, for example, every site
+  that has your phone.
   - **Real** means the extension filled your real value or a saved login, or you typed into
     a field of that kind and sent it. What you typed is not compared with your stored data.
   - Once a site got real data it stays in Real, even if you deny it later.
   - **Unknown** is history recorded before the kind of data was kept.
-- **Forms sent to this site** in the popup shows, for each form you submitted, the time
+- **Forms sent to this site** in the popup, also closed until you click its title, shows, for
+  each form you submitted, the time
   and the name of each field with the word "extension" or "typed", telling you whether
   the extension filled it or you did. It only holds the **label** of each field, **never
   its value** (see [ADR-021](adr/ADR-021-submission-history-labels-only.md)).
@@ -335,7 +339,7 @@ Details of the record of submitted fields:
   `(label hidden)`. So an ordinary label may look blank at times.
 - A ticked checkbox appears in the list, so a listed checkbox was checked.
 - Forms that never fire a browser `submit` event are not recorded.
-- It can be turned off: Configuration, **Record which fields are sent**. This stops new
+- It can be turned off: Settings, **Record which fields are sent**. This stops new
   entries. It does not delete the ones already stored.
 
 The filters are not a guarantee. See [Limitations](limitations.md) for what can still end
@@ -343,7 +347,7 @@ up in a label.
 
 ### Delete records and saved logins
 
-Dashboard, *Who knows what about me* tab, with the vault unlocked. Every button asks you to
+Dashboard, *Who knows what* tab, under a card's **Details**, with the vault unlocked. Every button asks you to
 confirm first.
 
 - **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
@@ -351,7 +355,7 @@ confirm first.
 - **Delete all records**: the same for every site. It also clears the list of sites that got
   fake values, which deleting one site's records keeps. Importing an older backup later does not
   bring that list back.
-- **Delete login**, under **Saved logins**: removes that one saved login. A site with
+- **Delete login**, under **Saved logins** in the card: removes that one saved login. A site with
   several accounts has one row, and one button, for each. The username and password are removed.
   A code of the username that cannot be reversed stays in the vault and goes into your backup
   files, so that importing an older backup does not bring the account back (see
@@ -370,11 +374,11 @@ popup, is not cleared. A new login you submit can be saved again.
 
 ## 10. Other settings
 
-- **Local dev log** (Configuration): Off, Info or Debug. Default is Off, so nothing is
+- **Local dev log** (Settings): Off, Info or Debug. Default is Off, so nothing is
   recorded until you choose Info or Debug. It is for
   troubleshooting, stays on your device, and can be viewed, cleared and downloaded in the
-  Configuration tab. Downloading asks for your passphrase or passkey again. See
+  Settings tab. Downloading asks for your passphrase or passkey again. See
   [Privacy](../PRIVACY.md).
-- **Backup & recovery**: see [Backup and recovery](backup-and-recovery.md). **Undo last
+- **Backup**: see [Backup and recovery](backup-and-recovery.md). **Undo last
   merge** puts the vault back as it was before the latest import or resolution; whatever you
   changed since is lost. The line above the button says which action will be undone.

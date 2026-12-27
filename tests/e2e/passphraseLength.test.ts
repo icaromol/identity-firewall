@@ -34,7 +34,7 @@ test('vault setup rejects a short passphrase in the popup and the dashboard', as
 test('restore and export reject a short new passphrase', async ({ context, extensionId }) => {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByRole('button', { name: 'Backup & recovery' }).click();
+  await options.getByRole('button', { name: 'Backup', exact: true }).click();
 
   await options.locator('input[type=file]').setInputFiles({
     name: 'backup.json',
@@ -56,7 +56,7 @@ test('restore and export reject a short new passphrase', async ({ context, exten
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
   await options.reload();
-  await options.getByRole('button', { name: 'Backup & recovery' }).click();
+  await options.getByRole('button', { name: 'Backup', exact: true }).click();
   const backupPassphrase = options.getByPlaceholder('Choose a backup passphrase');
   const download = options.getByRole('button', { name: 'Download backup' });
   await expect(options.getByText(HINT)).toBeVisible();

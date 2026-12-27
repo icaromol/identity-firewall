@@ -6,6 +6,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { usePersonalDataStore } from '../stores/personalData.store';
 import { useToastStore } from '../stores/shared/toast.store';
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
+import { CUSTOM_FIELD_ICON } from './ui/fieldIcons';
 import UiButton from './ui/UiButton.vue';
 import UiTextInput from './ui/UiTextInput.vue';
 
@@ -92,9 +93,8 @@ function changed(id: string): boolean {
       Custom fields
     </h2>
     <p class="text-xs text-if-faint">
-      Your own label and value, for forms the profile above does not cover. A form field whose
-      label, name or id contains the label is offered the value. It is always sensitive: it is
-      only filled after you choose Real and click Submit, never automatically.
+      Offered to form fields whose label, name or id contains yours. Filled only after you choose
+      Real and click the fill button, never automatically.
     </p>
 
     <ul class="space-y-2">
@@ -102,11 +102,19 @@ function changed(id: string): boolean {
         v-for="field in fields"
         :key="field.id"
         data-testid="custom-field"
-        class="flex items-center gap-2"
+        class="flex items-end gap-2"
       >
         <template v-if="edits[field.id]">
-          <UiTextInput v-model="edits[field.id]!.label" placeholder="Label" class="flex-1" />
-          <UiTextInput v-model="edits[field.id]!.value" placeholder="Value" class="flex-1" />
+          <label class="min-w-0 flex-1">
+            <span class="mb-1 flex items-center gap-1.5 text-xs text-if-muted">
+              <component :is="CUSTOM_FIELD_ICON" class="h-3.5 w-3.5 text-if-blue" aria-hidden="true" /> Label
+            </span>
+            <UiTextInput v-model="edits[field.id]!.label" />
+          </label>
+          <label class="min-w-0 flex-1">
+            <span class="mb-1 block text-xs text-if-muted">Value</span>
+            <UiTextInput v-model="edits[field.id]!.value" />
+          </label>
           <UiButton
             variant="secondary"
             size="sm"
@@ -129,9 +137,17 @@ function changed(id: string): boolean {
       </li>
     </ul>
 
-    <form class="flex items-center gap-2" novalidate @submit.prevent="add">
-      <UiTextInput v-model="added.label" placeholder="New label" class="flex-1" />
-      <UiTextInput v-model="added.value" placeholder="Value" class="flex-1" />
+    <form class="flex items-end gap-2" novalidate @submit.prevent="add">
+      <label class="min-w-0 flex-1">
+        <span class="mb-1 flex items-center gap-1.5 text-xs text-if-muted">
+          <component :is="CUSTOM_FIELD_ICON" class="h-3.5 w-3.5 text-if-blue" aria-hidden="true" /> New label
+        </span>
+        <UiTextInput v-model="added.label" />
+      </label>
+      <label class="min-w-0 flex-1">
+        <span class="mb-1 block text-xs text-if-muted">Value</span>
+        <UiTextInput v-model="added.value" />
+      </label>
       <UiButton
         type="submit"
         size="sm"

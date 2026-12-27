@@ -183,6 +183,7 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   await expect(cards).toHaveCount(2);
   await expect(logins).toHaveCount(2);
   const siteCard = cards.filter({ hasText: site.origin });
+  for (const summary of await options.getByText('Details').all()) await summary.click();
   const siteLogin = logins.filter({ hasText: 'first-user' });
   const buttons = [
     siteCard.getByRole('button', { name: 'Delete records' }),

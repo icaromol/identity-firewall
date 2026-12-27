@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 66fb3673ee216766f6799c25834b54ec2e76b2a8ef17bbbe56006b2a08cf4a24
+source: 438ed3aba0e140847cd8521b77c5560cebbd162cd5da091714689370c5531c7f
 ---
 
 # Privacidade
@@ -66,7 +66,7 @@ você está:
   criptografado onde você indicar. O que você faz com esse arquivo é por sua conta. Veja
   [Backup e recuperação](https://github.com/icaromol/identity-firewall/blob/main/docs/backup-and-recovery.md)
   (em inglês).
-- **Arquivo de log.** A aba Configuration pode baixar o log de desenvolvimento local, depois que
+- **Arquivo de log.** A aba Settings pode baixar o log de desenvolvimento local, depois que
   você confirma sua frase-senha ou passkey. O arquivo não é criptografado.
 - **Área de transferência.** O botão Copy em uma senha gerada a coloca na área de transferência do
   sistema.
@@ -95,8 +95,8 @@ sob cada passkey que você adiciona. São três partes, cada uma criptografada s
   estado, CEP, país, empresa e cargo, e os campos personalizados que você adicionou (um rótulo e um
   valor cada).
 - **Seu comportamento padrão:** qual resposta o popup pré-seleciona para um campo que nenhuma regra
-  responde (Alias and fake, Real, Ask ou Deny). Ele só pré-seleciona; nada é preenchido até você
-  apertar Submit.
+  responde (Alias and fake, Real, Ask ou Nothing). Ele só pré-seleciona; nada é preenchido até você
+  apertar o botão de preencher.
 - **Um bloco por site:** os logins salvos daquele site (uma ou mais contas, cada uma com usuário e
   senha) e seu alias de e-mail.
 
@@ -110,7 +110,7 @@ Estes ficam em forma simples porque o cofre não pode ser aberto sem eles ou por
   automatically", "Record which fields are sent", o nível de log e se você aceitou o comunicado de
   primeira execução.
 - **O log de desenvolvimento local.** Vem desligado: nada é registrado até você colocá-lo em Info ou
-  Debug em Configuration. Quando ligado, mantém as últimas 500 entradas. As entradas guardam coisas
+  Debug em Settings. Quando ligado, mantém as últimas 500 entradas. As entradas guardam coisas
   como origens de sites, quantos formulários foram encontrados, tipos de campo e qual resposta uma
   regra escolheu, além de detalhes de erros. A intenção é que não guardem seus valores pessoais nem
   senhas. Elas revelam, sim, quais sites com formulários você visitou, a qualquer pessoa que consiga
@@ -184,7 +184,7 @@ campos enviados) e qualquer login salvo. Desligar o registro de campos enviados 
 entradas, mas não remove as antigas.
 
 Aliases são desativados pelo Dashboard e apagados no site do addy.io; apagar registros não mexe
-neles. **Disconnect addy.io** em Configuration remove a chave armazenada e a permissão. Arquivos de
+neles. **Disconnect addy.io** em Settings remove a chave armazenada e a permissão. Arquivos de
 backup feitos enquanto conectado ainda contêm a chave.
 
 A exclusão é local. Um site guarda o que já recebeu. O log de desenvolvimento é limpo separadamente,

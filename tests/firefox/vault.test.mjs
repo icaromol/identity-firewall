@@ -81,6 +81,16 @@ const button = (label, webdriver = driver) =>
     `no "${label}" button`,
   );
 
+// A profile input, by the text of the label around it.
+const labelled = (label) =>
+  driver.findElement(By.xpath(`//label[normalize-space()="${label}"]/input`));
+
+async function fill(label, value) {
+  const field = await labelled(label);
+  await field.clear();
+  await field.sendKeys(value);
+}
+
 const openTab = async (label, webdriver = driver) => (await button(label, webdriver)).click();
 
 const input = (selector, webdriver = driver) => webdriver.findElement(By.css(selector));
@@ -93,31 +103,33 @@ async function type(selector, value, webdriver = driver) {
 
 test('the Dashboard opens every tab and saves personal data', async () => {
   await driver.get(extensionUrl);
-  await shown('Who knows what about me');
+  await shown('Who knows what');
 
-  await openTab('Backup & recovery');
+  await openTab('Backup');
   await shown('Export backup');
-  await openTab('Resolve differences');
-  await openTab('Configuration');
+  // Nothing differs yet, so there is no such tab.
+  const differences = By.xpath('//button[contains(.,"Resolve differences")]');
+  assert.equal((await driver.findElements(differences)).length, 0);
+  await openTab('Settings');
   await shown('Auto-lock after');
 
   await openTab('Personal data');
-  await type('[placeholder="First name"]', 'Fulana');
-  await type('[placeholder="E-mail"]', USERNAME);
-  await type('[placeholder="Phone"]', '+55 11 90000-0000');
-  await (await button('Save')).click();
+  await fill('First name', 'Fulana');
+  await fill('E-mail', USERNAME);
+  await fill('Phone', '+55 11 90000-0000');
+  await (await button('Save changes')).click();
   await shown('Saved.');
 
   // A fresh page reads the encrypted vault again.
   await driver.get(extensionUrl);
   await openTab('Personal data');
   await driver.wait(
-    async () => (await input('[placeholder="First name"]').getAttribute('value')) === 'Fulana',
+    async () => (await labelled('First name').getAttribute('value')) === 'Fulana',
     15_000,
     'first name not saved',
   );
-  assert.equal(await input('[placeholder="E-mail"]').getAttribute('value'), USERNAME);
-  assert.equal(await input('[placeholder="Phone"]').getAttribute('value'), '+55 11 90000-0000');
+  assert.equal(await labelled('E-mail').getAttribute('value'), USERNAME);
+  assert.equal(await labelled('Phone').getAttribute('value'), '+55 11 90000-0000');
   const data = await send('GET_PERSONAL_DATA');
   assert.equal(data.firstName, 'Fulana');
 });
@@ -164,7 +176,7 @@ test('a backup file holds no plain data and imports into another vault', async (
   await send('SET_PERSONAL_DATA', { firstName: 'Beltrano' }, other.driver);
 
   await other.driver.get(other.extensionUrl);
-  await openTab('Backup & recovery', other.driver);
+  await openTab('Backup', other.driver);
   await type('[placeholder="Choose a backup passphrase"]', FILE_PASSPHRASE, other.driver);
   await (await button('Download backup', other.driver)).click();
   await shown('Backup downloaded.', other.driver);
@@ -184,7 +196,7 @@ test('a backup file holds no plain data and imports into another vault', async (
   }
 
   await driver.get(extensionUrl);
-  await openTab('Backup & recovery');
+  await openTab('Backup');
   await input('[aria-label="Backup file to import"]').sendKeys(file);
   await type('[placeholder="Passphrase of that backup"]', FILE_PASSPHRASE);
   await (await button('Preview import')).click();
@@ -202,9 +214,9 @@ test('a backup file holds no plain data and imports into another vault', async (
   assert.equal((await send('GET_PERSONAL_DATA')).firstName, 'Fulana');
 });
 
-test('the vault locks by itself after the time chosen in Configuration', async () => {
+test('the vault locks by itself after the time chosen in Settings', async () => {
   await driver.get(extensionUrl);
-  await openTab('Configuration');
+  await openTab('Settings');
   await shown('Auto-lock after');
   // Never is the setting until now, however long the browser has been idle.
   assert.equal((await send('VAULT_STATUS')).locked, false);

@@ -228,7 +228,7 @@ async function main() {
       { id: tabId, url: `http://${SITES[0]}/` },
     );
     await popup.goto(`${base}/popup.html`);
-    await popup.getByText('Pending request').first().waitFor();
+    await popup.getByTestId('fields-found').waitFor();
     const answers = popup.locator('select');
     await answers.nth(0).selectOption('real');
     await answers.nth(1).selectOption('synthetic');
@@ -253,7 +253,7 @@ async function main() {
     await dashboard.getByRole('button', { name: 'Personal data' }).click();
     await dashboard.waitForTimeout(SETTLE_MS);
     await shotWithoutCut(dashboard, '04-personal-data.png');
-    await dashboard.getByRole('button', { name: 'Backup & recovery' }).click();
+    await dashboard.getByRole('button', { name: 'Backup', exact: true }).click();
     await dashboard.getByPlaceholder('Choose a backup passphrase').fill('an example passphrase');
     await dashboard.mouse.click(900, 600);
     await dashboard.waitForTimeout(SETTLE_MS);

@@ -10,6 +10,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures/extension';
 import { type FixtureServer, startFixtureServer } from './fixtures/server';
 
+const FILL_BUTTON = /^Fill (\d+ fields?|nothing)$/;
 type ChromeApi = {
   chrome: {
     runtime: { sendMessage: (m: unknown) => Promise<{ ok: boolean; data: unknown }> };
@@ -146,11 +147,11 @@ test('connect when needed, one alias per site, created only by the click, then d
 
   await connect.getByPlaceholder('addy.io API key').fill(KEY);
   await connect.getByRole('button', { name: 'Connect addy.io' }).click();
-  await expect(popup.getByText('Submit creates one')).toBeVisible();
+  await expect(popup.getByText('filling creates one')).toBeVisible();
   expect(addy.calls).toEqual(['GET /account-details', 'GET /domain-options']);
   await expect(field).toHaveValue('');
 
-  await popup.getByRole('button', { name: 'Submit' }).dblclick();
+  await popup.getByRole('button', { name: FILL_BUTTON }).dblclick();
   await expect(field).toHaveValue(ALIAS);
   expect(addy.calls.filter((call) => call === 'POST /aliases')).toHaveLength(1);
 
@@ -163,8 +164,9 @@ test('connect when needed, one alias per site, created only by the click, then d
   const dashboard = await context.newPage();
   dashboard.on('dialog', (dialog) => dialog.accept());
   await dashboard.goto(`chrome-extension://${extensionId}/options.html`);
-  const row = dashboard.getByTestId('site-alias');
-  await expect(row).toContainText(site.origin);
+  const card = dashboard.getByRole('article').filter({ hasText: site.origin });
+  await card.getByText('Details').click();
+  const row = card.getByTestId('site-alias');
   await expect(row).toContainText(ALIAS);
   await row.getByRole('button', { name: 'Disable alias' }).click();
   await expect(row).toContainText('disabled');
@@ -179,7 +181,7 @@ test('a failure never fills the real e-mail in its place', async ({ context, ext
   const setup = await setUpVault(context, extensionId);
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Settings' }).click();
   const connect = options.getByTestId('addy-connect');
 
   await connect.getByPlaceholder('addy.io API key').fill('wrong-key');
@@ -193,7 +195,7 @@ test('a failure never fills the real e-mail in its place', async ({ context, ext
   const page = await openSite(context, setup, site.origin);
   const popup = await openPopupFor(context, extensionId, site.origin);
   addy.offline = true;
-  await popup.getByRole('button', { name: 'Submit' }).click();
+  await popup.getByRole('button', { name: FILL_BUTTON }).click();
   await expect(popup.getByText('Could not reach addy.io')).toBeVisible();
   await expect(page.locator('#email')).toHaveValue('');
 });

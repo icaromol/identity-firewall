@@ -38,7 +38,7 @@ The Firewall detects each field a site is asking for, classifies it by type (ema
 
 ### Example approval UI (design mockups)
 
-The two mockups below are design sketches, not screenshots. The built popup is simpler: a "Pending request" section lists each detected field with its sensitivity, an "(optional)" tag where it applies, and a dropdown of the responses available for that field. The Policy Engine pre-fills every field it can resolve, a field it leaves at Ask with no rule starts on the user's default behaviour (Alias and fake, Real, Ask or Deny; [ADR-027](adr/ADR-027-default-behaviour.md)), which only pre-selects and never fills by itself, and a "Deny optional" button sets every optional field to Deny in one click. Only the profile fields ([ADR-025](adr/ADR-025-full-profile.md)) and your custom fields ([ADR-026](adr/ADR-026-custom-fields.md)) are recognised; radios and checkboxes never are, and a required field that is not recognised is listed to be filled by hand.
+The two mockups below are design sketches, not screenshots. The built popup is simpler: under the site's address it shows one row per recognised field, with the page's label and a dropdown of the responses available for that field. Under the label, when they apply, are the kind of data, "Highly sensitive" and "optional". The Policy Engine pre-fills every field it can resolve, a field it leaves at Ask with no rule starts on the user's default behaviour (Alias and fake, Real, Ask or Nothing; [ADR-027](adr/ADR-027-default-behaviour.md)), which only pre-selects and never fills by itself, and a "Deny optional fields" button under "More options" sets every optional field to Nothing in one click. Only the profile fields ([ADR-025](adr/ADR-025-full-profile.md)) and your custom fields ([ADR-026](adr/ADR-026-custom-fields.md)) are recognised; radios and checkboxes never are, and a required field that is not recognised is listed to be filled by hand.
 
 A site requesting seven fields might surface like this:
 
@@ -83,7 +83,7 @@ A variant surfaced elsewhere in the design frames the same idea with explicit pe
 └──────────────────────────────────┘
 ```
 
-Both are expressions of the same rule: **required fields get reviewed and consciously authorized; optional fields are denied unless the user asks otherwise.** The design sketched three top-level actions: **Approve all**, **Approve selected**, **Deny**. Only the per-field choice and "Deny optional" were built; there is no "Approve all" button, because the Policy Engine already pre-fills what it can resolve.
+Both are expressions of the same rule: **required fields get reviewed and consciously authorized; optional fields are denied unless the user asks otherwise.** The design sketched three top-level actions: **Approve all**, **Approve selected**, **Deny**. Only the per-field choice and "Deny optional fields" were built; there is no "Approve all" button, because the Policy Engine already pre-fills what it can resolve.
 
 ## The four response types
 
@@ -198,7 +198,7 @@ Authorization:
 Fingerprint
 ```
 
-The Dashboard view also joins it with the record of submitted fields ([ADR-021](adr/ADR-021-submission-history-labels-only.md)), by site and by data type. Two views aggregate this history into a standing answer to **"What does this site know about me?"**: a per-site section in the popup, and a "Who knows what about me" tab in the Dashboard (Options page) that lists every origin with a recorded disclosure or denial. The sketch below is a mockup; it shows an identity name and a username field that the built views do not have.
+The Dashboard view also joins it with the record of submitted fields ([ADR-021](adr/ADR-021-submission-history-labels-only.md)), by site and by data type. Two views aggregate this history into a standing answer to **"What does this site know about me?"**: a per-site section in the popup, and a "Who knows what" tab in the Dashboard (Options page) that lists every origin with a recorded disclosure or denial. The sketch below is a mockup; it shows an identity name and a username field that the built views do not have.
 
 ```text
 GITHUB

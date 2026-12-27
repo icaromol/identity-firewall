@@ -4,7 +4,9 @@ import {
   countSites,
   filterExposure,
   groupByType,
+  shortDay,
   summarizeExposure,
+  summaryChips,
 } from '../../../../stores/shared/dataExposure';
 
 const ledger = (
@@ -93,5 +95,57 @@ describe('summarizeExposure', () => {
       ['email', ['https://b.example', 'https://a.example']],
       ['phone', ['https://a.example']],
     ]);
+  });
+});
+
+describe('one card per site', () => {
+  const entry = {
+    origin: 'https://shop.example',
+    at: 1,
+    requestedFields: ['firstName', 'lastName', 'email', 'phone'] as const,
+    disclosedFields: { firstName: 'synthetic', lastName: 'synthetic', email: 'alias' } as const,
+    authorizationMethod: null,
+    deniedFields: ['phone'] as const,
+  };
+  const ledger = [
+    {
+      ...entry,
+      requestedFields: [...entry.requestedFields],
+      deniedFields: [...entry.deniedFields],
+    },
+  ];
+
+  it('lists each type of data once, under how the site got it', () => {
+    const [site] = summarizeExposure(ledger, []);
+    expect(summaryChips(site?.records ?? [])).toEqual([
+      { label: 'Alias', fields: 'e-mail' },
+      { label: 'Fake', fields: 'first name, last name' },
+      { label: 'Nothing', fields: 'phone' },
+    ]);
+  });
+
+  it('puts real data first, even when the site also got a fake one', () => {
+    const [site] = summarizeExposure(ledger, [
+      {
+        origin: 'https://shop.example',
+        at: 2,
+        fields: [{ label: 'Mail', filledByExtension: false, dataType: 'email' }],
+      },
+    ]);
+    expect(summaryChips(site?.records ?? [])[0]).toEqual({ label: 'Real', fields: 'e-mail' });
+  });
+
+  it('finds a site by the name of a field it got', () => {
+    const sites = summarizeExposure(ledger, []);
+    const found = filterExposure(sites, { search: 'phone', type: '', outcome: '' });
+    expect(found.map((site) => site.records.map((r) => r.type))).toEqual([['phone']]);
+    expect(filterExposure(sites, { search: 'birth', type: '', outcome: '' })).toEqual([]);
+  });
+
+  it('dates a card as today, a day, or a day with its year', () => {
+    const now = new Date(2026, 11, 27, 12).getTime();
+    expect(shortDay(new Date(2026, 11, 27, 1).getTime(), now)).toBe('today');
+    expect(shortDay(new Date(2026, 11, 12).getTime(), now)).toBe('12 Dec');
+    expect(shortDay(new Date(2025, 11, 12).getTime(), now)).toBe('12 Dec 2025');
   });
 });
