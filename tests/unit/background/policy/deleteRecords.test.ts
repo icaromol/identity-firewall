@@ -45,7 +45,7 @@ const storage = async () => JSON.stringify(await fakeBrowser.storage.local.get(n
 const deletions = [
   { type: 'DELETE_SITE_RECORDS', payload: { origin: A } },
   { type: 'DELETE_ALL_RECORDS' },
-  { type: 'DELETE_CREDENTIAL', payload: { origin: A, kind: 'password' } },
+  { type: 'DELETE_CREDENTIAL', payload: { origin: A, kind: 'password', username: `user@${A}` } },
 ];
 
 beforeEach(async () => {

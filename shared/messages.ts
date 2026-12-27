@@ -512,7 +512,11 @@ export type SaveCredentialMessage = z.infer<typeof SaveCredentialMessageSchema>;
 
 export const DeleteCredentialMessageSchema = z.object({
   type: z.literal('DELETE_CREDENTIAL'),
-  payload: z.object({ origin: z.string(), kind: z.enum(['password', 'passkey']) }),
+  payload: z.object({
+    origin: z.string(),
+    kind: z.enum(['password', 'passkey']),
+    username: z.string().nullable(),
+  }),
 });
 export type DeleteCredentialMessage = z.infer<typeof DeleteCredentialMessageSchema>;
 
@@ -579,10 +583,10 @@ export const FillCredentialMessageSchema = z.object({
 });
 export type FillCredentialMessage = z.infer<typeof FillCredentialMessageSchema>;
 
-// The labels of the fields that Fill would write on this site, before the click.
+// The labels of the fields that Fill would write for one account of this site, before the click.
 export const PreviewCredentialFillMessageSchema = z.object({
   type: z.literal('PREVIEW_CREDENTIAL_FILL'),
-  payload: z.object({ origin: z.string() }),
+  payload: z.object({ origin: z.string(), username: z.string().nullable() }),
 });
 export type PreviewCredentialFillMessage = z.infer<typeof PreviewCredentialFillMessageSchema>;
 export type PreviewCredentialFillResponse = string[];

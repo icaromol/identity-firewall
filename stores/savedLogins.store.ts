@@ -45,10 +45,10 @@ export const useSavedLoginsStore = defineStore('savedLogins', {
     },
 
     /** True once the login is gone. */
-    async deleteLogin({ origin, kind }: SavedLogin): Promise<boolean> {
+    async deleteLogin({ origin, kind, username }: SavedLogin): Promise<boolean> {
       const message: DeleteCredentialMessage = {
         type: 'DELETE_CREDENTIAL',
-        payload: { origin, kind },
+        payload: { origin, kind, username },
       };
       let error: string | null = null;
       try {

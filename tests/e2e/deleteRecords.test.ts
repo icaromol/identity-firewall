@@ -167,7 +167,10 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   const refused = await sendFromContentScript(filled, [
     { type: 'DELETE_SITE_RECORDS', payload: { origin: site.origin } },
     { type: 'DELETE_ALL_RECORDS' },
-    { type: 'DELETE_CREDENTIAL', payload: { origin: site.origin, kind: 'password' } },
+    {
+      type: 'DELETE_CREDENTIAL',
+      payload: { origin: site.origin, kind: 'password', username: 'first-user' },
+    },
     { type: 'GET_SAVED_LOGINS' },
   ]);
   expect(refused).toEqual(Array(4).fill({ ok: false, error: 'NOT_ALLOWED' }));

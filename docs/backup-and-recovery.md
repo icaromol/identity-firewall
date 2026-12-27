@@ -116,7 +116,7 @@ What happens to the data:
 
 ### Resolve differences
 
-When the two hold different values for the same thing (the login or alias of a site, a personal
+When the two hold different values for the same thing (the password of one username on a site, the alias of a site, a personal
 data field, a rule, the fake e-mail of a site both had sent one, the addy.io account), both are
 kept and **this device's is used**. The **Resolve differences** tab lists them: choose one by
 one or all at once. Passwords are shown only when you press **Show passwords**. The value you

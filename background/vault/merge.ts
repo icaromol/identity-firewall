@@ -18,6 +18,7 @@ import {
   type SiteRoot,
   type Stamp,
   type SubmissionEntry,
+  usernameOf,
   type VaultIndex,
 } from '../../shared/vault-schema';
 import { itemKey, stamp, versionId } from './stamps';
@@ -35,7 +36,7 @@ type Item = Conflict['item'];
 export function keyOf(item: Item): string {
   switch (item.type) {
     case 'login':
-      return itemKey.login(item.origin, item.value.kind);
+      return itemKey.login(item.origin, item.value.kind, usernameOf(item.value));
     case 'alias':
       return itemKey.alias(item.origin, item.value.field);
     case 'personal':
@@ -386,7 +387,9 @@ const site = (origin: string | null) => origin ?? 'all sites';
 export function describeItem(item: Item): string {
   switch (item.type) {
     case 'login':
-      return `${item.value.kind === 'passkey' ? 'Passkey' : 'Login'} for ${item.origin}`;
+      return item.value.kind === 'passkey'
+        ? `Passkey for ${item.origin}`
+        : `Login for ${item.origin} (${item.value.username ?? 'no username'})`;
     case 'alias':
       return `E-mail alias for ${item.origin}`;
     case 'personal':

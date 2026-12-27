@@ -9,7 +9,7 @@ import type {
   VaultBackupBundle,
 } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
-import type { Conflict, SiteRoot } from '../../shared/vault-schema';
+import { type Conflict, isAccount, type SiteRoot, usernameOf } from '../../shared/vault-schema';
 import { generateSyntheticValue } from '../firewall/syntheticGenerator';
 import { deriveServiceIdentityKeypair } from '../identity/derive';
 import { openBackup } from './export';
@@ -102,8 +102,8 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
   const { index, personalData, sitePayloads } = snapshot;
   switch (other.type) {
     case 'login': {
-      const value = sitePayloads[other.origin]?.credentials.find(
-        (c) => c.kind === other.value.kind,
+      const value = sitePayloads[other.origin]?.credentials.find((c) =>
+        isAccount(c, other.value.kind, usernameOf(other.value)),
       );
       return value ? { ...other, value } : null;
     }

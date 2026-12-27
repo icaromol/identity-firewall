@@ -64,7 +64,7 @@ under each passkey you add. Three parts, each encrypted separately:
 - **Your default behaviour:** which answer the popup preselects for a field no rule
   answers (Alias and fake, Real, Ask or Deny). It only preselects; nothing is filled until
   you press Submit.
-- **One block per site:** that site's saved logins (username and password) and its e-mail
+- **One block per site:** that site's saved logins (one or more accounts, each a username and password) and its e-mail
   alias.
 
 ### Not encrypted (`storage.local`)

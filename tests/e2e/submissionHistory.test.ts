@@ -313,7 +313,9 @@ test('a saved login lists the fields it will fill before the click', async ({
 <label>Senha <input type="password" name="pw" autocomplete="current-password"></label></form>`,
   );
   await expect
-    .poll(() => send(setup, 'PREVIEW_CREDENTIAL_FILL', { origin: site.origin }))
+    .poll(() =>
+      send(setup, 'PREVIEW_CREDENTIAL_FILL', { origin: site.origin, username: 'login-user' }),
+    )
     .toEqual(['Usuario', 'Senha']);
 
   const popup = await openPopup(context, extensionId);

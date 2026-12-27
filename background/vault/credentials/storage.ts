@@ -6,10 +6,12 @@
 import { base64ToBytes } from '../../../shared/bytes';
 import type { SavedLogin } from '../../../shared/messages';
 import type { CanonicalOrigin } from '../../../shared/origin';
-import type {
-  CredentialRecord,
-  ServiceIdentityMeta,
-  SitePayload,
+import {
+  type CredentialRecord,
+  isAccount,
+  type ServiceIdentityMeta,
+  type SitePayload,
+  usernameOf,
 } from '../../../shared/vault-schema';
 import { createServiceIdentity } from '../../identity/storage';
 import { deriveSitePayloadKey } from '../siteKey';
@@ -58,7 +60,7 @@ export async function listSavedLogins(): Promise<SavedLogin[]> {
         return credentials.map((credential) => ({
           origin,
           kind: credential.kind,
-          username: credential.kind === 'password' ? credential.username : null,
+          username: usernameOf(credential),
         }));
       }),
   );
@@ -90,13 +92,14 @@ export async function saveCredential(
   const blob = { payloadStorageKey: meta.payloadStorageKey, siteKey };
   await updateTiers(blob, ({ index: current, site }) => {
     const draft = site as SitePayload;
-    const previous = draft.credentials.find((c) => c.kind === credential.kind);
+    const username = usernameOf(credential);
+    const previous = draft.credentials.find((c) => isAccount(c, credential.kind, username));
     // Saving the same login again is not a change.
     if (JSON.stringify(previous) === JSON.stringify(credential)) return {};
-    const filtered = draft.credentials.filter((c) => c.kind !== credential.kind);
+    const others = draft.credentials.filter((c) => c !== previous);
     return {
-      site: { ...draft, credentials: [...filtered, credential] },
-      index: stamp(current, itemKey.login(origin, credential.kind), {
+      site: { ...draft, credentials: [...others, credential] },
+      index: stamp(current, itemKey.login(origin, credential.kind, username), {
         replaced: previous !== undefined,
       }),
     };
@@ -107,17 +110,18 @@ export async function saveCredential(
 export async function deleteCredential(
   origin: CanonicalOrigin,
   kind: CredentialRecord['kind'],
+  username: string | null,
 ): Promise<void> {
   const site = await resolveSite(origin);
   if (!site) {
     return; // origin never had a Service Identity created -- nothing to delete
   }
 
-  const key = itemKey.login(origin, kind);
+  const key = itemKey.login(origin, kind, username);
   const blob = { payloadStorageKey: site.meta.payloadStorageKey, siteKey: site.siteKey };
   await updateTiers(blob, ({ index, conflicts, site: draft }) => {
     const payload = draft as SitePayload;
-    const filtered = payload.credentials.filter((c) => c.kind !== kind);
+    const filtered = payload.credentials.filter((c) => !isAccount(c, kind, username));
     if (filtered.length === payload.credentials.length) return {};
     return {
       site: { ...payload, credentials: filtered },

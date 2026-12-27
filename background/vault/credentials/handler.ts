@@ -24,7 +24,7 @@ import type {
   TakeAutoSaveNoticeResponse,
 } from '../../../shared/messages';
 import { normalizeOrigin } from '../../../shared/origin';
-import type { CredentialRecord } from '../../../shared/vault-schema';
+import { type CredentialRecord, isAccount } from '../../../shared/vault-schema';
 import { updateBadgeForTab } from '../../badge';
 import { assertExtensionPage } from '../../extensionPageGuard';
 import { detectLoginForm } from '../../firewall/loginDetector';
@@ -59,7 +59,8 @@ export async function handleDeleteCredential(
   ctx: { sender: Browser.runtime.MessageSender },
 ): Promise<DeleteCredentialResponse> {
   assertExtensionPage(ctx.sender);
-  await deleteCredential(normalizeOrigin(message.payload.origin), message.payload.kind);
+  const { origin, kind, username } = message.payload;
+  await deleteCredential(normalizeOrigin(origin), kind, username);
 }
 
 export async function handleGetPendingCredential(
@@ -143,7 +144,9 @@ export async function handlePreviewCredentialFill(
   message: PreviewCredentialFillMessage,
 ): Promise<PreviewCredentialFillResponse> {
   const origin = normalizeOrigin(message.payload.origin);
-  const credential = (await getCredentials(origin)).find((c) => c.kind === 'password');
+  const credential = (await getCredentials(origin)).find((c) =>
+    isAccount(c, 'password', message.payload.username),
+  );
   if (credential?.kind !== 'password') return [];
 
   const plan = await planCredentialFill(origin, credential);

@@ -236,8 +236,9 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 ## Importing a backup
 
 - There is no automatic sync. A vault learns about the other only when you import its file.
-- A site holds one login. Where two vaults have different accounts for the same site, you keep
-  one of them when resolving.
+- Accounts with different usernames on the same site are all kept. Where two vaults have the
+  same username with different passwords, you keep one of the passwords when resolving.
+  Changing a username is a new account: the old one stays until you delete it.
 - A site that both vaults had sent a fake e-mail knows two. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older

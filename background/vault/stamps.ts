@@ -7,7 +7,8 @@ import type { Stamp, VaultIndex } from '../../shared/vault-schema';
 const key = (...parts: string[]) => JSON.stringify(parts);
 
 export const itemKey = {
-  login: (origin: string, kind: string) => key('login', origin, kind),
+  login: (origin: string, kind: string, username: string | null) =>
+    key('login', origin, kind, username ?? ''),
   alias: (origin: string, field: string) => key('alias', origin, field),
   personal: (field: string) => key('personal', field),
   custom: (id: string) => key('custom', id),

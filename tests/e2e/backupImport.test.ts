@@ -214,7 +214,11 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     await preview(options, file);
     await expect(list).toContainText('Nothing in this file would change your vault.');
 
-    await send(a, 'DELETE_CREDENTIAL', { origin: onlyFirst.origin, kind: 'password' });
+    await send(a, 'DELETE_CREDENTIAL', {
+      origin: onlyFirst.origin,
+      kind: 'password',
+      username: 'me',
+    });
     await preview(options, await exportFile(first, extensionId));
     await expect(list).toContainText(`Remove: Login for ${onlyFirst.origin}`);
     await list.getByRole('button', { name: 'Import', exact: true }).click();

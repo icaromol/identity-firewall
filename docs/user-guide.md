@@ -209,7 +209,9 @@ that includes your real data, and you would not see it. See
 
 ## 7. Logins
 
-The extension keeps one login per site.
+The extension keeps one password per username on each site, so a site can hold several
+accounts. Saving a different username adds an account; saving the same username again
+replaces its password. A site has at most one passkey.
 
 - **Capture:** when you submit a form that has a password field and the extension
   recognizes the login, the popup shows **Save this login?** with Save and Discard. The
@@ -221,9 +223,10 @@ The extension keeps one login per site.
 - **Generate password:** the popup's **Generate password** section creates a random
   20-character password. You can copy it, or enter a site (prefilled with the current
   one) and a username and press **Save credential**.
-- **Saved logins:** the popup lists the login saved for the current site. It shows the
-  username and the password in plain text, and a **Fill** button. Fill writes into the
-  login form it detected and lists the fields it would write first.
+- **Saved logins:** the popup shows a login saved for the current site: the username and
+  the password in plain text, and a **Fill** button. When the site has several accounts, a
+  drop-down above it picks which one is shown and filled. Fill writes into the login form
+  it detected and lists the fields it would write first.
 
 A saved login is only filled when you press Fill. There is no automatic login fill yet.
 
@@ -286,7 +289,8 @@ confirm first.
 - **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
   recorded as sent to it.
 - **Delete all records**: the same for every site.
-- **Delete login**, under **Saved logins**: removes that one saved login.
+- **Delete login**, under **Saved logins**: removes that one saved login. A site with
+  several accounts has one row, and one button, for each.
 
 Deleting records keeps your firewall rules, Safe Mode choices and saved logins. Deleting a
 login keeps the records. All of it is local: **the site keeps whatever it already

@@ -172,7 +172,7 @@ describe('importing a backup into an existing vault', () => {
     const changes = await vault.previewBackupImport(file, FILE_PASS);
 
     expect(await storage()).toBe(before);
-    expect(changes).toContainEqual({ kind: 'add', label: `Login for ${THEIRS}` });
+    expect(changes).toContainEqual({ kind: 'add', label: `Login for ${THEIRS} (me)` });
     expect(changes).toContainEqual({ kind: 'add', label: 'Personal data: National ID' });
     expect(JSON.stringify(changes)).not.toMatch(/their-password|123\.456/);
   });
@@ -263,7 +263,7 @@ describe('importing a backup into an existing vault', () => {
     fakeBrowser.reset();
     vault = await load();
     await vault.restoreVaultBackup(old, FILE_PASS, PASS);
-    await vault.deleteCredential(BOTH, 'password');
+    await vault.deleteCredential(BOTH, 'password', 'me');
     await vault.setPersonalData({ street: '' });
     await vault.deletePolicy({ kind: 'global' }, 'firstName');
     await vault.setHighTrustOrigin(BOTH, false);
@@ -372,7 +372,7 @@ describe('differences', () => {
     const list = await vault.listDivergences();
     expect(list.map((d) => d.label)).toEqual([
       `E-mail alias for ${BOTH}`,
-      `Login for ${BOTH}`,
+      `Login for ${BOTH} (me)`,
       'Personal data: First name',
       'Rule for Phone on all sites',
     ]);
@@ -436,11 +436,13 @@ describe('differences', () => {
   it('deleting a login discards the other password waiting for it', async () => {
     await twoDifferingVaults();
 
-    await vault.deleteCredential(BOTH, 'password');
+    await vault.deleteCredential(BOTH, 'password', 'me');
 
     const { conflicts } = await vault.readSnapshot();
     expect(JSON.stringify(conflicts)).not.toContain('their-secret');
-    expect((await vault.listDivergences()).map((d) => d.label)).not.toContain(`Login for ${BOTH}`);
+    expect((await vault.listDivergences()).map((d) => d.label)).not.toContain(
+      `Login for ${BOTH} (me)`,
+    );
   });
 });
 
@@ -689,7 +691,7 @@ describe('a file that would damage the vault is refused whole', () => {
     const bad = await craft((p) => {
       p.index.stamps = {
         [records]: { at: 1e300, deleted: true },
-        [JSON.stringify(['login', BOTH, 'password'])]: { at: 1e300, deleted: true },
+        [JSON.stringify(['login', BOTH, 'password', 'me'])]: { at: 1e300, deleted: true },
       };
     });
     await newVault();
@@ -738,7 +740,7 @@ describe('a value and its change time are written together', () => {
   }
 
   it.each<[string, () => Promise<unknown>, () => Promise<unknown>]>([
-    ['login', () => vault.deleteCredential(BOTH, 'password'), () => logins(BOTH)],
+    ['login', () => vault.deleteCredential(BOTH, 'password', 'me'), () => logins(BOTH)],
     [
       'personal data',
       () => vault.setPersonalData({ street: '' }),
@@ -763,7 +765,7 @@ describe('a value and its change time are written together', () => {
 
   it('a login created again survives a worker that stops after its first write', async () => {
     await save(BOTH, 'p');
-    await vault.deleteCredential(BOTH, 'password');
+    await vault.deleteCredential(BOTH, 'password', 'me');
     const file = await exportFile();
     const real = fakeBrowser.storage.local.set.bind(fakeBrowser.storage.local);
     let writes = 0;
@@ -858,8 +860,8 @@ describe('a kept value survives the other device keeping its own', () => {
   it('does not take the password the other device changed afterwards', async () => {
     await bothKeepTheirOwn(
       () => vault.saveCredential(BOTH, password('a', 'work')),
-      () => vault.saveCredential(BOTH, password('b', 'home')),
-      () => vault.saveCredential(BOTH, password('b2', 'home')),
+      () => vault.saveCredential(BOTH, password('b', 'work')),
+      () => vault.saveCredential(BOTH, password('b2', 'work')),
     );
 
     expect(await logins(BOTH)).toEqual(['a']);

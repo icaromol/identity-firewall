@@ -33,6 +33,10 @@ produce different fake values and site keys for the same site.
 - **A damaged or hostile file is refused whole**, before anything is read for writing: a site
   entry filed under another site, an origin that is not canonical, a secret or salt that is not
   32 bytes of base64, or a change time more than 24 hours ahead of this device's clock.
+- **An account is a username.** A login is keyed by site, kind and username, so two usernames
+  on a site are two items, both kept and never a difference. The same username with two
+  passwords is one item with two values, listed like any other. A passkey is keyed by site
+  alone. The popup picks which account to fill and the Dashboard deletes them one by one.
 - **Both values are kept** when they differ and neither replaced the other: logins, aliases,
   personal data, rules, the addy.io account. This device's is used until the user picks. The
   alternatives live in their own encrypted blob, because they can hold passwords.
@@ -49,7 +53,8 @@ produce different fake values and site keys for the same site.
 
 - Backups carry the change times, version names, extra roots and unresolved differences.
 - The first export of items with no version name writes to the vault.
-- A site still holds one login: choosing between two accounts drops one.
+- A site holds one password per username and at most one passkey. A different username is a
+  new account, not a difference; changing a username makes a new account and leaves the old.
 - Ordering depends on device clocks. A clock more than 24 hours ahead produces files that
   other devices refuse, including for restore.
 - A vault with many sites is rewritten whole on each import or resolution, within the

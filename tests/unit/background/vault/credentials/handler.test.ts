@@ -71,7 +71,7 @@ describe('credentials handlers', () => {
 
     const deleteMessage: DeleteCredentialMessage = {
       type: 'DELETE_CREDENTIAL',
-      payload: { origin: 'https://example.com', kind: 'password' },
+      payload: { origin: 'https://example.com', kind: 'password', username: 'alice' },
     };
     vi.spyOn(fakeBrowser.runtime, 'getURL').mockReturnValue('chrome-extension://self/');
     await handleDeleteCredential(deleteMessage, {
@@ -286,7 +286,10 @@ describe('handleFillCredential (Phase 5 M5)', () => {
     }));
     await recordFormDetection(origin, [{ ...loginForm, fields: labelled }], 1, 0);
     const preview = () =>
-      handlePreviewCredentialFill({ type: 'PREVIEW_CREDENTIAL_FILL', payload: { origin } });
+      handlePreviewCredentialFill({
+        type: 'PREVIEW_CREDENTIAL_FILL',
+        payload: { origin, username: 'u' },
+      });
 
     expect(await preview()).toEqual([]);
     await handleSaveCredential({

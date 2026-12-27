@@ -11,7 +11,7 @@ import type {
   MessageResponse,
   PreviewCredentialFillMessage,
 } from '../shared/messages';
-import type { CredentialRecord } from '../shared/vault-schema';
+import type { CredentialRecord, PasswordCredential } from '../shared/vault-schema';
 import { resolveActiveTab } from './shared/activeTab';
 
 export interface SavedCredentialsStoreState {
@@ -24,6 +24,8 @@ export interface SavedCredentialsStoreState {
   fillError: string | null;
   // What Fill would write on this page; null until known.
   fillLabels: string[] | null;
+  // Which of the site's password accounts the popup shows and Fill writes.
+  selected: number;
 }
 
 export const useSavedCredentialsStore = defineStore('savedCredentials', {
@@ -36,7 +38,20 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
     filling: null,
     fillError: null,
     fillLabels: null,
+    selected: 0,
   }),
+  getters: {
+    passwords: (state): PasswordCredential[] =>
+      state.credentials.filter((c) => c.kind === 'password'),
+    // The selected password account, then the passkey if there is one.
+    shown(): CredentialRecord[] {
+      const account = this.passwords[this.selected];
+      return [
+        ...(account ? [account] : []),
+        ...this.credentials.filter((c) => c.kind === 'passkey'),
+      ];
+    },
+  },
   actions: {
     async fetchCredentials(): Promise<void> {
       this.status = 'loading';
@@ -57,7 +72,8 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
         if (response.ok) {
           this.credentials = response.data;
           this.status = 'loaded';
-          if (response.data.some((c) => c.kind === 'password')) await this.fetchFillLabels();
+          this.selected = 0;
+          await this.fetchFillLabels();
         } else {
           this.error = response.error;
           this.status = 'error';
@@ -71,15 +87,23 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
     // A failure here only costs the preview, never the list itself.
     async fetchFillLabels(): Promise<void> {
       this.fillLabels = null;
-      if (this.origin === null) return;
+      const account = this.passwords[this.selected];
+      if (this.origin === null || !account) return;
       try {
         const message: PreviewCredentialFillMessage = {
           type: 'PREVIEW_CREDENTIAL_FILL',
-          payload: { origin: this.origin },
+          payload: { origin: this.origin, username: account.username },
         };
         const response: MessageResponse<string[]> = await browser.runtime.sendMessage(message);
-        if (response.ok) this.fillLabels = response.data;
+        if (response.ok && this.passwords[this.selected] === account) {
+          this.fillLabels = response.data;
+        }
       } catch {}
+    },
+
+    async select(index: number): Promise<void> {
+      this.selected = index;
+      await this.fetchFillLabels();
     },
 
     async fill(credential: CredentialRecord): Promise<void> {

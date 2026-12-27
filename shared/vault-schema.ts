@@ -276,6 +276,17 @@ export const CredentialRecordSchema = z.discriminatedUnion('kind', [
 ]);
 export type CredentialRecord = z.infer<typeof CredentialRecordSchema>;
 
+// A site holds one passkey and one password per username (ADR-024). No username
+// and an empty one are the same account.
+export const usernameOf = (credential: CredentialRecord) =>
+  credential.kind === 'password' ? credential.username : null;
+
+export const isAccount = (
+  credential: CredentialRecord,
+  kind: CredentialRecord['kind'],
+  username: string | null,
+) => credential.kind === kind && (usernameOf(credential) ?? '') === (username ?? '');
+
 // Bare credential kind, without the rest of a full CredentialRecord --
 // needed by ServiceIdentityMetaSchema below (ADR-015's index tier) to
 // record WHICH kinds exist for an origin without ever storing their values.
@@ -525,9 +536,12 @@ export const SitePayloadSchema = z.object({
   origin: z.string(), // redundant with the index entry -- lets a standalone decrypt sanity-check it landed on the RIGHT site's blob, not a misrouted one
   credentials: z
     .array(CredentialRecordSchema)
-    .refine((credentials) => new Set(credentials.map((c) => c.kind)).size === credentials.length, {
-      message: 'at most one credential per kind is allowed per service identity',
-    }),
+    .refine(
+      (credentials) =>
+        new Set(credentials.map((c) => JSON.stringify([c.kind, usernameOf(c) ?? '']))).size ===
+        credentials.length,
+      { message: 'at most one passkey and one password per username is allowed per site' },
+    ),
   aliases: z.array(AliasRecordSchema),
 });
 export type SitePayload = z.infer<typeof SitePayloadSchema>;
