@@ -1,0 +1,27 @@
+---
+import * as privacy from '../../../PRIVACY.md';
+import Base from '../layouts/Base.astro';
+import { REPO } from '../i18n';
+
+// The page is PRIVACY.md itself, so it cannot drift. Only its repository links change.
+const html = (await privacy.compiledContent()).replace(
+  /href="(?!https?:|#)/g,
+  `href="${REPO}/blob/main/`,
+);
+---
+
+<Base
+  lang="en"
+  page="privacy/"
+  title="Privacy · Identity Firewall"
+  description="What the Identity Firewall extension stores, where, and what leaves your device."
+>
+  <article class="prose">
+    <Fragment set:html={html} />
+    <h2 id="this-website">This website</h2>
+    <p>
+      This website has no analytics, no cookies and makes no requests to third parties. It is hosted
+      on Vercel, which logs visits.
+    </p>
+  </article>
+</Base>

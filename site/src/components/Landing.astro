@@ -1,0 +1,96 @@
+---
+import Base from '../layouts/Base.astro';
+import { landing, REPO, type Lang } from '../i18n';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = landing[lang];
+const shots = [
+  ['popup', 720, 920],
+  ['menu', 1320, 920],
+  ['dashboard', 2000, 1040],
+] as const;
+---
+
+<Base lang={lang} page="" title={t.title} description={t.description}>
+  <section class="hero">
+    <h1>{t.headline}</h1>
+    <p class="lead">{t.lead}</p>
+    <p class="status">{t.status}</p>
+    <p class="actions">
+      <a class="button" href="#install">{t.installCta}</a>
+      <a class="button ghost" href={REPO}>{t.sourceCta}</a>
+    </p>
+  </section>
+
+  <section id="what" aria-labelledby="what-title">
+    <h2 id="what-title">{t.whatTitle}</h2>
+    {t.what.map((text) => <p>{text}</p>)}
+  </section>
+
+  <section id="how" aria-labelledby="how-title">
+    <h2 id="how-title">{t.howTitle}</h2>
+    <ol class="cards">
+      {
+        t.steps.map(([title, text]) => (
+          <li>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <h3>{t.alsoTitle}</h3>
+    <ul>
+      {t.also.map((text) => <li>{text}</li>)}
+    </ul>
+  </section>
+
+  <section aria-labelledby="shots-title">
+    <h2 id="shots-title">{t.shotsTitle}</h2>
+    <p>{t.shotsNote}</p>
+    <div class="shots">
+      {
+        shots.map(([name, width, height]) => (
+          <figure class={name}>
+            <img
+              src={`/screenshots/${name}.png`}
+              alt={t.shots[name][1]}
+              width={width}
+              height={height}
+              loading="lazy"
+            />
+            <figcaption>{t.shots[name][0]}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="install" aria-labelledby="install-title">
+    <h2 id="install-title">{t.installTitle}</h2>
+    <p>{t.installNeeds}</p>
+    <pre tabindex="0"><code>git clone {REPO}.git
+cd identity-firewall
+pnpm install
+pnpm build</code></pre>
+    <h3>{t.chromeTitle}</h3>
+    <p>{t.chrome}</p>
+    <h3>{t.firefoxTitle}</h3>
+    <p>{t.firefox}</p>
+    <p>{t.installAfter} <a href={`${REPO}/blob/main/docs/user-guide.md`}>{t.guide}</a>.</p>
+  </section>
+
+  <section id="limitations" aria-labelledby="limits-title">
+    <h2 id="limits-title">{t.limitsTitle}</h2>
+    <ul class="limits">
+      {
+        t.limits.map(([lead, rest]) => (
+          <li>
+            <strong>{lead}</strong> {rest}
+          </li>
+        ))
+      }
+    </ul>
+    <p><a href={`${REPO}/blob/main/docs/limitations.md`}>{t.limitsFull}</a>.</p>
+  </section>
+</Base>

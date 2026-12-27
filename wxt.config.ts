@@ -30,6 +30,8 @@ import { ADDY_PERMISSION } from './shared/addy';
 // Doesn't trigger a Chrome permission warning at all.
 export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
+  // The website is a separate package, not part of the add-on's source.
+  zip: { excludeSources: ['site/**'] },
   // AGPL: every copy of the built extension carries the license.
   hooks: {
     'build:publicAssets': (wxt, files) => {

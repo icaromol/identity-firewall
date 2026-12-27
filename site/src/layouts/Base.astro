@@ -1,0 +1,99 @@
+---
+import '@fontsource/gabarito/latin-400.css';
+import '@fontsource/gabarito/latin-600.css';
+import '@fontsource/gabarito/latin-800.css';
+import '../styles/site.css';
+import { REPO, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  /** Path without the language prefix: '' for the landing, 'privacy/' for privacy. */
+  page: '' | 'privacy/';
+  title: string;
+  description: string;
+}
+
+const { lang, page, title, description } = Astro.props;
+const t = ui[lang];
+const paths = { en: `/${page}`, pt: `/pt/${page}` };
+const other: Lang = lang === 'en' ? 'pt' : 'en';
+const home = lang === 'en' ? '/' : '/pt/';
+const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : undefined);
+---
+
+<!doctype html>
+<html lang={t.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={t.ogLocale} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {
+      Astro.site && (
+        <>
+          <link rel="canonical" href={absolute(paths[lang])} />
+          <link rel="alternate" hreflang="en" href={absolute(paths.en)} />
+          <link rel="alternate" hreflang="pt-BR" href={absolute(paths.pt)} />
+          <link rel="alternate" hreflang="x-default" href={absolute(paths.en)} />
+          <meta property="og:url" content={absolute(paths[lang])} />
+          <meta property="og:image" content={absolute('/og.png')} />
+          <meta property="og:image:width" content="1280" />
+          <meta property="og:image:height" content="640" />
+          <meta property="og:image:alt" content="Identity Firewall" />
+        </>
+      )
+    }
+  </head>
+  <body>
+    <a class="skip" href="#content">{t.skip}</a>
+    <header class="wrap top">
+      <a class="brand" href={home}>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="/logo-dark.svg" />
+          <img src="/logo-light.svg" alt="Identity Firewall" width="328" height="44" />
+        </picture>
+      </a>
+      <nav aria-label={t.navLabel}>
+        <ul>
+          {
+            t.nav.map(([anchor, label]) => (
+              <li>
+                <a href={`${home}#${anchor}`}>{label}</a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={`${home}privacy/`} aria-current={page ? 'page' : undefined}>
+              {t.privacy}
+            </a>
+          </li>
+          <li><a href={REPO}>GitHub</a></li>
+          <li>
+            <a href={paths[other]} lang={ui[other].htmlLang} hreflang={ui[other].htmlLang}>
+              {ui[other].name}
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+    <main id="content" class="wrap">
+      <slot />
+    </main>
+    <footer class="wrap">
+      <p>{t.footer}</p>
+      <p>
+        <a href={`${REPO}/blob/main/LICENSE`}>AGPL-3.0</a> ·
+        <a href="/gabarito-license.txt">{t.fontLicense}</a>
+      </p>
+    </footer>
+  </body>
+</html>

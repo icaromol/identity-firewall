@@ -127,6 +127,10 @@ To click through the extension by hand against test pages, see
 [`tests/manual/README.md`](tests/manual/README.md). Per-phase execution plans are under
 [`docs/plans/`](docs/plans/).
 
+The website is a separate [Astro](https://astro.build) package in `site/`, with its own
+lockfile: `cd site && pnpm install && pnpm test` builds and checks it. Its privacy page is
+built from `PRIVACY.md`; the Portuguese translation has to be updated by hand.
+
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request, and the

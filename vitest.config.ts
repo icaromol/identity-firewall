@@ -39,6 +39,7 @@ export default defineConfig({
       'tests/e2e/**',
       'tests/firefox/**',
       '.claude/worktrees/**',
+      'site/**',
     ],
   },
 });

@@ -1,0 +1,27 @@
+---
+import * as privacy from '../../content/privacy.pt.md';
+import Base from '../../layouts/Base.astro';
+import { REPO } from '../../i18n';
+
+const html = await privacy.compiledContent();
+---
+
+<Base
+  lang="pt"
+  page="privacy/"
+  title="Privacidade · Identity Firewall"
+  description="O que a extensão Identity Firewall armazena, onde, e o que sai do seu dispositivo."
+>
+  <article class="prose">
+    <p class="status">
+      Tradução do <a href={`${REPO}/blob/main/PRIVACY.md`}>PRIVACY.md</a>. Em caso de divergência,
+      vale o texto em inglês.
+    </p>
+    <Fragment set:html={html} />
+    <h2 id="este-site">Este site</h2>
+    <p>
+      Este site não tem analytics, não usa cookies e não faz requisições a terceiros. Ele é
+      hospedado na Vercel, que registra os acessos.
+    </p>
+  </article>
+</Base>

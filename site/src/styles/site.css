@@ -1,0 +1,272 @@
+/* Colours from assets/theme.css of the extension. */
+:root {
+  color-scheme: light dark;
+  --bg: #fbf1e4;
+  --surface: #ffffff;
+  --text: #141f4d;
+  --muted: #47507a;
+  --link: #2450b5;
+  --line: #141f4d2e;
+  --accent: #2e5dc9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1230;
+    --surface: #161e45;
+    --text: #f6f1e9;
+    --muted: #bcc2de;
+    --link: #a3b9f5;
+    --line: #ffffff2e;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Gabarito, system-ui, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 62rem);
+  margin-inline: auto;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.75rem;
+  margin: 0 0 1rem;
+}
+
+h3 {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: -999rem;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--surface);
+  padding: 0.5rem 1rem;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 1.25rem;
+}
+
+.brand img {
+  display: block;
+  width: 13rem;
+  height: auto;
+}
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+}
+
+nav a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
+nav a[aria-current="page"] {
+  font-weight: 600;
+  text-decoration-thickness: 3px;
+}
+
+section {
+  padding-block: 2.5rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 1rem;
+}
+
+.hero {
+  border-top: 0;
+  padding-block: 3rem;
+}
+
+.lead {
+  font-size: 1.35rem;
+  max-width: 44rem;
+}
+
+.status {
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.6rem;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.ghost {
+  background: transparent;
+  color: var(--link);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  counter-reset: step;
+}
+
+.cards li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  counter-increment: step;
+}
+
+.cards h3 {
+  margin-top: 0;
+}
+
+.cards h3::before {
+  content: counter(step) ". ";
+}
+
+.cards p {
+  margin: 0;
+}
+
+.shots {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+figure {
+  margin: 0;
+}
+
+.dashboard {
+  grid-column: 1 / -1;
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+figcaption {
+  color: var(--muted);
+  font-size: 1rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .shots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+pre {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  font-size: 0.95rem;
+}
+
+code {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+pre code {
+  overflow-wrap: normal;
+}
+
+li {
+  margin-bottom: 0.4rem;
+}
+
+.prose {
+  max-width: 44rem;
+  padding-block: 1.5rem;
+}
+
+.prose h1 {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+}
+
+.prose h2 {
+  margin-top: 2.5rem;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  padding-block: 1.5rem 2.5rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
