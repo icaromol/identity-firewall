@@ -370,7 +370,7 @@ export async function readUndoState(): Promise<VaultSnapshot | null> {
   return readEncryptedBlob(UNDO_STORAGE_KEY, UndoStateSchema, key);
 }
 
-export function discardUndoState(): Promise<void> {
+function discardUndoState(): Promise<void> {
   return browser.storage.local.remove(UNDO_STORAGE_KEY);
 }
 
@@ -445,12 +445,18 @@ export interface Tiers {
   site: SitePayload | null;
 }
 
+export interface TiersWrite extends Partial<Tiers> {
+  /** The change removes data: the state kept for an undo goes first (ADR-028). */
+  discardUndo?: boolean;
+}
+
 // Holds the queues in replaceVault's order and writes what `change` returns in ONE
 // storage.local.set, so no import runs, and no worker stops, between a value and
-// its stamp.
+// its stamp. A discarded undo state is removed before that write, under the same
+// queues: a stop in between leaves the data in place, never deleted and undoable.
 export function updateTiers(
   site: SiteBlob | null,
-  change: (tiers: Tiers) => Partial<Tiers>,
+  change: (tiers: Tiers) => TiersWrite,
 ): Promise<void> {
   const write = async () => {
     const key = await getCachedUnlockKey();
@@ -481,6 +487,7 @@ export function updateTiers(
         site.siteKey,
       );
     }
+    if (next.discardUndo) await discardUndoState();
     if (Object.keys(blobs).length > 0) await browser.storage.local.set(blobs);
   };
   return indexQueue(() =>

@@ -134,8 +134,10 @@ lost**, including logins, personal data and records saved afterwards. A site cre
 is removed again. Undoing keeps nothing: it cannot be undone itself.
 
 The kept state is discarded when you delete all records or the records of one site, delete a
-login or a custom field, clear a personal data field, or disconnect addy.io, so undoing never
-brings back what you deleted. It also disappears when you remove the extension.
+login or a custom field, clear a personal data field, disconnect addy.io or disable an alias, so
+undoing never brings back what you deleted or turned off. It also disappears when you remove the
+extension. A value that undo brought back, if it differs from the one in a file you import later,
+is listed under **Resolve differences** instead of being replaced.
 
 ## Updating from a version before the data key
 

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { recordDisclosure } from '../../background/policy/ledger';
 import { deleteRecords } from '../../background/policy/submissions';
+import { exportVaultBackup } from '../../background/vault/export';
+import { importBackup, listDivergences } from '../../background/vault/importBackup';
 import { mergeVaults, type VaultSnapshot } from '../../background/vault/merge';
 import { createRootIdentity } from '../../background/vault/setup';
 import { readVaultIndex } from '../../background/vault/storage';
@@ -80,5 +82,49 @@ describe('delete all records and the list of sites given a fake e-mail', () => {
     const merged = mergeVaults(snapshot(wiped), newer);
 
     expect(merged.index.syntheticSites).toEqual([B]);
+  });
+});
+
+describe('delete all records and a waiting fake e-mail difference', () => {
+  const PASSPHRASE = 'correct horse battery staple';
+  const FILE_PASS = 'backup-passphrase-1234';
+  const sent = () => recordDisclosure(A, ['email'], { email: 'synthetic' }, []);
+  const labels = async () => (await listDivergences()).map((d) => d.label);
+
+  async function newVault() {
+    fakeBrowser.reset();
+    await createRootIdentity(PASSPHRASE);
+  }
+
+  /** Two vaults had sent the same site a fake e-mail each. */
+  beforeEach(async () => {
+    await newVault();
+    await sent();
+    const theirs = await exportVaultBackup(FILE_PASS);
+    await newVault();
+    await sent();
+    await importBackup(theirs, FILE_PASS);
+    expect(await labels()).toEqual([`Fake e-mail for ${A}`]);
+  });
+
+  it('drops the difference with the list', async () => {
+    await deleteRecords(null);
+
+    expect(await labels()).toEqual([]);
+  });
+
+  it('keeps the difference when the records of one site are deleted', async () => {
+    await deleteRecords(A);
+
+    expect(await labels()).toEqual([`Fake e-mail for ${A}`]);
+  });
+
+  it('does not take the difference back from an older backup', async () => {
+    const older = await exportVaultBackup(FILE_PASS);
+    await deleteRecords(null);
+
+    await importBackup(older, FILE_PASS);
+
+    expect(await labels()).toEqual([]);
   });
 });

@@ -237,12 +237,17 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 
 - There is no automatic sync. A vault learns about the other only when you import its file.
 - Only the latest merge or resolution can be undone, and undoing restores the whole vault:
-  anything changed since, on this device, is lost. Deleting data discards the stored state, so
-  after a deletion there is nothing to undo. The stored state is a second encrypted copy of the
+  anything changed since, on this device, is lost. Deleting data or disabling an alias discards
+  the stored state, so after that there is nothing to undo. The stored state is a second encrypted copy of the
   vault, within the browser's `storage.local` quota.
 - Accounts with different usernames on the same site are all kept. Where two vaults have the
   same username with different passwords, you keep one of the passwords when resolving.
   Changing a username is a new account: the old one stays until you delete it.
+- A two-step login (a screen with the password alone) is saved with no username. A second account
+  saved that way on the same site replaces the first, without a warning when saving is automatic.
+- The username of a deleted login (often an e-mail address) stays in the vault, encrypted, and in
+  every backup file made afterwards: it names the account that was deleted, so that a later import
+  does not bring it back. The password is not kept there.
 - A site that both vaults had sent a fake e-mail knows two. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older

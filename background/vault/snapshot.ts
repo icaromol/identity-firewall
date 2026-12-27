@@ -3,7 +3,7 @@
 
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
 import { normalizeOrigin } from '../../shared/origin';
-import type { VaultSnapshot } from './merge';
+import { renameRestored, type VaultSnapshot } from './merge';
 import { getOrCreateFixedAppSalt } from './salt';
 import { deriveSitePayloadKey } from './siteKey';
 import {
@@ -88,6 +88,7 @@ export function undoLastMerge(): Promise<void> {
   return replaceVault(async () => {
     const before = await readUndoState();
     if (!before) throw new Error('There is no merge to undo.');
-    return { ...(await toWrite(before)), undo: null };
+    const restored = renameRestored(await readSnapshot(), before, () => crypto.randomUUID());
+    return { ...(await toWrite(restored)), undo: null };
   });
 }

@@ -9,6 +9,7 @@ import {
   type Conflict,
   type CredentialRecord,
   type CustomField,
+  isAccount,
   PERSONAL_DATA_FIELD_LABELS,
   type PersonalData,
   PersonalDataFieldNameSchema,
@@ -60,6 +61,10 @@ const versionOf = (item: Item, stamp: Stamp | undefined) =>
 export const conflictId = (conflict: Conflict) =>
   versionId(keyOf(conflict.item), conflict.versions[0] as string);
 
+/** False for a side whose lists are older than the latest "delete all records". */
+const sawWipe = (index: VaultIndex, deletedAt: Map<string, number>) =>
+  (index.stamps?.[itemKey.records(null)]?.at ?? -1) >= (deletedAt.get(itemKey.records(null)) ?? -1);
+
 /**
  * The sites that have been handed a synthetic e-mail: its value must not move.
  * A "delete all records" on either side empties what came before it: the list of
@@ -67,9 +72,8 @@ export const conflictId = (conflict: Conflict) =>
  */
 function syntheticSites(index: VaultIndex, deletedAt = new Map<string, number>()): Set<string> {
   const wiped = deletedAt.get(itemKey.records(null)) ?? -1;
-  const sawWipe = (index.stamps?.[itemKey.records(null)]?.at ?? -1) >= wiped;
   return new Set([
-    ...(sawWipe ? (index.syntheticSites ?? []) : []),
+    ...(sawWipe(index, deletedAt) ? (index.syntheticSites ?? []) : []),
     ...index.privacyLedger
       .filter((entry) => entry.disclosedFields.email === 'synthetic' && entry.at > wiped)
       .map((entry) => entry.origin),
@@ -121,7 +125,7 @@ function sameValue(a: Item, b: Item): boolean {
     const x = a.value;
     const y = b.value;
     if (x.kind === 'password') {
-      return y.kind === 'password' && x.username === y.username && x.password === y.password;
+      return isAccount(y, x.kind, x.username) && y.kind === 'password' && x.password === y.password;
     }
     return y.kind === 'passkey' && x.rpId === y.rpId && x.credentialId === y.credentialId;
   }
@@ -150,6 +154,38 @@ export function addVersions(snapshot: VaultSnapshot, newId: () => string): Vault
     added = true;
   }
   return added ? { ...snapshot, index: { ...snapshot.index, stamps } } : snapshot;
+}
+
+/**
+ * A value or difference an undo brings back gets a new name: the other device may
+ * have rejected the old one, and the value would then be replaced, or the
+ * difference dropped, without asking (ADR-028).
+ */
+export function renameRestored(
+  current: VaultSnapshot,
+  restored: VaultSnapshot,
+  newId: () => string,
+): VaultSnapshot {
+  const now = itemsOf(current);
+  const stamps = { ...restored.index.stamps };
+  for (const [key, item] of itemsOf(restored)) {
+    const present = now.get(key);
+    const id = stamps[key]?.id;
+    if (present && sameValue(present, item) && (!id || id === current.index.stamps?.[key]?.id)) {
+      continue;
+    }
+    stamps[key] = { ...(stamps[key] ?? { at: 0 }), id: newId() };
+  }
+  const listed = new Set(
+    current.conflicts.flatMap((c) => c.versions.map((v) => versionId(keyOf(c.item), v))),
+  );
+  const conflicts = restored.conflicts.map((conflict) => {
+    const key = keyOf(conflict.item);
+    if (conflict.versions.every((v) => listed.has(versionId(key, v)))) return conflict;
+    // First, so that the difference keeps its id once the rejected names are dropped.
+    return { ...conflict, versions: [newId(), ...conflict.versions] };
+  });
+  return { ...restored, index: { ...restored.index, stamps }, conflicts };
 }
 
 /** The latest deletion of each key, on either side. */
@@ -313,7 +349,10 @@ export function mergeVaults(local: VaultSnapshot, incoming: VaultSnapshot): Vaul
 
   // Rejecting a version drops that version only; copies of one value are one entry.
   const conflicts: Conflict[] = [];
-  for (const conflict of [...local.conflicts, ...incoming.conflicts, ...found]) {
+  // A "delete all records" also drops the fake e-mail differences listed before it.
+  const listed = (side: VaultSnapshot) =>
+    side.conflicts.filter((c) => c.item.type !== 'identity' || sawWipe(side.index, deletedAt));
+  for (const conflict of [...listed(local), ...listed(incoming), ...found]) {
     const key = keyOf(conflict.item);
     const current = items.get(key);
     if (!current || sameValue(current, conflict.item)) continue;

@@ -19,7 +19,10 @@ produce different fake values and site keys for the same site.
   unless that item was written after it. When a value is replaced, deleted or rejected, that
   version's name is remembered, so an older copy loses instead of coming back. Rejecting one
   version drops that one only: any other value is listed. Nothing remembered is derived from a
-  password or personal data.
+  password or personal data. The one exception to "no values" is the username: it is part of a
+  login's key (see "An account is a username" below), so the username of a deleted or replaced
+  login stays in `stamps` and `dismissed`, encrypted with the vault and carried by backups. Without
+  it, another device could not be told which of a site's accounts was deleted.
 - **A choice is a new version.** Resolving a difference gives the chosen value a new name,
   whichever side it came from. The other device may have rejected the old name, and keeping it
   would let a later import overwrite the chosen value without asking. If two devices choose
@@ -46,7 +49,8 @@ produce different fake values and site keys for the same site.
   those sites (`syntheticSites`) survives "delete records" of one site; without it, deleting
   the records would let an import move the value. "Delete all records" clears it, and the merge
   ignores the list of a side that has not seen that deletion, so an older backup cannot bring
-  it back.
+  it back. It also drops the waiting differences about a site's fake e-mail, here and, in a merge,
+  those of a side that has not seen the deletion.
 - **One write.** The import holds every write queue, then writes index, personal data,
   differences and all site payloads in a single `storage.local.set`. Preview writes nothing.
 - Only the extension's own pages may import, list, reveal or resolve.

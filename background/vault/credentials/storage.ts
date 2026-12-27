@@ -16,7 +16,7 @@ import {
 import { createServiceIdentity } from '../../identity/storage';
 import { deriveSitePayloadKey } from '../siteKey';
 import { itemKey, stamp } from '../stamps';
-import { discardUndoState, readSitePayload, readVaultIndex, updateTiers } from '../storage';
+import { readSitePayload, readVaultIndex, updateTiers } from '../storage';
 import { conflictsWithout } from '../writes';
 
 // Resolves BOTH a ServiceIdentityMeta and its derived site-payload key
@@ -122,12 +122,12 @@ export async function deleteCredential(
   await updateTiers(blob, ({ index, conflicts, site: draft }) => {
     const payload = draft as SitePayload;
     const filtered = payload.credentials.filter((c) => !isAccount(c, kind, username));
-    if (filtered.length === payload.credentials.length) return {};
+    if (filtered.length === payload.credentials.length) return { discardUndo: true };
     return {
       site: { ...payload, credentials: filtered },
       index: stamp(index, key, { deleted: true }),
       conflicts: conflictsWithout(conflicts, [key]),
+      discardUndo: true,
     };
   });
-  await discardUndoState();
 }

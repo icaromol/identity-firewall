@@ -13,12 +13,7 @@ import type { SubmissionEntry } from '../../shared/vault-schema';
 import { getAppSettings } from '../settings/storage';
 import { createSerialQueue } from '../vault/serialQueue';
 import { itemKey, stamp } from '../vault/stamps';
-import {
-  discardUndoState,
-  readVaultIndex,
-  updateVaultIndex,
-  VaultLockedError,
-} from '../vault/storage';
+import { readVaultIndex, updateTiers, updateVaultIndex, VaultLockedError } from '../vault/storage';
 
 const PENDING_KEY = 'if_pending_submissions_v1';
 const MAX_PENDING = 100;
@@ -118,19 +113,23 @@ export function deleteRecords(origin: string | null): Promise<void> {
   const keep = (entry: { origin: string }) =>
     origin !== null && normalizeOrigin(entry.origin) !== origin;
   return enqueue(async () => {
-    await updateVaultIndex((draft) =>
-      stamp(
+    await updateTiers(null, ({ index, conflicts }) => ({
+      index: stamp(
         {
-          ...draft,
-          privacyLedger: draft.privacyLedger.filter(keep),
-          submissionHistory: draft.submissionHistory.filter(keep),
+          ...index,
+          privacyLedger: index.privacyLedger.filter(keep),
+          submissionHistory: index.submissionHistory.filter(keep),
           ...(origin === null && { syntheticSites: [] }),
         },
         itemKey.records(origin),
         { deleted: true },
       ),
-    );
-    await discardUndoState();
+      // A waiting fake e-mail difference names a site of the list being emptied.
+      ...(origin === null && {
+        conflicts: conflicts.filter((conflict) => conflict.item.type !== 'identity'),
+      }),
+      discardUndo: true,
+    }));
     // Entries still waiting for an unlock would bring the records back.
     await browser.storage.session.set({ [PENDING_KEY]: (await readPending()).filter(keep) });
   });

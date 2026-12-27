@@ -134,7 +134,8 @@ permission. Backup files made while connected still hold the key.
 
 Deleting is local. A site keeps what it already received. The dev log is cleared
 separately, and the list of sites that have an identity is not removed. Deleting all records
-also clears the list of sites that were given a fake e-mail. Deleting data also discards the
+also clears the list of sites that were given a fake e-mail. The username of a deleted login is
+kept, encrypted (see Importing backups). Deleting data also discards the
 copy kept for **Undo last merge** (see Importing backups).
 A backup file you saved stays where you saved it, with what it held at the time.
 
@@ -145,8 +146,11 @@ Report a privacy problem as described in [SECURITY.md](SECURITY.md).
 Import reads the file you choose, inside your browser. Nothing is sent anywhere. To merge
 correctly, the encrypted vault keeps:
 
-- when each item was last changed or deleted, with the site or field it belongs to, never the
-  value;
+- when each item was last changed or deleted, with the site or field it belongs to, never a
+  password or a personal data value. A login is named by its site **and username** (often your
+  e-mail address), because that is what tells two accounts of one site apart. **The username of a
+  login you delete therefore stays in the vault, encrypted, and goes into every backup file**, so
+  that a later import knows which account was deleted;
 - the list of sites that were given a fake e-mail, so each keeps receiving the same one. **It
   stays after you delete the records of one site. Deleting all records clears it**, and an older
   backup you import afterwards does not bring it back;
@@ -155,7 +159,8 @@ correctly, the encrypted vault keeps:
 - the state of the vault just before the last import or resolution, so **Undo last merge**
   can put it back. It is one encrypted copy of everything the vault holds, passwords included,
   and only the latest. It is deleted when you undo, when you delete records, a login, a custom
-  field, a personal data field or the addy.io connection, and when you remove the extension.
+  field, a personal data field or the addy.io connection, when you disable an alias, and when
+  you remove the extension.
   Backup files do not carry it.
 
 A backup file carries all of the rest, and your addy.io API key, encrypted.

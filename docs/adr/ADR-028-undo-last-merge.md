@@ -21,8 +21,15 @@ be repaired by hand or from an older backup.
 - **Confirmation says what is lost.** The Dashboard asks before undoing and says that
   everything changed since the merge is lost. There is no partial undo.
 - **Deleting discards it.** Deleting all records or one site's records, a login, a custom
-  field, a personal data field or the addy.io connection removes the blob, so undoing never
-  brings back deleted data (principle 4 and the deletion promises in `PRIVACY.md`).
+  field, a personal data field or the addy.io connection, and disabling an alias, removes the
+  blob, so undoing never brings back deleted data or fills an alias that no longer receives mail
+  (principle 4 and the deletion promises in `PRIVACY.md`). The blob is removed before the deletion
+  is written, under the same write queues: a worker stopped in between leaves the data in place.
+- **A restored value is a new version.** Every value that undo changes or brings back gets a new
+  version name ([ADR-024](ADR-024-backup-import-merge.md)). Another device may already have
+  rejected the old name; with it, the next import would replace the restored value without
+  asking. A different value arriving later is listed as a difference. A difference that undo
+  brings back gets a new name too, or the next import would drop it.
 - Only the extension's own pages may ask for or perform an undo.
 
 ## Consequences

@@ -1,6 +1,8 @@
-// When each mergeable item was last written or deleted (ADR-024). Only keys and
-// times and random version names are kept: nothing here holds, or derives from,
-// a value.
+// When each mergeable item was last written or deleted (ADR-024): keys, times and
+// random version names, never a password or a personal data value. A login's key
+// carries its username, because the username is what tells two accounts of a site
+// apart. It stays after the login is deleted, encrypted, and goes into backups, so
+// that another device can be told which account was deleted.
 
 import type { Stamp, VaultIndex } from '../../shared/vault-schema';
 

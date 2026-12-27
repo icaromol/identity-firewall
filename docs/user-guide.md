@@ -292,13 +292,15 @@ confirm first.
   fake e-mail, which deleting one site's records keeps. Importing an older backup later does not
   bring that list back.
 - **Delete login**, under **Saved logins**: removes that one saved login. A site with
-  several accounts has one row, and one button, for each.
+  several accounts has one row, and one button, for each. The password is removed, but the
+  username stays in the vault, encrypted, and goes into your backup files: it records which
+  account was deleted, so that importing an older backup does not bring it back.
 
 Deleting records keeps your firewall rules, Safe Mode choices and saved logins. Deleting a
 login keeps the records. All of it is local: **the site keeps whatever it already
 received**, and your account there is not touched. It cannot be undone, except by restoring
 a backup made earlier. Deleting also discards the copy kept for **Undo last merge**, so that
-undoing never brings back what you deleted.
+undoing never brings back what you deleted. Disabling an alias discards it too.
 
 After a site's records are deleted, the history no longer counts that site as filled, so
 new submissions there record only fields recognized as personal data, until the extension
