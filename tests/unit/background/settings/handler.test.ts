@@ -118,6 +118,7 @@ describe('app settings handlers', () => {
       logLevel: 'off',
       autoFillReal: false,
       recordSubmissions: true,
+      consentAccepted: false,
     });
   });
 });

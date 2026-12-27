@@ -28,8 +28,36 @@ async function getServiceWorker(context: BrowserContext) {
   return sw;
 }
 
+// The worker writes the default settings once at startup (idle-lock init); a
+// write made before that lands is overwritten by it, so wait for it first.
+export async function acceptConsent(context: BrowserContext): Promise<void> {
+  const serviceWorker = await getServiceWorker(context);
+  await serviceWorker.evaluate(async () => {
+    const local = (
+      globalThis as unknown as {
+        chrome: {
+          storage: {
+            local: {
+              get: (key: string) => Promise<Record<string, object | undefined>>;
+              set: (items: unknown) => Promise<void>;
+            };
+          };
+        };
+      }
+    ).chrome.storage.local;
+    const key = 'if_app_settings_v1';
+    let stored = (await local.get(key))[key];
+    for (let i = 0; !stored && i < 100; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      stored = (await local.get(key))[key];
+    }
+    await local.set({ [key]: { ...stored, consentAccepted: true } });
+  });
+}
+
 export const test = base.extend<{
   extensionPath: string;
+  consentAccepted: boolean;
   context: BrowserContext;
   extensionId: string;
   restartServiceWorker: () => Promise<void>;
@@ -38,7 +66,10 @@ export const test = base.extend<{
   // Playwright requires the first parameter to be an actual (possibly
   // empty) object-destructuring pattern -- it's how Playwright detects
   // which other fixtures this one depends on. This fixture needs none.
-  context: async ({ extensionPath }, use) => {
+  // Every test but the first-run one starts with the privacy statement
+  // already accepted; the vault cannot be created otherwise.
+  consentAccepted: [true, { option: true }],
+  context: async ({ extensionPath, consentAccepted }, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       args: [
@@ -48,6 +79,7 @@ export const test = base.extend<{
         '--host-resolver-rules=MAP app.addy.io ~NOTFOUND',
       ],
     });
+    if (consentAccepted) await acceptConsent(context);
     await use(context);
     await context.close();
   },

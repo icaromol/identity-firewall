@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { setAppSettings } from '../../../../background/settings/storage';
 import { randomBytes } from '../../../../background/vault/crypto';
 import {
   handleAddPasskey,
@@ -30,8 +31,9 @@ const passphraseInput = {
 const statusMessage: VaultStatusMessage = { type: 'VAULT_STATUS' };
 
 describe('vault handlers', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     fakeBrowser.reset();
+    await setAppSettings({ consentAccepted: true });
   });
 
   it('walks the full state machine: uninitialized -> initialized+locked -> unlocked -> locked', async () => {

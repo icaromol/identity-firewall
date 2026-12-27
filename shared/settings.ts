@@ -59,6 +59,9 @@ export const AppSettingsSchema = z.object({
   autoFillReal: z.boolean(),
   // Records which fields were sent to a filled site, by label (ADR-021).
   recordSubmissions: z.boolean(),
+  // The user accepted the first-run privacy statement. No vault is created
+  // or restored before this is true (background/settings/consent.ts).
+  consentAccepted: z.boolean(),
 });
 export type AppSettings = z.infer<typeof AppSettingsSchema>;
 
@@ -84,4 +87,5 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   logLevel: 'off',
   autoFillReal: false,
   recordSubmissions: true,
+  consentAccepted: false,
 };

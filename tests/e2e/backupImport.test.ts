@@ -5,7 +5,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { type BrowserContext, chromium, type Page } from '@playwright/test';
-import { expect, test } from './fixtures/extension';
+import { acceptConsent, expect, test } from './fixtures/extension';
 import { type FixtureServer, startFixtureServer } from './fixtures/server';
 
 type ChromeApi = {
@@ -137,6 +137,7 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     ],
   });
   try {
+    await acceptConsent(second);
     const a = await setUp(first, extensionId);
     await send(a, 'SET_PERSONAL_DATA', { firstName: 'First Name', phone: '+55 11 1111-1111' });
     await saveLogin(a, shared.origin, 'first-password');

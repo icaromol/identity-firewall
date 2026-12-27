@@ -28,6 +28,7 @@ import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import ResolveDifferences from '../../components/ResolveDifferences.vue';
 import SavedLogins from '../../components/SavedLogins.vue';
+import ConsentGate from '../../components/ui/ConsentGate.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
@@ -667,6 +668,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
           No vault yet. Open the extension icon to set one up, or restore one from a backup below.
         </p>
 
+        <ConsentGate>
         <div class="space-y-2 rounded border border-if-hairline p-3">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
             Restore from backup
@@ -702,6 +704,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </UiButton>
           </form>
         </div>
+        </ConsentGate>
       </div>
 
       <VaultOutdatedNotice v-else-if="vault.outdated" />

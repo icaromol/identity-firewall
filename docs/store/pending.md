@@ -9,8 +9,6 @@ None of these was changed here. Each needs the maintainer's decision.
 | Version is `0.0.0` | both | Chrome rejects a version made only of zeros (<https://developer.chrome.com/docs/extensions/reference/manifest/version>) |
 | No `data_collection_permissions` | AMO | Required for new extensions. Proposal in [firefox-amo.md](firefox-amo.md) |
 | No code asking for the optional data permissions | AMO | Needed if the proposed `optional` list is adopted |
-| No Limited Use statement | Chrome | Suggested line for `PRIVACY.md`: "The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements." |
-| No in-product disclosure and consent at first use | Chrome | The policy asks to disclose data handling and get consent (<https://developer.chrome.com/docs/webstore/program-policies/policies>, <https://developer.chrome.com/docs/webstore/program-policies/user-data-faq>). The content script reads forms from installation, before a vault exists, and no screen asks for consent. Confirm whether a consent screen is needed |
 | Screenshots | both | Chrome needs at least one |
 
 ## Should be fixed

@@ -11,8 +11,12 @@ The extension has two screens:
 
 ## 1. Create the vault
 
-Open the popup. Until a vault exists, it only shows the Vault card. Type a **passphrase**
-of **at least 12 characters** and press **Set up with Passphrase**. It is mandatory.
+Open the popup. Until a vault exists, it only shows the Vault card. The first time, the card
+shows a short privacy statement in plain words: what the extension stores, that it stays on
+your device, and what goes to `app.addy.io` if you connect an account. Press **I understand
+and accept** to continue; there is no vault, and no restore from a backup, until you do. It is
+asked once. Then type a **passphrase** of **at least 12 characters** and press
+**Set up with Passphrase**. It is mandatory.
 
 Right after that, the popup offers **Turn on Windows Hello / passkey**. The browser asks you
 to create a passkey (Windows Hello, Touch ID or a security key) that opens the same vault.

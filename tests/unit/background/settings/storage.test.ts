@@ -32,6 +32,7 @@ describe('app settings storage', () => {
       logLevel: 'off',
       autoFillReal: false,
       recordSubmissions: true,
+      consentAccepted: false,
     });
   });
 
@@ -52,6 +53,7 @@ describe('app settings storage', () => {
       logLevel: 'off',
       autoFillReal: false,
       recordSubmissions: true,
+      consentAccepted: false,
     });
   });
 
