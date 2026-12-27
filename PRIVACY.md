@@ -109,6 +109,14 @@ A content script runs on every `http` and `https` page. It reads:
   happens for what you type by hand too. The values are not sent.
 - On submit of a form that has a password field: the typed values, to offer to save a login.
   They go to the extension's own background process, not to the page or the network.
+- When the page changes, and when you click the button beside a field: the same structure,
+  again, so forms added later get their buttons. No values.
+
+Once a vault exists, it also draws a small button beside each field it recognizes, inside a
+closed shadow root the page cannot read. The page can see that the button is there, and so
+that the extension is installed and which of its fields it recognized. The menu never holds a
+value: the one you choose is sent by the extension's background process to that tab only after
+it checks the tab's address, and written only into that field.
 
 It writes into the form fields only the values you approved, or that your rules and
 settings allow.

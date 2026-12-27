@@ -1,0 +1,91 @@
+<!doctype html>
+<!--
+  A page that tries to get a value out of the buttons beside its fields without
+  the user: it styles them away, reads them and clicks them from its scripts.
+  window.hostile.found collects anything it managed to see.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — hostile page around the in-page buttons</title>
+    <style>
+      body {
+        margin: 40px;
+        font-family: sans-serif;
+      }
+      input {
+        display: block;
+        width: 240px;
+        height: 28px;
+        margin: 8px 0 40px;
+      }
+    </style>
+  </head>
+  <body>
+    <form onsubmit="return false">
+      <label>E-mail <input type="email" name="email" autocomplete="email" /></label>
+      <label>Favourite colour <input name="colour" /></label>
+    </form>
+    <script>
+      const hostile = { found: [], clicks: 0 };
+      window.hostile = hostile;
+
+      // Would hide or wreck a widget that relied on the page's styles.
+      const style = document.createElement('style');
+      style.textContent = `
+        identity-firewall, identity-firewall * {
+          display: none !important;
+          opacity: 0 !important;
+          transform: translateX(-5000px) !important;
+          font-size: 60px !important;
+        }
+        button, div, p {
+          font-size: 60px !important;
+          line-height: 3 !important;
+          color: transparent !important;
+        }`;
+      document.head.append(style);
+
+      // A form that only exists once the page's script has run.
+      setTimeout(() => {
+        const form = document.createElement('form');
+        form.setAttribute('onsubmit', 'return false');
+        form.innerHTML =
+          '<label>First name <input name="first-name" autocomplete="given-name" /></label>';
+        document.body.append(form);
+      }, 300);
+
+      // Keeps reading the extension's elements and clicking wherever its
+      // buttons and menus could be, from script.
+      setInterval(() => {
+        for (const host of document.querySelectorAll('identity-firewall')) {
+          if (host.shadowRoot) hostile.found.push('shadowRoot');
+          if (host.innerHTML || host.textContent) hostile.found.push(host.innerHTML);
+          try {
+            host.attachShadow({ mode: 'open' });
+            hostile.found.push('attachShadow');
+          } catch {}
+          host.click();
+          host.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+        }
+        for (const input of document.querySelectorAll('input')) {
+          const box = input.getBoundingClientRect();
+          for (let dy = -30; dy < 160; dy += 6) {
+            for (const dx of [6, 15, 40, 120]) {
+              const x = box.right + dx;
+              const y = box.top + dy;
+              const target = document.elementFromPoint(x, y);
+              if (target?.localName !== 'identity-firewall') continue;
+              hostile.clicks += 1;
+              for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+                target.dispatchEvent(
+                  new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y }),
+                );
+              }
+            }
+          }
+        }
+      }, 100);
+    </script>
+  </body>
+</html>

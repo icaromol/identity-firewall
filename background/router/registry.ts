@@ -18,6 +18,7 @@ import {
   handleGetAliases,
 } from '../alias/handler';
 import { handleGetPendingRequest, handleSubmitFieldDecisions } from '../firewall/handler';
+import { handleGetInPageFields, handleInPageFill } from '../firewall/inPage';
 import { handleFormDetected, handleFormSubmitted } from '../formDetection/handler';
 import { handleCreateServiceIdentity, handleGetServiceIdentity } from '../identity/handler';
 import { handleClearLogs, handleGetLogs, handleRecordLogEntry } from '../logging/handler';
@@ -154,6 +155,14 @@ export const registry: Registry = {
   SUBMIT_FIELD_DECISIONS: {
     capability: 'firewall',
     handle: (message) => handleSubmitFieldDecisions(message),
+  },
+  GET_IN_PAGE_FIELDS: {
+    capability: 'firewall',
+    handle: (message, ctx) => handleGetInPageFields(message, ctx),
+  },
+  IN_PAGE_FILL: {
+    capability: 'firewall',
+    handle: (message, ctx) => handleInPageFill(message, ctx),
   },
   VAULT_STATUS: {
     capability: 'vault',

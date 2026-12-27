@@ -164,6 +164,44 @@ export const GetSubmissionHistoryMessageSchema = z.object({
 export type GetSubmissionHistoryMessage = z.infer<typeof GetSubmissionHistoryMessageSchema>;
 export type GetSubmissionHistoryResponse = SubmissionEntry[];
 
+// The buttons beside each field (ADR-029). Accepted only from a content script
+// in the top frame of a tab showing `origin`.
+export const InPageChoiceSchema = z.enum(['real', 'alias', 'synthetic']);
+export type InPageChoice = z.infer<typeof InPageChoiceSchema>;
+
+export const GetInPageFieldsMessageSchema = z.object({
+  type: z.literal('GET_IN_PAGE_FIELDS'),
+  payload: z.object({ origin: z.string(), forms: z.array(DetectedFormSchema) }),
+});
+export type GetInPageFieldsMessage = z.infer<typeof GetInPageFieldsMessageSchema>;
+
+export interface InPageField {
+  formIndex: number;
+  key: string; // shared/fieldKey.ts's getFieldKey
+  choices: InPageChoice[]; // empty while the vault is locked
+}
+export interface GetInPageFieldsResponse {
+  vault: 'missing' | 'locked' | 'unlocked';
+  fields: InPageField[];
+}
+
+// The form as the page has it now: it may have been added after load.
+export const InPageFillMessageSchema = z.object({
+  type: z.literal('IN_PAGE_FILL'),
+  payload: z.object({
+    origin: z.string(),
+    form: DetectedFormSchema,
+    key: z.string(),
+    choice: InPageChoiceSchema,
+  }),
+});
+export type InPageFillMessage = z.infer<typeof InPageFillMessageSchema>;
+
+export interface InPageFillResponse {
+  filled: boolean;
+  aliasError?: string;
+}
+
 // --- Popup -> Background ---
 export const GetSessionStateMessageSchema = z.object({
   type: z.literal('GET_SESSION_STATE'),
@@ -717,6 +755,8 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   FormSubmittedMessageSchema,
   FieldsSubmittedMessageSchema,
   GetSubmissionHistoryMessageSchema,
+  GetInPageFieldsMessageSchema,
+  InPageFillMessageSchema,
   GetSessionStateMessageSchema,
   GetOriginStateMessageSchema,
   GetPendingRequestMessageSchema,

@@ -79,14 +79,13 @@ function isPaintedPlainly(el: Element, view: Window): boolean {
 function isOnScreen(el: HTMLElement): boolean {
   const { left, top, width, height } = Element.prototype.getBoundingClientRect.call(el);
   if (width < MIN_SIZE || height < MIN_SIZE) return false;
-  return SAMPLES.every(
-    ([x, y]) =>
-      Document.prototype.elementFromPoint.call(
-        el.ownerDocument,
-        left + width * x,
-        top + height * y,
-      ) === el,
-  );
+  // The document's hit test names only the host of an element in a shadow tree.
+  const root = Node.prototype.getRootNode.call(el);
+  const hit = (x: number, y: number) =>
+    root instanceof ShadowRoot
+      ? ShadowRoot.prototype.elementFromPoint.call(root, x, y)
+      : Document.prototype.elementFromPoint.call(el.ownerDocument, x, y);
+  return SAMPLES.every(([x, y]) => hit(left + width * x, top + height * y) === el);
 }
 
 export function isVisible(el: HTMLElement): boolean {

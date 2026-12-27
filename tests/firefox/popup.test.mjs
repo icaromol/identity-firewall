@@ -8,8 +8,9 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { Builder } from 'selenium-webdriver';
+import { Builder, Origin } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
+import { buttonBox, itemBox, menuOrigin } from '../../content/inPageLayout.ts';
 import { ALIAS, startFakeAddy } from './fakeAddy.mjs';
 
 const root = path.join(import.meta.dirname, '../..');
@@ -152,7 +153,7 @@ test('the popup keeps its size when the addy.io box opens', async () => {
   assert.deepEqual(await popupSize(), size);
 });
 
-test('Submit fills the name and leaves company and country alone', async () => {
+test('Submit fills the name, a fake required company, and leaves the country alone', async () => {
   await inPopup(
     `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('email')).querySelector('select');
     select.value = 'synthetic';
@@ -166,7 +167,8 @@ test('Submit fills the name and leaves company and country alone', async () => {
   const values = await fieldValues();
   assert.equal(values['first-name'], REAL_NAME);
   assert.match(values.email, /@example\.invalid$/);
-  assert.equal(values['company-name'], '');
+  // A required field with no rule starts on a fake value (ADR-027).
+  assert.notEqual(values['company-name'], '');
   assert.equal(values.country, 'Brazil');
 });
 
@@ -243,4 +245,54 @@ test('Submit on a page that hid the form says nothing was filled', async () => {
 
   assert.equal(await inPopup("return doc.body.innerText.includes('Applied.')"), false);
   assert.equal((await fieldValues())['first-name'], '');
+});
+
+// WebDriver's pointer actions are trusted clicks, like the user's.
+const clickAt = ({ left, top, width, height }) =>
+  driver
+    .actions({ async: true })
+    .move({
+      x: Math.round(left + width / 2),
+      y: Math.round(top + height / 2),
+      origin: Origin.VIEWPORT,
+    })
+    .click()
+    .perform();
+
+test('the button beside a field fills it on real clicks, never on the page’s own', async () => {
+  await inBrowser(
+    `const [done] = arguments;
+    document.querySelector('browser.webextension-popup-browser')?.closest('panel').hidePopup();
+    done();`,
+  );
+  await driver.get(site);
+  await driver.wait(
+    () => driver.executeScript("return !!document.querySelector('identity-firewall')"),
+    15_000,
+  );
+  // Longer than the half second a button must stay still before a click counts.
+  await driver.sleep(700);
+  await driver.executeScript(`const host = document.querySelector('identity-firewall');
+    host.click();
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));`);
+  assert.equal(
+    await driver.executeScript("return document.querySelector('identity-firewall').shadowRoot"),
+    null,
+  );
+  await driver.sleep(700);
+  assert.equal((await fieldValues())['first-name'], '');
+
+  const { field, width } = await driver.executeScript(
+    `const { left, top, width, height } = document.querySelector('[name=first-name]').getBoundingClientRect();
+    return { field: { left, top, width, height }, width: document.documentElement.clientWidth };`,
+  );
+  const button = buttonBox(field, width);
+  await clickAt(button);
+  await driver.sleep(700);
+  await clickAt(itemBox(menuOrigin(button, width), 0));
+
+  await driver.wait(async () => (await fieldValues())['first-name'] === REAL_NAME, 15_000);
+  const values = await fieldValues();
+  assert.equal(values.email, '');
+  assert.equal(values['company-name'], '');
 });

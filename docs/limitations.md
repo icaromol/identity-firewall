@@ -52,6 +52,33 @@ accepted. What you can do:
 - Be aware that with the toggle on, real values can be captured this way without a click.
   National ID still asks.
 
+## The buttons beside the fields
+
+The buttons are drawn in a closed shadow root, act only on a real click and only after the
+button, the choice and the field pass the visibility check
+([ADR-029](adr/ADR-029-in-page-buttons.md)). What remains:
+
+- **A page can tell the extension is installed.** It sees the element that holds the buttons,
+  where they are, so which of its fields were recognised, and when you click one. It cannot
+  read the menu, which never holds a value. It can remove or restyle the buttons, which only
+  stops them from working.
+- **A disguised button or menu.** An overlay with `pointer-events: none` or `inert` over the
+  button or the menu can show you something else while your click still lands on it. Look at
+  the menu before choosing.
+- **A button moved under your pointer.** A click on a button or a menu that moved or appeared
+  in the last half second is ignored, so clicking right after scrolling does nothing. A page
+  that moves a button earlier than that can still place it where you are about to click; the
+  menu then needs a second click.
+- **Layout.** A button can cover a little of what is next to the field, sometimes the start of
+  a neighbouring field, which the extension may then not fill. A field clipped by a scrolling
+  box still shows its button outside the box. Inside a modal `<dialog>` or a popover the page
+  shows in the browser's top layer, the buttons are covered and do nothing. They come last in
+  the keyboard tab order.
+- **While the vault is locked**, custom fields have no button, and the menu only asks you to
+  unlock from the toolbar button.
+- **No Deny entry.** To send nothing, do not choose anything. A field with nothing to offer,
+  such as a national ID you have not saved, has no button.
+
 ## Some legitimate fields are not filled
 
 The visibility check rejects when in doubt, so you may have to type some fields yourself:
@@ -102,8 +129,9 @@ The extension scans the page once, shortly after it loads, and only in the top-l
 frame.
 
 - **Single-page apps and dynamic forms.** A form that is added to the page after that scan,
-  such as a signup form rendered by JavaScript, is never detected, so there is no
-  approval or autofill for it.
+  such as a signup form rendered by JavaScript, is not in the popup and is never filled
+  automatically. The buttons beside its fields do appear, within about half a second, and
+  fill it one field at a time.
 - **Multi-step forms.** If every step is in the page from the start, the extension asks
   about the fields of later steps too, even though you have not seen them. A hidden step
   is skipped when filling, because its fields are not visible. A step that the page
@@ -212,8 +240,9 @@ profile fields are answered; it does not affect capturing or filling a saved log
 
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
-- **In-page interface.** There is no icon or prompt inside web pages. Everything is in the
-  popup and the Dashboard.
+- **More in-page interface.** Beside a field there is only the small button and its menu of
+  Real, Alias and Fake. Saved logins, masked previews and auto-login are still in the popup
+  only, or not built.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
   create them. You can set rules per field type, for all sites.
 - **Revoking a site identity**, and sync between devices (use a backup file).

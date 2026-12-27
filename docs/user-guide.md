@@ -137,6 +137,28 @@ the popup says that nothing was filled instead: reload the page and try again.
 
 The extension skips a field that is not visible and records only what it really wrote.
 
+### The button beside a field
+
+Once your vault exists, a small shield button appears to the right of each field the
+extension recognizes (above the field's right end when there is no room). It also appears
+on forms the page adds after it loaded, which the popup does not list. Click it, then pick
+**Real**, **Alias** or **Fake** (a Synthetic value) in the menu that opens. Only the
+answers that can work are listed: Real only if you saved a value, Alias only for e-mail and
+once addy.io is connected or the site already has an alias, never Fake for national ID. A
+field with nothing to offer has no button. To send nothing, close the menu (click elsewhere
+or press Escape).
+
+Only the field you chose is filled, with that one value, and it is recorded in "What this
+site knows about you" like a Submit from the popup. Your rules and your default behaviour do
+not change what the menu offers: the click is your choice. While the vault is locked, the
+menu asks you to unlock it from the toolbar button; custom fields get their button after
+you unlock.
+
+The button ignores a click made within half a second of it appearing or moving (after a
+scroll, say), and fills nothing if the field is hidden or covered at that moment; the menu
+then says so. A page cannot click it or read the menu, but it can see that the button is
+there. See [Limitations](limitations.md#the-buttons-beside-the-fields).
+
 ## 4. Rules (automatic answers)
 
 Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used
@@ -188,7 +210,8 @@ or filled when you ask.
 ## 6. Your real data needs a click
 
 By default, a "real" value is never written on its own. When a rule says Real, that
-value waits, and it is filled only after you press **Submit** in the popup. Fake values
+value waits, and it is filled only after you press **Submit** in the popup, or choose Real
+from the button beside the field. Fake values
 (synthetic) can be filled on page load without a click, once every recognized field
 on the form has an answer.
 
