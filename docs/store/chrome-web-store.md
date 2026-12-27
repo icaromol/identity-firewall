@@ -1,0 +1,135 @@
+# Chrome Web Store listing (draft)
+
+Draft only. Nothing here is published. Open items are in [pending.md](pending.md); several of them block submission.
+
+Requirements were read on 2026-12-26 from the pages linked in each section. Check them again before submitting.
+
+## Store listing tab
+
+Fields and image sizes: <https://developer.chrome.com/docs/webstore/cws-dashboard-listing>, <https://developer.chrome.com/docs/webstore/images>. Listing rules: <https://developer.chrome.com/docs/webstore/program-policies/listing-requirements>.
+
+### Name
+
+Identity Firewall
+
+Taken from the manifest `name`, 75 characters at most (<https://developer.chrome.com/docs/extensions/reference/manifest/name>). The manifest says `identity-firewall` today.
+
+### Summary
+
+Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.
+
+110 of 132 characters. Taken from the manifest `description` (<https://developer.chrome.com/docs/extensions/reference/manifest/description>), which holds a different text today.
+
+### Description
+
+Identity Firewall lets you decide what each website gets to know about you. When a page has a form, you answer per field: send your real value, send a fake one that stays the same for that site, send nonsense, or send nothing.
+
+Features
+
+- Encrypted vault kept in your browser, unlocked with a passphrase of at least 12 characters or, once you turn it on, with a passkey. It locks itself after inactivity (30 seconds by default).
+- Recognizes six kinds of personal data in forms: name, e-mail, phone, national ID, address and birth date.
+- Your real data is written into a page only after you click, unless you turn on the opt-in setting.
+- National ID numbers are never faked: you either send the real one or nothing.
+- Rules: set a default answer per kind of data.
+- Safe Mode asks about every field on a built-in list of government and financial domains (the list is not complete), and on any site you choose.
+- Saves and fills logins per site, and generates random passwords.
+- Keeps a record of what each site received and which form fields you submitted. It records field labels, not the values you typed.
+- Optional e-mail aliases, one per site, through your own addy.io account.
+- Encrypted backup file that restores into an empty vault.
+
+What data it handles
+
+- The extension reads the structure of forms on the web pages you visit. When you submit a form, it can record the field labels, not the values you typed, and save the login you typed: it asks first by default, and an option that is off by default saves it without asking.
+- What you give it is stored in your browser. The vault is encrypted; settings and the optional diagnostic log are not.
+- The project has no server, no accounts, no analytics and no ads.
+- The only network destination is https://app.addy.io, and only if you connect your own addy.io account. addy.io then receives your API key and the address of each site you create an alias for.
+
+What it does not do
+
+- It does not make you anonymous. It does not hide your IP address, fingerprint, DNS lookups, cookies or network traffic. It is not a VPN or a tracker blocker.
+- It does not stop a site from keeping what you sent, or from collecting what you type yourself.
+- The record of submitted fields is cleaned, but that is not a guarantee: a field label can still carry a name, an address or other short text.
+- A hostile page can still capture a value written into a field you cannot see. See the limitations page.
+- It does not detect forms added after the page loads or forms inside frames.
+- It does not create passkeys for websites, use biometrics to release data, or sync between devices.
+
+Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
+
+### Other fields
+
+| Field | Proposal |
+| --- | --- |
+| Category | Privacy & Security (pick from the dashboard list) |
+| Language | English |
+| Homepage URL | <https://github.com/icaromol/identity-firewall> |
+| Support URL | <https://github.com/icaromol/identity-firewall/issues> |
+| Mature content | No |
+| Store icon | 128x128 PNG, with the artwork at 96x96 and transparent padding. To be designed (see [pending.md](pending.md)) |
+
+## Privacy practices tab
+
+Fields: <https://developer.chrome.com/docs/webstore/cws-dashboard-privacy>.
+
+### Single purpose
+
+Control which identity data a website's forms receive from you: detect the fields, let you choose per field what to send, and fill them with that choice, including the login and e-mail alias for that site.
+
+### Permission justifications
+
+Source: [`wxt.config.ts`](../../wxt.config.ts), [`entrypoints/content.ts`](../../entrypoints/content.ts) and [permissions](../permissions.md).
+
+| Permission | Justification to paste |
+| --- | --- |
+| `storage` | Stores the encrypted vault, the settings and an optional diagnostic log in the browser, and keeps short-lived state (the unlock key, forms found in this session, a login waiting to be saved) in session storage. |
+| `activeTab` | When the user opens the popup, reads the address of the current tab so the popup shows the form, rules and logins for that site. No access to other tabs. |
+| `idle` | Learns when the computer is idle or the screen is locked, to lock the vault automatically. |
+| Host permission `https://app.addy.io/*` (optional) | Requested only when the user presses "Connect addy.io". The background calls the addy.io API with the user's own API key to create, find and disable e-mail aliases. "Disconnect addy.io" removes the permission. |
+| Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: by default the user is asked before it is saved, and an option that is off by default saves it without asking. It makes no network requests. |
+
+### Remote code
+
+No. All code is in the package. The extension loads no remote scripts.
+
+### Data usage
+
+Google asks for disclosure even when data stays on the device (<https://developer.chrome.com/docs/webstore/program-policies/user-data-faq>).
+
+| Data type | Tick | Why |
+| --- | --- | --- |
+| Personally identifiable information | Yes | Name, e-mail, phone, address, birth date and national ID the user saves |
+| Health information | No | |
+| Financial and payment information | No | No card or payment field is recognized. Passwords of banking sites count as authentication information |
+| Authentication information | Yes | Saved logins and passwords, the addy.io API key |
+| Personal communications | No | |
+| Location | No | No geolocation. A postal address is listed under personally identifiable information |
+| Web history | Yes | Sites with forms, sites with an identity, the disclosure and submission records, the optional log. Site addresses go to addy.io when the user creates an alias |
+| User activity | Yes | Records which fields were submitted in a form (no keystroke logging, no click or scroll tracking). Judgement call: declared to be on the safe side |
+| Website content | Yes | Reads form structure and labels |
+
+Certifications, all three true for the code in this repository:
+
+- Does not sell or transfer user data to third parties outside the approved use cases.
+- Does not use or transfer user data for purposes unrelated to the single purpose.
+- Does not use or transfer user data to determine creditworthiness or for lending.
+
+### Privacy policy URL
+
+<https://github.com/icaromol/identity-firewall/blob/main/PRIVACY.md>
+
+The policy rules require an affirmative Limited Use statement on a page of the project (<https://developer.chrome.com/docs/webstore/program-policies/policies>). `PRIVACY.md` does not have it yet (see [pending.md](pending.md)).
+
+## Test instructions for reviewers
+
+No account is needed. Open the toolbar popup, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard, then open a page with a signup form and answer per field in the popup. Aliases need an addy.io account (free) and its API key.
+
+## Screenshots to take
+
+1 to 5 images, 1280x800 (or 640x400), square corners, no padding. Use made-up data only.
+
+1. Popup on a signup form, with a different answer chosen per field (real, synthetic, nonsense, deny).
+2. The same form filled after Submit, showing the synthetic values.
+3. Dashboard: what each site received (Privacy Ledger and exposure summary).
+4. Dashboard: Personal Data with the default rule per field.
+5. Popup on a financial or government domain showing Safe Mode.
+
+Optional promo images: 440x280 small tile, 1400x560 marquee.
