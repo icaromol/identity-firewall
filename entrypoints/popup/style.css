@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "../../assets/theme.css";
 
+/* A fixed size: the browser otherwise resizes the popup to whatever opens in it. */
 body {
-  min-width: 320px;
-  min-height: 240px;
+  width: 360px;
+  height: 600px;
+  overflow-y: auto;
   font-family: var(--font-body);
 }

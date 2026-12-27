@@ -264,7 +264,9 @@ describe('with an e-mail to alias rule', () => {
     const request = await pending();
     expect(request.availableResponses.email).toContain('alias');
     expect(request.aliasReady).toBe(false);
-    await expect(click()).rejects.toThrow('Connect your addy.io account');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('Connect your addy.io account'),
+    });
     expect(calls).toEqual([]);
     expect(relayed).toEqual([]);
   });
@@ -323,7 +325,9 @@ describe('with an e-mail to alias rule', () => {
     await connect();
     await visit();
     fail = { match: 'POST /aliases', status: 'reply-lost' };
-    await expect(click()).rejects.toThrow('Could not reach addy.io');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('Could not reach addy.io'),
+    });
     fail = null;
     await click();
 
@@ -366,7 +370,9 @@ describe('with an e-mail to alias rule', () => {
       return fakeAddy(input, init);
     });
 
-    await expect(click()).rejects.toThrow('HTTP 500');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('HTTP 500'),
+    });
     expect(posts()).toBe(0);
   });
 
@@ -387,7 +393,9 @@ describe('with an e-mail to alias rule', () => {
       return reply;
     });
 
-    await expect(click()).rejects.toThrow('account changed');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('account changed'),
+    });
     expect(posts()).toBe(created);
     expect(relayed).toEqual([]);
     await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toEqual([]);
@@ -441,7 +449,9 @@ describe('with an e-mail to alias rule', () => {
     await connect();
     await visit(origin);
     fail = { match: 'POST /aliases', status: 'reply-lost' };
-    await expect(click(origin)).rejects.toThrow('Could not reach addy.io');
+    await expect(click(origin)).resolves.toMatchObject({
+      aliasError: expect.stringContaining('Could not reach addy.io'),
+    });
     fail = null;
     await click(origin);
 
@@ -454,17 +464,71 @@ describe('with an e-mail to alias rule', () => {
     [401, 'rejected the API key'],
     [500, 'HTTP 500'],
     ['offline', 'Could not reach addy.io'],
-  ] as const)('fills nothing, above all not the real e-mail, on %s', async (status, message) => {
+  ] as const)(
+    'never fills the e-mail, above all not the real one, on %s',
+    async (status, message) => {
+      await connect();
+      await visit();
+      fail = { match: 'POST /aliases', status };
+
+      const { aliasError, resolvedValues } = await click();
+
+      expect(aliasError).toContain(message);
+      expect(aliasError).not.toContain(KEY);
+      expect(resolvedValues).toEqual({});
+      expect(relayed).toEqual([]);
+      const ledger = (await readVaultIndex()).privacyLedger;
+      expect(ledger.map((entry) => entry.disclosedFields)).toEqual([{}]);
+    },
+  );
+
+  it('fills the other fields when the alias fails, asking addy.io once', async () => {
+    await setPersonalData({ name: 'Fulana Sintetica', email: REAL_EMAIL });
     await connect();
-    await visit();
-    fail = { match: 'POST /aliases', status };
+    const field = {
+      tagName: 'input' as const,
+      id: null,
+      required: true,
+      autocomplete: null,
+    };
+    await handleFormDetected(
+      {
+        type: 'FORM_DETECTED',
+        payload: {
+          origin: ORIGIN,
+          url: `${ORIGIN}/signup`,
+          detectedAt: Date.now(),
+          forms: [
+            {
+              formIndex: 0,
+              action: null,
+              method: null,
+              fields: [
+                { ...field, type: 'email', name: 'email' },
+                { ...field, type: 'email', name: 'email-again' },
+                { ...field, type: 'text', name: 'name' },
+              ],
+            },
+          ],
+        },
+      },
+      { sender: { tab: { id: 1 } } } as Parameters<typeof handleFormDetected>[1],
+    );
+    fail = { match: 'POST /aliases', status: 429 };
 
-    const error = await click().catch((err: Error) => err.message);
+    const { aliasError } = await handleSubmitFieldDecisions({
+      type: 'SUBMIT_FIELD_DECISIONS',
+      payload: {
+        origin: ORIGIN,
+        tabId: 1,
+        formIndex: 0,
+        decisions: { [FIELD]: 'alias', '1:email-again': 'alias', '2:name': 'real' },
+      },
+    });
 
-    expect(error).toContain(message);
-    expect(error).not.toContain(KEY);
-    expect(relayed).toEqual([]);
-    expect((await readVaultIndex()).privacyLedger).toEqual([]);
+    expect(aliasError).toContain('limit reached');
+    expect(relayed).toEqual([{ '2:name': 'Fulana Sintetica' }]);
+    expect(posts()).toBe(1);
   });
 
   it('does not fill a tab that left the site while the alias was created', async () => {
@@ -499,7 +563,9 @@ describe('disabling and disconnecting', () => {
       { origin: ORIGIN, active: false },
     ]);
     await visit();
-    await expect(click()).rejects.toThrow('disabled');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('disabled'),
+    });
     expect(relayed).toEqual([]);
     expect(posts()).toBe(0);
   });
@@ -532,7 +598,9 @@ describe('disabling and disconnecting', () => {
     ]);
     await visit();
     expect(relayed).toEqual([]);
-    await expect(click()).rejects.toThrow('alias for this site is disabled');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('alias for this site is disabled'),
+    });
     expect(relayed).toEqual([]);
     await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toMatchObject([
       { active: false },
@@ -544,10 +612,14 @@ describe('disabling and disconnecting', () => {
     await expect(disable()).rejects.toThrow('Could not reach addy.io');
     fail = null;
 
-    await expect(click()).rejects.toThrow('Press Disable again');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('Press Disable again'),
+    });
     expect(relayed).toEqual([]);
     await disable();
-    await expect(click()).rejects.toThrow('alias for this site is disabled');
+    await expect(click()).resolves.toMatchObject({
+      aliasError: expect.stringContaining('alias for this site is disabled'),
+    });
     expect(posts()).toBe(0);
   });
 

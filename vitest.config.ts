@@ -34,6 +34,11 @@ export default defineConfig({
     // generated there, Vitest fails the whole run trying to transform its
     // copies. Worktrees are ephemeral tooling infra, never meant to be
     // test-scanned, regardless of whether one happens to still be present.
-    exclude: [...configDefaults.exclude, 'tests/e2e/**', '.claude/worktrees/**'],
+    exclude: [
+      ...configDefaults.exclude,
+      'tests/e2e/**',
+      'tests/firefox/**',
+      '.claude/worktrees/**',
+    ],
   },
 });

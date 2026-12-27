@@ -110,6 +110,10 @@ pnpm exec playwright install chromium   # one-time setup
 pnpm test:e2e                           # builds the extension, then runs tests/e2e/
 ```
 
+`pnpm test:firefox` builds the Firefox extension and drives its toolbar popup in a real,
+headless Firefox (Selenium downloads Firefox and geckodriver if needed; `openssl` makes the
+certificate of the fake addy.io, so nothing reaches the real one). CI does not run it.
+
 To click through the extension by hand against test pages, see
 [`tests/manual/README.md`](tests/manual/README.md). Per-phase execution plans are under
 [`docs/plans/`](docs/plans/).

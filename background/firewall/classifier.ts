@@ -77,11 +77,26 @@ export function tokenize(raw: string): Set<string> {
   return new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
 }
 
+// autocomplete values that say the field holds the person's own name.
+const PERSON_AUTOCOMPLETE = ['name', 'given-name', 'additional-name', 'family-name'];
+
+// "country-name", "organization-name" or "company_name" name a place or a
+// company, not the person -- unless autocomplete says it is the person's.
+const NOT_A_PERSON = ['country', 'pais', 'company', 'organization', 'organisation', 'empresa'];
+
 function classifyByTokens(field: DetectedField): keyof PersonalData | null {
   const haystack = [field.autocomplete, field.name, field.id].filter(Boolean).join(' ');
   const tokens = tokenize(haystack);
+  // The field name comes last: "section-x shipping given-name".
+  const isPersonName = field.autocomplete
+    ?.toLowerCase()
+    .split(/\s+/)
+    .some((part) => PERSON_AUTOCOMPLETE.includes(part));
 
   for (const fieldType of FIELD_TYPE_PRIORITY) {
+    if (fieldType === 'name' && !isPersonName && NOT_A_PERSON.some((word) => tokens.has(word))) {
+      continue;
+    }
     if (FIELD_SYNONYMS[fieldType].some((synonym) => tokens.has(synonym))) {
       return fieldType;
     }

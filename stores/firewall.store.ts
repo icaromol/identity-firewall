@@ -318,8 +318,27 @@ export const useFirewallStore = defineStore('firewall', {
       try {
         const response: MessageResponse<SubmitFieldDecisionsResponse> =
           await browser.runtime.sendMessage(message);
-        if (!response.ok) this.submitErrors[formIndex] = response.error;
-        return response.ok;
+        if (!response.ok) {
+          this.submitErrors[formIndex] = response.error;
+          return false;
+        }
+        const { aliasError, resolvedValues } = response.data;
+        const approved = Object.values(decisions).filter((decision) => decision !== 'deny');
+        // The page wrote none of what was approved: success would be a lie.
+        if (approved.length > 0 && Object.keys(resolvedValues).length === 0) {
+          const othersApproved = approved.some((decision) => decision !== 'alias');
+          let reason = 'Nothing was filled.';
+          if (!aliasError || othersApproved) {
+            reason =
+              'Nothing was filled: the fields are hidden or covered, or the page changed. Reload the page and try again.';
+          }
+          this.submitErrors[formIndex] = aliasError ? `${aliasError} ${reason}` : reason;
+          return false;
+        }
+        if (aliasError) {
+          this.submitErrors[formIndex] = `${aliasError} The e-mail field was not filled.`;
+        }
+        return !aliasError;
       } catch (err) {
         this.submitErrors[formIndex] = err instanceof Error ? err.message : String(err);
         return false;

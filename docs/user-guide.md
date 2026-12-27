@@ -68,8 +68,9 @@ create a free addy.io account, create an API key there, paste it and allow acces
 app.addy.io. You can also connect in the Dashboard under Configuration. The alias is
 created when you press **Submit**, never just by opening a page. A saved, active alias is
 reused on later visits without calling addy.io. If a call to addy.io fails (unreachable,
-key refused or limit hit), nothing is filled by that submit and the popup says why; fields
-already filled automatically stay filled. The Dashboard lists which site has which alias
+key refused or limit hit), the e-mail field is not filled, the other fields you approved
+still are, and the popup says why. The real e-mail is never used instead. The Dashboard
+lists which site has which alias
 and can disable one. New addresses end in your username subdomain, so sites can link them
 to each other.
 Don't mark forwarded e-mails as spam (disable the alias instead), and keep only one free
@@ -80,7 +81,9 @@ The popup pre-selects what your rules say. A field that no rule answers starts o
 
 Press **Submit** to fill. Before you press it, the popup lists what it is about to write
 ("Submit will fill (hidden fields are skipped)"). After you press it, the popup confirms
-with a short message, and what the site received is recorded (see section 9).
+with a short message, and what the site received is recorded (see section 9). If you approved
+at least one field and none could be written (fields hidden or covered, or the page changed),
+the popup says that nothing was filled instead: reload the page and try again.
 
 ### Fields shown before and after filling
 
