@@ -1,8 +1,8 @@
 // Phase 5 M3 -- recognizes a login/signup form and tells the two apart.
 // Deliberately a SEPARATE module from classifier.ts, not an extension of
 // it: a password is never one of PersonalDataSchema's six field types, and
-// must never flow through responseAvailability.ts's real/synthetic/
-// nonsense/deny matrix, which doesn't apply to credentials at all.
+// must never flow through responseAvailability.ts's real/synthetic/deny
+// matrix, which doesn't apply to credentials at all.
 // classifier.ts's classifyField() enforces this directly (a type="password"
 // field, and a handful of other never-personal-data types, are excluded
 // before any token match is even attempted) -- this module doesn't need

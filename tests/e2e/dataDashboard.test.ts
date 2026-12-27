@@ -55,7 +55,7 @@ test('shows which sites have which data, typed or filled, and stores no value', 
   for (const [fieldType, action] of [
     ['name', 'deny'],
     ['email', 'synthetic'],
-    ['phone', 'nonsense'],
+    ['phone', 'synthetic'],
   ]) {
     await send(setup, 'SET_POLICY', { scope: { kind: 'global' }, fieldType, action });
   }

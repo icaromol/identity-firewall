@@ -135,7 +135,7 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   await send(setup, 'SET_POLICY', {
     scope: { kind: 'global' },
     fieldType: 'phone',
-    action: 'nonsense',
+    action: 'synthetic',
   });
 
   const filled = await context.newPage();

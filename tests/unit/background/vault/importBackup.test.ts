@@ -339,7 +339,7 @@ describe('differences', () => {
   async function twoDifferingVaults(): Promise<VaultBackupBundle> {
     await save(BOTH, 'their-secret');
     await vault.setPersonalData({ name: 'Their Name' });
-    await vault.setPolicy({ scope: { kind: 'global' }, fieldType: 'phone', action: 'nonsense' });
+    await vault.setPolicy({ scope: { kind: 'global' }, fieldType: 'phone', action: 'synthetic' });
     await seedAlias('their@alias.example', 'b');
     const file = await exportFile();
     await newVault();
@@ -361,7 +361,7 @@ describe('differences', () => {
   const theirs = {
     password: 'their-secret',
     name: 'Their Name',
-    rule: 'nonsense',
+    rule: 'synthetic',
     alias: 'their@alias.example',
   };
 

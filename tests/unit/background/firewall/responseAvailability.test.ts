@@ -6,25 +6,14 @@ describe('availableResponses', () => {
     expect(availableResponses('nationalId', true)).toEqual(['real', 'deny']);
   });
 
-  it('offers Real/Synthetic/Nonsense/Deny for sensitive fields (name, phone, address, birthDate)', () => {
+  it('offers Real/Synthetic/Deny for sensitive fields (name, phone, address, birthDate)', () => {
     for (const fieldType of ['name', 'phone', 'address', 'birthDate'] as const) {
-      expect(availableResponses(fieldType, true)).toEqual([
-        'real',
-        'synthetic',
-        'nonsense',
-        'deny',
-      ]);
+      expect(availableResponses(fieldType, true)).toEqual(['real', 'synthetic', 'deny']);
     }
   });
 
   it('offers Alias for email, connected to a provider or not', () => {
-    expect(availableResponses('email', true)).toEqual([
-      'real',
-      'synthetic',
-      'nonsense',
-      'deny',
-      'alias',
-    ]);
+    expect(availableResponses('email', true)).toEqual(['real', 'synthetic', 'deny', 'alias']);
   });
 
   it('never offers Alias for a non-email field, even with a provider configured', () => {
@@ -32,7 +21,7 @@ describe('availableResponses', () => {
   });
 
   it('omits Real when there is no real value to disclose', () => {
-    expect(availableResponses('name', false)).toEqual(['synthetic', 'nonsense', 'deny']);
+    expect(availableResponses('name', false)).toEqual(['synthetic', 'deny']);
     expect(availableResponses('nationalId', false)).toEqual(['deny']);
   });
 });

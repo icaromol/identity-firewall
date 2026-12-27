@@ -57,7 +57,6 @@ For each field you pick one answer:
 |---|---|
 | Real | The value from your Personal data tab. Only offered if you saved one. |
 | Synthetic | A fake value derived from your vault and the site. It is the same every time for that site and different between sites. |
-| Nonsense | A random-looking fake value. |
 | Deny | Nothing. The field is left empty. |
 | Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
 
@@ -101,7 +100,7 @@ The extension skips a field that is not visible and records only what it really 
 ## 4. Rules (automatic answers)
 
 Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used
-for every site: **Default**, Real, Synthetic, Nonsense, Deny or **Ask**. The built-in
+for every site: **Default**, Real, Synthetic, Deny or **Ask**. The built-in
 defaults are:
 
 | Field | Default |
@@ -154,8 +153,8 @@ or filled when you ask.
 
 By default, a "real" value is never written on its own. When a rule says Real, that
 value waits, and it is filled only after you press **Submit** in the popup. Fake values
-(synthetic and nonsense) can be filled on page load without a click, once every
-recognized field on the form has an answer.
+(synthetic) can be filled on page load without a click, once every recognized field
+on the form has an answer.
 
 The extension also skips any field it cannot confirm is visible: hidden, covered, tiny or
 off screen. A field that needs scrolling is not filled automatically, but pressing Submit
@@ -206,7 +205,7 @@ session storage, which the browser clears when it closes.
 ## 9. What each site knows, and the record of submitted fields
 
 - **What this site knows about you** in the popup lists which fields were sent and with
-  which answer (real, synthetic, nonsense), which were denied, and the time of the last
+  which answer (real, synthetic), which were denied, and the time of the last
   access. It holds field names and answers, not the values.
 - **Who knows what about me** in the Dashboard answers "which sites have my data, and which
   data". At the top, how many sites have your real data, have fake data, or were denied (one

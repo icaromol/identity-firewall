@@ -22,7 +22,7 @@ Decide what each website gets to know about you: real, fake or nothing, field by
 
 ### Description
 
-Identity Firewall lets you decide what each website gets to know about you. When a page has a form, you answer per field: send your real value, send a fake one that stays the same for that site, send nonsense, or send nothing.
+Identity Firewall lets you decide what each website gets to know about you. When a page has a form, you answer per field: send your real value, send a fake one that stays the same for that site, or send nothing.
 
 Features
 
@@ -126,7 +126,7 @@ No account is needed. Open the toolbar popup, create a vault with any passphrase
 
 1 to 5 images, 1280x800 (or 640x400), square corners, no padding. Use made-up data only.
 
-1. Popup on a signup form, with a different answer chosen per field (real, synthetic, nonsense, deny).
+1. Popup on a signup form, with a different answer chosen per field (real, synthetic, deny).
 2. The same form filled after Submit, showing the synthetic values.
 3. Dashboard: what each site received (Privacy Ledger and exposure summary).
 4. Dashboard: Personal Data with the default rule per field.

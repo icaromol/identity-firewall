@@ -56,17 +56,16 @@ These defaults are exactly that — defaults. The Policy Engine (`docs/privacy-m
 
 ## Response types per field
 
-When a site requests a given field, the vault can respond in one of five ways:
+When a site requests a given field, the vault can respond in one of four ways:
 
 | Response | Meaning | Example |
 |---|---|---|
 | **Real** | The actual, true value | Name → `Ícaro` |
 | **Alias** | A substitute value that is valid where the site checks format/uniqueness, but not the user's real value | Email → `a8f92@alias...` |
 | **Synthetic** | A plausible but fabricated value | Name → `João Silva` |
-| **Nonsense** | A deliberately implausible or garbage value | Name → `Xablau 9000` |
 | **Deny** | Nothing is sent | Phone → *not sent* |
 
-**Caveat that must hold everywhere this model is applied:** synthetic and nonsense values must never be used where a real value is legally or functionally required. This specifically includes banking, government, healthcare, insurance, payments, contracts, and official-ID contexts. Feeding a fabricated CPF or name into a financial or government system is not a privacy feature — it's a way to break the user's own account or run afoul of a legal requirement. For sites the user has marked as safe mode, the Identity Firewall asks for every field instead of resolving anything automatically. It does not detect such sites by itself; see `docs/privacy-model.md` for how safe mode works today.
+**Caveat that must hold everywhere this model is applied:** synthetic values must never be used where a real value is legally or functionally required. This specifically includes banking, government, healthcare, insurance, payments, contracts, and official-ID contexts. Feeding a fabricated CPF or name into a financial or government system is not a privacy feature — it's a way to break the user's own account or run afoul of a legal requirement. For sites the user has marked as safe mode, the Identity Firewall asks for every field instead of resolving anything automatically. It does not detect such sites by itself; see `docs/privacy-model.md` for how safe mode works today.
 
 ## "Optional" is not ground truth
 

@@ -85,9 +85,9 @@ A variant surfaced elsewhere in the design frames the same idea with explicit pe
 
 Both are expressions of the same rule: **required fields get reviewed and consciously authorized; optional fields are denied unless the user asks otherwise.** The design sketched three top-level actions: **Approve all**, **Approve selected**, **Deny**. Only the per-field choice and "Deny optional" were built; there is no "Approve all" button, because the Policy Engine already pre-fills what it can resolve.
 
-## The five response types
+## The four response types
 
-For each field the user chooses to act on, the Firewall supports five distinct response types — not just yes/no. Real, Synthetic, Nonsense, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is only ever offered as Real or Deny, never Synthetic or Nonsense.
+For each field the user chooses to act on, the Firewall supports four distinct response types — not just yes/no. Real, Synthetic, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is only ever offered as Real or Deny, never Synthetic.
 
 ### 🟢 Real
 
@@ -115,14 +115,6 @@ Delivers a plausible-looking but fabricated value — something that looks like 
 Name → João Silva
 ```
 
-### 🔴 Nonsense
-
-Delivers a deliberately absurd, obviously-fake value.
-
-```text
-Name → Xablau 9000
-```
-
 ### ⚫ Deny
 
 Delivers nothing.
@@ -131,7 +123,7 @@ Delivers nothing.
 Phone → NOT SENT
 ```
 
-**Warning, stated explicitly in the design:** synthetic and nonsense values must be used with care. Some fields are subject to a site's own validation, and — more importantly — supplying fabricated data to a site where real information is **legally or functionally required** can cause real problems for the user. This applies especially to:
+**Warning, stated explicitly in the design:** synthetic values must be used with care. Some fields are subject to a site's own validation, and — more importantly — supplying fabricated data to a site where real information is **legally or functionally required** can cause real problems for the user. This applies especially to:
 
 - banks;
 - government services;
@@ -141,7 +133,7 @@ Phone → NOT SENT
 - contracts;
 - official identification.
 
-The system does not prevent the user from choosing Synthetic or Nonsense on such a site. Safe mode, below, is the mechanism that keeps those sites from being filled automatically; the popup does not otherwise warn about fabricated values.
+The system does not prevent the user from choosing Synthetic on such a site. Safe mode, below, is the mechanism that keeps those sites from being filled automatically; the popup does not otherwise warn about fabricated values.
 
 ## The high-trust / government site exception
 
@@ -175,7 +167,7 @@ Each entry records (`PrivacyLedgerEntry` in `shared/vault-schema.ts`):
 - `at` (timestamp)
 - `origin` (the requesting site)
 - `requestedFields`
-- `disclosedFields` (each disclosed field with the **value type** given: real / alias / synthetic / nonsense)
+- `disclosedFields` (each disclosed field with the **value type** given: real / alias / synthetic)
 - `deniedFields`
 - `authorizationMethod`, which is always `null` today. The field exists so a future biometric or PIN gate has somewhere to record itself, but no such gate exists yet.
 

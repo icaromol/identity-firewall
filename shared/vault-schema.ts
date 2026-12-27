@@ -30,7 +30,7 @@ export const SensitivityLevelSchema = z.enum(['public', 'private', 'sensitive', 
 export type SensitivityLevel = z.infer<typeof SensitivityLevelSchema>;
 
 // --- Response types per field (data-model.md) ---
-export const ResponseTypeSchema = z.enum(['real', 'alias', 'synthetic', 'nonsense', 'deny']);
+export const ResponseTypeSchema = z.enum(['real', 'alias', 'synthetic', 'deny']);
 export type ResponseType = z.infer<typeof ResponseTypeSchema>;
 
 // --- Argon2id parameters (ADR-012) ---

@@ -1,6 +1,6 @@
 import type { CanonicalOrigin } from '../../shared/origin';
 import type { PersonalData, ResponseType } from '../../shared/vault-schema';
-import { generateNonsenseValue, generateSyntheticValue } from './syntheticGenerator';
+import { generateSyntheticValue } from './syntheticGenerator';
 
 // Resolves one field's chosen ResponseType into the concrete value to
 // autofill, or null meaning "fill/send nothing." Only ever called with a
@@ -25,8 +25,6 @@ export async function generateResponseValue(
       return personalData[fieldType] ?? null;
     case 'synthetic':
       return generateSyntheticValue(fieldType, origin, rootSecret, salt);
-    case 'nonsense':
-      return generateNonsenseValue(fieldType);
     case 'deny':
       return null;
     case 'alias':

@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  generateNonsenseValue,
-  generateSyntheticValue,
-} from '../../../../background/firewall/syntheticGenerator';
+import { generateSyntheticValue } from '../../../../background/firewall/syntheticGenerator';
 import { normalizeOrigin } from '../../../../shared/origin';
 
 const rootSecret = new Uint8Array(32).fill(7);
@@ -48,30 +45,6 @@ describe('generateSyntheticValue', () => {
     const otherRootSecret = new Uint8Array(32).fill(9);
     const a = await generateSyntheticValue('email', originA, rootSecret);
     const b = await generateSyntheticValue('email', originA, otherRootSecret);
-    expect(a).not.toBe(b);
-  });
-});
-
-describe('generateNonsenseValue', () => {
-  it('generates a nonsense email ending in .invalid', () => {
-    expect(generateNonsenseValue('email')).toMatch(/@example\.invalid$/);
-  });
-
-  it('generates a non-empty value for every other field type', () => {
-    for (const fieldType of ['name', 'phone', 'address', 'birthDate'] as const) {
-      expect(generateNonsenseValue(fieldType).length).toBeGreaterThan(0);
-    }
-  });
-
-  it('throws for nationalId -- Nonsense must never be offered for a highly sensitive field', () => {
-    expect(() => generateNonsenseValue('nationalId')).toThrow();
-  });
-
-  // ADR-016 decision 5 -- Nonsense is deliberately UNCHANGED, never
-  // deterministic. No leak-detection claim was ever made for it.
-  it('remains non-deterministic across calls, unlike Synthetic', () => {
-    const a = generateNonsenseValue('email');
-    const b = generateNonsenseValue('email');
     expect(a).not.toBe(b);
   });
 });

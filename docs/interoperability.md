@@ -10,7 +10,7 @@ The project is designed around a hard split between two operating modes, so that
 
 Legacy mode requires *zero* cooperation from the site. The extension detects the site's ordinary signup/login form, classifies its fields, and fills in a generated identity: an email alias, a per-service username, a random password, or — where supported — a passkey.
 
-Implemented today: form detection, field classification, real/synthetic/nonsense values, and a generated random password saved per site. The email alias uses the user's addy.io account. Planned: passkeys for sites. The sketch below shows the full intended flow.
+Implemented today: form detection, field classification, real/synthetic values, and a generated random password saved per site. The email alias uses the user's addy.io account. Planned: passkeys for sites. The sketch below shows the full intended flow.
 
 ```text
 Browser Extension

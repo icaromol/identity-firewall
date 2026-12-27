@@ -70,7 +70,7 @@ async function setUp(context: BrowserContext, extensionId: string) {
   for (const [fieldType, action] of [
     ['name', 'real'],
     ['email', 'synthetic'],
-    ['phone', 'nonsense'],
+    ['phone', 'synthetic'],
   ]) {
     await send(setup, 'SET_POLICY', { scope: { kind: 'global' }, fieldType, action });
   }
@@ -112,14 +112,14 @@ test('lists what will be and was filled, then records the sent labels and no val
 
   // 2. Filled on load, without a click.
   const filled = popup.getByTestId('auto-filled').getByRole('listitem');
-  await expect(filled).toHaveText(['Work email (synthetic)', 'Phone number (nonsense)']);
+  await expect(filled).toHaveText(['Work email (synthetic)', 'Phone number (synthetic)']);
 
   // 1. Before the click: everything Submit will fill.
   const planned = popup.getByTestId('planned-fills').getByRole('listitem');
   await expect(planned).toHaveText([
     'Full name (real)',
     'Work email (synthetic)',
-    'Phone number (nonsense)',
+    'Phone number (synthetic)',
   ]);
   await expect(page.locator('[name=name]')).toHaveValue('');
   await popup.getByRole('button', { name: 'Submit' }).click();

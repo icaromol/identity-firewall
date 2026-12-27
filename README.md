@@ -2,7 +2,7 @@
 
 A browser extension that decides what each website gets to know about you. Instead of
 handing every site your real name, e-mail, phone and the same password, you answer per
-field: send the real value, send a fake one that is stable for that site, send nonsense,
+field: send the real value, send a fake one that is stable for that site,
 or send nothing.
 
 It is local-first and open source. Everything lives in an encrypted vault inside your
@@ -19,7 +19,7 @@ is a personal project, not a company.
   national ID, address and birth date. It also guesses which fields the site seems to
   require. Optional fields are denied unless you have a rule saying otherwise.
 - **Asks what to send, per field.** The answers are real, synthetic (a fake value that is
-  the same every time for the same site), nonsense, or deny. Your real data is only sent
+  the same every time for the same site), or deny. Your real data is only sent
   after you click, unless you turn on an opt-in setting.
 - **Applies your rules.** A default answer per field type can be set in the Dashboard.
   When every field on a form has a rule, the form is filled without asking.

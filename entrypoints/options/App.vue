@@ -378,7 +378,6 @@ const POLICY_ACTION_LABELS: Record<PolicyAction, string> = {
   real: 'Real',
   alias: 'Alias',
   synthetic: 'Synthetic',
-  nonsense: 'Nonsense',
   deny: 'Deny',
   ask: 'Ask',
 };
@@ -670,7 +669,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </select>
           </div>
           <p class="mt-1 text-xs text-if-faint">
-            Highly sensitive -- Real or Deny only, never Alias/Synthetic/Nonsense.
+            Highly sensitive -- Real or Deny only, never Alias/Synthetic.
           </p>
         </div>
 

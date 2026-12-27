@@ -48,7 +48,7 @@ accepted. What you can do:
 
 - Keep **Fill real data automatically** off (the default). Then a real value is only
   written after you click, and the automatic fills are fake values.
-- Prefer synthetic, nonsense or deny for sites you do not trust.
+- Prefer synthetic or deny for sites you do not trust.
 - Be aware that with the toggle on, real values can be captured this way without a click.
   National ID still asks.
 

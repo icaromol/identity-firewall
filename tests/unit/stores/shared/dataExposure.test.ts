@@ -81,7 +81,7 @@ describe('summarizeExposure', () => {
 
   it('filters by site, type and kind, and groups by type', () => {
     const sites = summarizeExposure(
-      [ledger('https://a.example', 1, { email: 'real', phone: 'nonsense' })],
+      [ledger('https://a.example', 1, { email: 'real', phone: 'synthetic' })],
       [sent('https://b.example', 2, false, 'email')],
     );
     const only = filterExposure(sites, { search: 'A.EXA', type: '', outcome: 'fake' });

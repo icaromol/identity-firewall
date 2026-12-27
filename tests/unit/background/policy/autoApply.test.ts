@@ -206,7 +206,7 @@ describe('computeAutoApply', () => {
       [
         ['name', 'real'],
         ['email', 'synthetic'],
-        ['phone', 'nonsense'],
+        ['phone', 'synthetic'],
       ] as const
     ).map(([fieldType, action]) => ({ scope: { kind: 'global' as const }, fieldType, action })),
     personalData: { name: 'Ícaro', phone: '11999990000' } as PersonalData,

@@ -13,12 +13,9 @@ export function availableResponses(
 ): ResponseType[] {
   const sensitivity = PERSONAL_DATA_FIELD_SENSITIVITY[fieldType];
 
-  // highlySensitive (nationalId) gets Real/Deny only -- no Synthetic/
-  // Nonsense, ever. Every other field gets the full fabrication set.
+  // highlySensitive (nationalId) gets Real/Deny only -- no Synthetic, ever.
   let responses: ResponseType[] =
-    sensitivity === 'highlySensitive'
-      ? ['real', 'deny']
-      : ['real', 'synthetic', 'nonsense', 'deny'];
+    sensitivity === 'highlySensitive' ? ['real', 'deny'] : ['real', 'synthetic', 'deny'];
 
   // Scoped to email only. Offered before addy.io is connected too: choosing it
   // is what asks the user to connect.

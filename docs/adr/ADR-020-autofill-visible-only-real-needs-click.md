@@ -17,7 +17,7 @@ A first version listed the ways a field can be hidden and measured clipping by h
    All fields of one form are checked before the first of them is written, so a listener that runs on one of those writes does not change which fields of that form were approved. This does not reach across forms (see Consequences).
 2. A fill the user asked for may scroll the field into view first. Boxes the user cannot scroll (`overflow: hidden`, a locked page) are put back, and the page is never scrolled sideways, before the check runs.
 3. DOM properties of ancestors and of the document are read through the prototype getters, because a `<form>` field or a named element can shadow them.
-4. A `real` value is filled only after a click. Synthetic, nonsense and alias values may be automatic. An opt-in setting (off by default) allows automatic `real` fills; highly sensitive fields still resolve to `ask`.
+4. A `real` value is filled only after a click. Synthetic and alias values may be automatic. An opt-in setting (off by default) allows automatic `real` fills; highly sensitive fields still resolve to `ask`.
 5. The Privacy Ledger records as disclosed only what the content script reports having written.
 
 ## Consequences

@@ -29,12 +29,6 @@ describe('generateResponseValue', () => {
     );
   });
 
-  it('returns a generated value for nonsense', async () => {
-    expect(await generateResponseValue('name', 'nonsense', personalData, origin, rootSecret)).toBe(
-      'Xablau 9000',
-    );
-  });
-
   it('returns null for deny', async () => {
     expect(
       await generateResponseValue('name', 'deny', personalData, origin, rootSecret),

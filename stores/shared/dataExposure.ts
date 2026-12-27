@@ -102,7 +102,7 @@ export function summarizeExposure(
         ...seen,
         // A fill with no answer behind it is a saved login: the user's own data.
         real: known && (seen.answers.includes('real') || seen.typed || (seen.filled && onlyDenied)),
-        fake: seen.answers.some((answer) => ['alias', 'synthetic', 'nonsense'].includes(answer)),
+        fake: seen.answers.some((answer) => ['alias', 'synthetic'].includes(answer)),
         denied: seen.answers.includes('deny') && onlyDenied && !seen.typed && !seen.filled,
       };
     });
