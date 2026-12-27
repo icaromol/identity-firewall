@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { getFieldKey } from '../../../shared/fieldKey';
 import type { ClassifiedForm } from '../../../shared/messages';
+import type { ResponseType } from '../../../shared/vault-schema';
 import { useFirewallStore } from '../../../stores/firewall.store';
 
 const activeTab = { id: 7, url: 'https://example.com/signup' };
@@ -275,6 +276,84 @@ describe('useFirewallStore', () => {
       },
     });
     expect(store.submitErrors[0]).toBeUndefined();
+  });
+
+  async function submitWith(decision: ResponseType, data: object) {
+    mockActiveTab();
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
+      ok: true,
+      data: { forms: sampleForms, availableResponses: { email: ['real', 'alias', 'deny'] } },
+    } as never);
+    const store = useFirewallStore();
+    await store.fetchPendingRequest();
+    store.setDecision(0, emailKey, decision);
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
+      ok: true,
+      data,
+    } as never);
+    const applied = await store.submitForm(0);
+    return { applied, error: store.submitErrors[0] };
+  }
+
+  it('submitForm is not a success when the page wrote none of the approved fields', async () => {
+    const { applied, error } = await submitWith('real', { resolvedValues: {} });
+
+    expect(applied).toBe(false);
+    expect(error).toContain('Nothing was filled');
+    expect(error).toContain('Reload the page');
+  });
+
+  it('submitForm does not blame only the e-mail when nothing at all was filled', async () => {
+    const alias = await submitWith('alias', { resolvedValues: {}, aliasError: 'addy.io said no.' });
+
+    expect(alias).toEqual({ applied: false, error: 'addy.io said no. Nothing was filled.' });
+  });
+
+  it('submitForm reports both reasons when the alias fails and the rest is not written', async () => {
+    const twoFields = [
+      {
+        ...(sampleForms[0] as ClassifiedForm),
+        fields: [
+          ...(sampleForms[0] as ClassifiedForm).fields,
+          {
+            ...((sampleForms[0] as ClassifiedForm).fields[0] as ClassifiedForm['fields'][number]),
+            name: 'full-name',
+            id: null,
+            fieldType: 'name' as const,
+          },
+        ],
+      },
+    ];
+    mockActiveTab();
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
+      ok: true,
+      data: { forms: twoFields, availableResponses: {} },
+    } as never);
+    const store = useFirewallStore();
+    await store.fetchPendingRequest();
+    const [form] = twoFields;
+    form?.fields.forEach((field, index) => {
+      store.setDecision(
+        0,
+        getFieldKey(field, index),
+        field.fieldType === 'name' ? 'real' : 'alias',
+      );
+    });
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
+      ok: true,
+      data: { resolvedValues: {}, aliasError: 'addy.io said no.' },
+    } as never);
+
+    await store.submitForm(0);
+
+    expect(store.submitErrors[0]).toMatch(/^addy\.io said no\. Nothing was filled: .*page changed/);
+    expect(store.submitErrors[0]).not.toContain('e-mail field');
+  });
+
+  it('submitForm keeps every-field-denied free of errors', async () => {
+    const result = await submitWith('deny', { resolvedValues: {} });
+
+    expect(result).toEqual({ applied: true, error: undefined });
   });
 
   it('submitForm records a handler-level error without throwing', async () => {

@@ -64,6 +64,32 @@ describe('classifyField', () => {
     expect(result.fieldType).toBe('name');
   });
 
+  it.each([
+    { autocomplete: 'country-name' },
+    { autocomplete: 'country-name', name: 'country' },
+    { autocomplete: 'organization', name: 'company-name' },
+    { name: 'company_name' },
+    { id: 'organization-name' },
+    { name: 'nome_empresa' },
+  ])("does not take %o for the person's name", (attributes) => {
+    expect(classifyField(field(attributes)).fieldType).toBeNull();
+  });
+
+  it.each([
+    { autocomplete: 'given-name', name: 'company[first_name]' },
+    { autocomplete: 'name', name: 'organization[owner]' },
+    { autocomplete: 'given-name', id: 'company-signup-first-name' },
+    { autocomplete: 'family-name', name: 'nome', id: 'empresa-sobrenome' },
+    { autocomplete: 'section-a shipping Given-Name', name: 'company_contact' },
+  ])('lets a person autocomplete beat a company word: %o', (attributes) => {
+    expect(classifyField(field(attributes)).fieldType).toBe('name');
+  });
+
+  it('still classifies a company e-mail and address by what they hold', () => {
+    expect(classifyField(field({ name: 'company_email' })).fieldType).toBe('email');
+    expect(classifyField(field({ name: 'company_address' })).fieldType).toBe('address');
+  });
+
   it('does NOT misclassify "username" as name (no false substring match)', () => {
     const result = classifyField(field({ name: 'username' }));
     expect(result.fieldType).toBeNull();

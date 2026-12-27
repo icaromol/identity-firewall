@@ -13,7 +13,7 @@ The "alias" answer existed in the design (ADR-007 already allowed a third party 
 - **Only a click creates an alias.** A page load never calls addy.io. It may fill an alias the site already has; otherwise the field waits for Submit in the popup.
 - **One alias per site (origin)**, stored in that site's encrypted payload. Creation goes through one queue, so repeated clicks find the first result. Before creating, the extension looks for an active alias with the site's exact description, so a lost reply or a lock in between does not leave a second one.
 - **Standard aliases on the username subdomain** (`format: random_characters`): the only unlimited kind on the free plan. Sites can link such addresses to each other by the subdomain; the interface and the docs say so.
-- **No fallback.** Any failure (limit, bad key, offline) rejects the whole submit. The real e-mail is never filled in its place.
+- **No fallback.** Any failure (limit, bad key, offline) leaves the e-mail field unfilled and the popup shows why. The other approved fields are still filled. The real e-mail is never filled in its place. (The first version rejected the whole submit: one failing e-mail field left the entire form empty.) A vault locked during the request still rejects the submit, since nothing could be recorded.
 - **Disable, not delete**, from the Dashboard. A disabled alias is not filled and not replaced; enabling it on addy.io makes a later click use it again.
 
 ## Consequences

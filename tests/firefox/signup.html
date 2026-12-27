@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Synthetic signup form, shaped like the ones that failed in Firefox. -->
+<html lang="en">
+  <body>
+    <form onsubmit="return false">
+      <label>First name <input name="first-name" autocomplete="given-name" required /></label>
+      <label>Company name <input name="company-name" autocomplete="organization" required /></label>
+      <label>Email <input type="email" name="email" autocomplete="email" required /></label>
+      <label>
+        Where is your business based?
+        <select name="country" autocomplete="country-name" required>
+          <option value="">Please select an option</option>
+          <option value="Brazil" selected>Brazil</option>
+        </select>
+      </label>
+      <button type="submit">Create account</button>
+    </form>
+  </body>
+</html>

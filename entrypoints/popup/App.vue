@@ -48,7 +48,7 @@ import {
   TriangleAlert,
   X,
 } from '@lucide/vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
@@ -301,7 +301,13 @@ async function clickSubmitForm(formIndex: number): Promise<void> {
   const applied = await firewall.submitForm(formIndex);
   if (applied) {
     toast.push('Applied.', 'success');
+    return;
   }
+  // The popup scrolls: bring the reason into view.
+  await nextTick();
+  document
+    .querySelector(`[data-submit-error="${formIndex}"]`)
+    ?.scrollIntoView({ block: 'nearest' });
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -696,7 +702,12 @@ async function submitUnlockPassphrase() {
           >
             Submit
           </UiButton>
-          <p v-if="firewall.submitErrors[form.formIndex]" class="text-xs text-red-600">
+          <p
+            v-if="firewall.submitErrors[form.formIndex]"
+            role="alert"
+            :data-submit-error="form.formIndex"
+            class="rounded border border-red-600 p-2 text-sm text-red-600"
+          >
             {{ firewall.submitErrors[form.formIndex] }}
           </p>
         </div>

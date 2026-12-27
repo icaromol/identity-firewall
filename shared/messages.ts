@@ -727,6 +727,8 @@ export type GetPendingRequestResponse = PendingRequest;
 // message, not via this response directly.
 export interface SubmitFieldDecisionsResponse {
   resolvedValues: Record<string, string>;
+  // Why the alias fields were left empty; the other fields were still filled.
+  aliasError?: string;
 }
 
 // SET_POLICY/DELETE_POLICY's response payload shape (background/policy/

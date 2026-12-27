@@ -24,7 +24,7 @@ import { resolvePolicy } from '../policy/resolve';
 import { getSessionState } from '../session/state';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
-import { readVaultIndex } from '../vault/storage';
+import { readVaultIndex, VaultLockedError } from '../vault/storage';
 import { availableResponses } from './responseAvailability';
 import { generateResponseValue } from './responseGenerator';
 
@@ -171,6 +171,7 @@ export async function handleSubmitFieldDecisions(
   const fills: PlannedFill[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
   const deniedFields: PersonalDataFieldName[] = [];
+  let aliasError: string | undefined;
 
   // for...of, not .forEach() -- a Synthetic value's derivation (ADR-016)
   // needs to be awaited now, which an async callback passed to forEach
@@ -200,17 +201,30 @@ export async function handleSubmitFieldDecisions(
     }
 
     // This handler is the user's click, the one place an alias may be created.
-    // A failure rejects the whole submit: nothing is filled in its place.
-    const value =
-      responseType === 'alias'
-        ? await getOrCreateSiteAlias(normalizeOrigin(origin))
-        : await generateResponseValue(
-            field.fieldType,
-            responseType,
-            personalData,
-            normalizeOrigin(origin),
-            policyContext.rootSecret,
-          );
+    // A failure leaves this field empty, never filled with something else, and
+    // the rest of the form is still filled.
+    let value: string | null = null;
+    if (responseType !== 'alias') {
+      value = await generateResponseValue(
+        field.fieldType,
+        responseType,
+        personalData,
+        normalizeOrigin(origin),
+        policyContext.rootSecret,
+      );
+    } else if (aliasError === undefined) {
+      try {
+        value = await getOrCreateSiteAlias(normalizeOrigin(origin));
+      } catch (err) {
+        // A vault locked meanwhile still rejects: nothing could be recorded.
+        if (err instanceof VaultLockedError) throw err;
+        aliasError = err instanceof Error ? err.message : String(err);
+        log('error', 'Identity Firewall: firewall could not get an alias', {
+          origin,
+          error: aliasError,
+        });
+      }
+    }
     // SECURITY-SENSITIVE LOG CALL -- this log() call sits 6 lines from the
     // real disclosed value (`value`, above). It must NEVER be changed to
     // include `value` itself: this log is persisted to a plain,
@@ -253,5 +267,5 @@ export async function handleSubmitFieldDecisions(
     deniedCount: deniedFields.length,
   });
 
-  return { resolvedValues };
+  return { resolvedValues, aliasError };
 }

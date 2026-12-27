@@ -21,7 +21,7 @@ The user wants to see what was sent to each site, and to answer "which sites hav
 
 ## Consequences
 - The vault now lists sites the extension never filled, where personal data was typed. The number of sites is not capped, but each site keeps at most 500 entries: the oldest go first, with the exception above for the newest entry of each data type typed and each filled by the extension.
-- The type is a guess from the page's markup. A field called `company_name` counts as a name; a phone field with an unrecognizable name is missed. A value the site itself prefilled, or one a password manager filled, counts as typed.
+- The type is a guess from the page's markup. A field called `product_name` counts as a name; a phone field with an unrecognizable name is missed. A value the site itself prefilled, or one a password manager filled, counts as typed.
 - A checkbox being listed implies it was checked.
 - Deleting is local: the site keeps what it received, and earlier backup files keep what was deleted. A site whose records were deleted counts as never filled until the extension fills it again.
 - Submissions that never fire a `submit` event, or happen with the vault locked in a browser session that ends before an unlock, are not recorded.

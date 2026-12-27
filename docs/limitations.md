@@ -92,7 +92,7 @@ Other limits of this record:
 - It covers every site where you send a form. On sites the extension never filled, only
   fields recognized as personal data are kept, so the vault does list those sites.
 - The kind of data is a guess from the field's type, name, id and autocomplete hint. It can
-  be wrong (`company_name` counts as a name) or missed. Values prefilled by the site or by a
+  be wrong (`product_name` counts as a name) or missed. Values prefilled by the site or by a
   password manager count as typed.
 - Turning it off does not delete what is already stored; the Dashboard's delete buttons do.
 
