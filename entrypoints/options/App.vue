@@ -18,7 +18,7 @@
 // template binding, which Biome's <script>-only lint pass can't see,
 // hence the blanket ignore for this whole import block.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
-import { DatabaseBackup, GitMerge, ScrollText, Settings, Shield, UserRound } from '@lucide/vue';
+import { DatabaseBackup, GitMerge, ScrollText, Settings, UserRound } from '@lucide/vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
@@ -28,6 +28,7 @@ import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import ResolveDifferences from '../../components/ResolveDifferences.vue';
 import SavedLogins from '../../components/SavedLogins.vue';
+import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
@@ -503,7 +504,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
     <UiToastHost />
 
     <h1 class="flex items-center gap-2 font-heading text-lg font-bold text-if-navy">
-      <Shield class="h-5 w-5" aria-hidden="true" /> Identity Firewall — Dashboard
+      <BrandMark class="h-7 w-7" />
+      <span>Identity <span class="text-if-blue">Firewall</span> — Dashboard</span>
     </h1>
 
     <nav class="mt-6 flex gap-1 border-b border-if-hairline">

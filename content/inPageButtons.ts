@@ -6,6 +6,8 @@
 // data is never offered or written from here: that is the popup's.
 
 import { browser } from 'wxt/browser';
+// Inlined as text: the page is offered no extension resource to load.
+import MARK from '../brand/identity-firewall-icon-16.svg?raw';
 import { getFieldKey } from '../shared/fieldKey';
 import type {
   ExtensionMessage,
@@ -53,17 +55,16 @@ export const FORM_BUTTON_TEXT = 'Fill with ID Firewall';
 // The menu of a field with no choice here, whether or not a value is saved.
 export const USE_ICON_TEXT = 'To fill real data, use the Identity Firewall toolbar button.';
 const NOT_FILLED_TEXT = 'Nothing was filled: the field is hidden or covered, or the page changed.';
-// Lucide's shield-check.
-const ICON_PATHS = [
-  'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
-  'm9 12 2 2 4-4',
+// The fills and outlines of the 16px mark in brand/.
+const MARK_PATHS = [
+  ...MARK.matchAll(/<path fill="(#[0-9a-f]{6})" fill-rule="evenodd" d="([^"]+)"/g),
 ];
 const TEXT = {
   'font-family': 'system-ui, sans-serif',
   'font-size': '13px',
   'font-weight': '400',
   'line-height': '1.3',
-  color: '#1f2937',
+  color: '#141f4d',
   'text-align': 'left',
   'letter-spacing': 'normal',
   'text-transform': 'none',
@@ -130,26 +131,23 @@ export function report(done: InPageFillAllResponse): string[] {
   return lines;
 }
 
-function icon(doc: Document): SVGSVGElement {
+export function icon(doc: Document): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = doc.createElementNS(ns, 'svg');
   for (const [name, value] of Object.entries({
-    viewBox: '0 0 24 24',
+    viewBox: '0 0 1024 1024',
     width: '16',
     height: '16',
-    fill: 'none',
-    stroke: '#4338ca',
-    'stroke-width': '2',
-    'stroke-linecap': 'round',
-    'stroke-linejoin': 'round',
     'aria-hidden': 'true',
   })) {
     svg.setAttribute(name, value);
   }
   // Hit tests see through it, so the button itself is what is on top.
   css(svg, { display: 'block', 'pointer-events': 'none' });
-  for (const d of ICON_PATHS) {
+  for (const [, fill = '', d = ''] of MARK_PATHS) {
     const path = doc.createElementNS(ns, 'path');
+    path.setAttribute('fill', fill);
+    path.setAttribute('fill-rule', 'evenodd');
     path.setAttribute('d', d);
     svg.append(path);
   }
@@ -266,9 +264,9 @@ export function installInPageButtons(
       height: `${wide ? FORM_BUTTON_HEIGHT : BUTTON_SIZE}px`,
       margin: '0',
       padding: wide ? '2px 8px' : '2px',
-      border: '1px solid #a5b4fc',
+      border: '1px solid #2e5dc9',
       'border-radius': '6px',
-      background: '#eef2ff',
+      background: '#ffffff',
       cursor: 'pointer',
       'align-items': 'center',
       'justify-content': 'center',
@@ -401,7 +399,7 @@ export function installInPageButtons(
           background: 'transparent',
           cursor: 'pointer',
         });
-        item.addEventListener('mouseenter', () => css(item, { background: '#eef2ff' }));
+        item.addEventListener('mouseenter', () => css(item, { background: '#eaeffa' }));
         item.addEventListener('mouseleave', () => css(item, { background: 'transparent' }));
         const drawn: Watched = { el: item, box: null, since: 0 };
         watched.push(drawn);

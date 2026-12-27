@@ -1,9 +1,9 @@
 @font-face {
-  font-family: "Manrope";
+  font-family: "Gabarito";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("./fonts/manrope-700.woff2") format("woff2");
+  src: url("./fonts/gabarito-700.woff2") format("woff2");
 }
 
 @font-face {
@@ -41,6 +41,6 @@
   --color-if-muted: color-mix(in srgb, var(--color-if-navy) 60%, transparent);
   --color-if-subtle: color-mix(in srgb, var(--color-if-navy) 70%, transparent);
 
-  --font-heading: "Manrope", system-ui, sans-serif;
+  --font-heading: "Gabarito", system-ui, sans-serif;
   --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
 }

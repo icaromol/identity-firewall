@@ -271,11 +271,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-Manrope 700, via @fontsource/manrope 5.2.8 (SIL OFL 1.1)
-Source: https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.2.8/
+Gabarito 700, via @fontsource/gabarito 5.2.8 (SIL OFL 1.1)
+Source: https://cdn.jsdelivr.net/npm/@fontsource/gabarito@5.2.8/
 ========================================================================
 
-Copyright 2019 The Manrope Project Authors (https://github.com/sharanda/manrope)
+Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

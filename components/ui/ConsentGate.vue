@@ -4,9 +4,9 @@
 // refuses to create or restore a vault before that too
 // (background/settings/consent.ts).
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
-import { ShieldCheck } from '@lucide/vue';
 import { onMounted } from 'vue';
 import { useAppSettingsStore } from '../../stores/appSettings.store';
+import BrandMark from './BrandMark.vue';
 import UiButton from './UiButton.vue';
 import UiSpinner from './UiSpinner.vue';
 
@@ -35,7 +35,7 @@ onMounted(() => {
 
   <div v-else class="mt-2 space-y-3" data-testid="first-run-consent">
     <h2 class="flex items-center gap-1.5 font-heading text-sm font-bold text-if-navy">
-      <ShieldCheck class="h-4 w-4" aria-hidden="true" /> Before you start
+      <BrandMark class="h-5 w-5" /> Before you start
     </h2>
     <p class="text-if-muted">In plain words, this is what Identity Firewall does with your data:</p>
     <ul class="list-disc space-y-1 pl-4 text-xs text-if-muted">
