@@ -9,6 +9,7 @@ import type {
   ExtensionMessage,
   MergeChange,
   MessageResponse,
+  UndoAction,
   VaultBackupBundle,
 } from '../shared/messages';
 import { onVaultLock } from '../shared/vaultLock';
@@ -26,7 +27,8 @@ export const useMergeStore = defineStore('merge', {
     error: null as string | null,
     /** The previewed file and its passphrase, until confirmed or cancelled. */
     pending: null as { bundle: VaultBackupBundle; backupPassphrase: string } | null,
-    canUndo: false,
+    /** What an undo would revert; null when there is nothing to undo. */
+    undoAction: null as UndoAction | null,
     /** Bumped on every lock: a reply asked for before it is discarded. */
     generation: 0,
   }),
@@ -39,7 +41,7 @@ export const useMergeStore = defineStore('merge', {
         this.pending = null;
         this.divergences = [];
         this.revealed = {};
-        this.canUndo = false;
+        this.undoAction = null;
       });
     },
 
@@ -90,21 +92,21 @@ export const useMergeStore = defineStore('merge', {
       if (!reply) return false;
       this.cancel();
       await this.fetchDivergences();
-      await this.fetchCanUndo();
+      await this.fetchUndoAction();
       return true;
     },
 
-    async fetchCanUndo(): Promise<void> {
+    async fetchUndoAction(): Promise<void> {
       this.watchLock();
-      const reply = await this.request<boolean>({ type: 'HAS_UNDO_MERGE' });
-      if (reply) this.canUndo = reply.data;
+      const reply = await this.request<UndoAction | null>({ type: 'GET_UNDO_ACTION' });
+      if (reply) this.undoAction = reply.data;
     },
 
     /** True once the state before the last merge is back. */
     async undo(): Promise<boolean> {
       const reply = await this.request({ type: 'UNDO_MERGE' });
       const error = this.error;
-      await this.fetchCanUndo();
+      await this.fetchUndoAction();
       await this.fetchDivergences();
       if (error) this.error = error;
       return reply !== undefined;
@@ -135,7 +137,7 @@ export const useMergeStore = defineStore('merge', {
       const reply = await this.request({ type: 'RESOLVE_DIVERGENCES', payload: { ids, use } });
       const error = this.error;
       await this.fetchDivergences();
-      await this.fetchCanUndo();
+      await this.fetchUndoAction();
       if (error) this.error = error;
       return reply !== undefined;
     },

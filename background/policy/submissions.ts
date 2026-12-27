@@ -124,7 +124,7 @@ export function deleteRecords(origin: string | null): Promise<void> {
         itemKey.records(origin),
         { deleted: true },
       ),
-      // A waiting fake e-mail difference names a site of the list being emptied.
+      // A waiting fake value difference names a site of the list being emptied.
       ...(origin === null && {
         conflicts: conflicts.filter((conflict) => conflict.item.type !== 'identity'),
       }),

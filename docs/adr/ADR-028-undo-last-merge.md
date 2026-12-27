@@ -11,6 +11,13 @@ be repaired by hand or from an older backup.
 
 ## Decision
 
+- **A change that changes nothing keeps what was there.** An import or resolution that adds,
+  changes and removes nothing and leaves the same number of differences does not replace the
+  kept state: undo still reverts the last action that did something.
+- **The screen names the action.** The blob also holds a short description of what was done (an
+  import and its first changes, or which differences were settled and how) and when. The
+  Dashboard shows it beside **Undo last merge** and repeats it in the confirmation. It can name
+  sites and usernames, and lives and dies with the blob.
 - **Keep the state before the write.** An import and a resolution (one or all) store the
   complete previous vault (index, personal data, site payloads, differences) as one blob,
   `if_vault_undo_v1`, encrypted with the vault data key like the other tiers. Only the latest

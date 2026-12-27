@@ -135,6 +135,12 @@ export async function generateSyntheticValue(
     return `synthetic.${token}@example.invalid`;
   }
   const n = Number.parseInt(token, 16);
-  if (options && options.length > 0) return pick(options, n).value;
+  if (options && options.length > 0) {
+    // Code-unit order: the pick survives a page or a locale reordering them.
+    const sorted = [...options].sort(
+      (a, b) => Number(a.value > b.value) - Number(a.value < b.value),
+    );
+    return pick(sorted, n).value;
+  }
   return GENERATORS[fieldType](n);
 }

@@ -74,6 +74,21 @@ describe('delete all records and the list of sites given a fake e-mail', () => {
     expect(merged.index.privacyLedger).toEqual([]);
   });
 
+  it('treats a site given only a fake phone the same way', async () => {
+    const C = 'https://c.example';
+    await recordDisclosure(C, ['phone'], { phone: 'synthetic' }, []);
+    const older = snapshot(await readVaultIndex());
+    expect(older.index.syntheticSites).toContain(C);
+
+    await deleteRecords(C);
+    expect((await readVaultIndex()).syntheticSites).toContain(C);
+
+    await deleteRecords(null);
+    const merged = mergeVaults(snapshot(await readVaultIndex()), older);
+
+    expect(merged.index.syntheticSites).toEqual([]);
+  });
+
   it('still takes the list of a backup made after the deletion', async () => {
     await deleteRecords(null);
     const wiped = await readVaultIndex();
@@ -104,7 +119,7 @@ describe('delete all records and a waiting fake e-mail difference', () => {
     await newVault();
     await sent();
     await importBackup(theirs, FILE_PASS);
-    expect(await labels()).toEqual([`Fake e-mail for ${A}`]);
+    expect(await labels()).toEqual([`Fake values for ${A}`]);
   });
 
   it('drops the difference with the list', async () => {
@@ -116,7 +131,7 @@ describe('delete all records and a waiting fake e-mail difference', () => {
   it('keeps the difference when the records of one site are deleted', async () => {
     await deleteRecords(A);
 
-    expect(await labels()).toEqual([`Fake e-mail for ${A}`]);
+    expect(await labels()).toEqual([`Fake values for ${A}`]);
   });
 
   it('does not take the difference back from an older backup', async () => {

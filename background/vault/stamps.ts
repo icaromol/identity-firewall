@@ -1,16 +1,33 @@
 // When each mergeable item was last written or deleted (ADR-024): keys, times and
-// random version names, never a password or a personal data value. A login's key
-// carries its username, because the username is what tells two accounts of a site
-// apart. It stays after the login is deleted, encrypted, and goes into backups, so
-// that another device can be told which account was deleted.
+// random version names, never a username, password or personal data value. Two
+// accounts of a site are told apart by a keyed code of the username, which stays
+// after the login is deleted and goes into backups. Each vault codes with a key of
+// its own; the keys of the vaults merged into it are kept, so their codes can be
+// recognised.
 
+import { hmac } from '@noble/hashes/hmac.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
 import type { Stamp, VaultIndex } from '../../shared/vault-schema';
 
 const key = (...parts: string[]) => JSON.stringify(parts);
 
+const code = (keyBytes: Uint8Array, text: string) =>
+  bytesToBase64(hmac(sha256, keyBytes, new TextEncoder().encode(text)));
+
+/** This vault's key for username codes. It does not give the root secret away. */
+export const codeKeyOf = (index: VaultIndex) =>
+  code(base64ToBytes(index.rootIdentity.rootSecretB64), 'identity-firewall:login-code:v1');
+
 export const itemKey = {
-  login: (origin: string, kind: string, username: string | null) =>
-    key('login', origin, kind, username ?? ''),
+  login: (codeKey: string, origin: string, kind: string, username: string | null) =>
+    key(
+      'login',
+      origin,
+      kind,
+      // Site and kind are in the code: one username does not look alike across sites.
+      code(base64ToBytes(codeKey), key(origin, kind, username ?? '')),
+    ),
   alias: (origin: string, field: string) => key('alias', origin, field),
   personal: (field: string) => key('personal', field),
   custom: (id: string) => key('custom', id),
@@ -23,6 +40,42 @@ export const itemKey = {
 };
 
 export const versionId = (itemKey: string, version: string) => `${itemKey}@${version}`;
+
+export interface Login {
+  origin: string;
+  kind: string;
+  username: string | null;
+}
+
+/**
+ * Files what another vault's key coded for these logins under `own`, so that its
+ * deletions and rejected versions apply to them.
+ */
+export function adoptLogins(
+  index: VaultIndex,
+  logins: Login[],
+  own: string,
+  others: string[],
+): VaultIndex {
+  const moved = new Map<string, string>();
+  for (const { origin, kind, username } of logins) {
+    const to = itemKey.login(own, origin, kind, username);
+    for (const other of others) moved.set(itemKey.login(other, origin, kind, username), to);
+  }
+  if (moved.size === 0) return index;
+
+  const stamps: Record<string, Stamp> = {};
+  for (const [from, value] of Object.entries(index.stamps ?? {})) {
+    const to = moved.get(from) ?? from;
+    if (!stamps[to] || value.at > stamps[to].at) stamps[to] = value;
+  }
+  const dismissed = (index.dismissed ?? []).map((entry) => {
+    const cut = entry.lastIndexOf('@');
+    const to = moved.get(entry.slice(0, cut));
+    return to ? `${to}${entry.slice(cut)}` : entry;
+  });
+  return { ...index, stamps, dismissed };
+}
 
 interface Change {
   deleted?: boolean;

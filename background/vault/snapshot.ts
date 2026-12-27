@@ -2,8 +2,9 @@
 // piece by an import or a resolution (ADR-024).
 
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
+import type { MergeChange } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
-import { renameRestored, type VaultSnapshot } from './merge';
+import { describeChanges, renameRestored, type VaultSnapshot } from './merge';
 import { getOrCreateFixedAppSalt } from './salt';
 import { deriveSitePayloadKey } from './siteKey';
 import {
@@ -73,21 +74,33 @@ export function transformVault(
   return replaceVault(async () => toWrite(await change(await readSnapshot())));
 }
 
-/** Like transformVault, keeping the state it started from for one undo (ADR-028). */
+/**
+ * Like transformVault, keeping the state it started from, and the name of what was
+ * done, for one undo (ADR-028). A change that alters nothing shown to the user
+ * leaves the state already kept.
+ */
 export function transformVaultWithUndo(
   change: (snapshot: VaultSnapshot) => Promise<VaultSnapshot>,
+  describe: (changes: MergeChange[], before: VaultSnapshot) => string,
 ): Promise<void> {
   return replaceVault(async () => {
     const before = await readSnapshot();
-    return { ...(await toWrite(await change(before))), undo: before };
+    const after = await change(before);
+    const changes = describeChanges(before, after);
+    const write = await toWrite(after);
+    // A difference settled for this device's value only leaves the list.
+    if (changes.length === 0 && after.conflicts.length === before.conflicts.length) return write;
+    const action = { label: describe(changes, before), at: Date.now() };
+    return { ...write, undo: { ...before, action } };
   });
 }
 
 /** Puts back the state kept before the last merge, and keeps nothing. */
 export function undoLastMerge(): Promise<void> {
   return replaceVault(async () => {
-    const before = await readUndoState();
-    if (!before) throw new Error('There is no merge to undo.');
+    const kept = await readUndoState();
+    if (!kept) throw new Error('There is no merge to undo.');
+    const { action: _, ...before } = kept;
     const restored = renameRestored(await readSnapshot(), before, () => crypto.randomUUID());
     return { ...(await toWrite(restored)), undo: null };
   });

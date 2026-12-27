@@ -74,9 +74,13 @@ export function extractField(el: DetectableFieldElement): DetectedField {
 
 function selectOptions(el: HTMLSelectElement): SelectOption[] {
   return Array.from(el.options)
-    .filter((option) => !option.disabled && option.value !== '')
+    .filter((option) => {
+      const group = option.parentElement;
+      const off = option.disabled || (group instanceof HTMLOptGroupElement && group.disabled);
+      return !off && option.value !== '';
+    })
     .slice(0, MAX_SELECT_OPTIONS)
-    .map((option) => ({ value: option.value, label: option.text.trim() }));
+    .map((option) => ({ value: option.value, label: option.label.trim() }));
 }
 
 /**

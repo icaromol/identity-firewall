@@ -31,6 +31,7 @@
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
+import type { UndoAction } from '../../shared/messages';
 import {
   Argon2ParamsSchema,
   type Conflict,
@@ -355,13 +356,15 @@ const UndoStateSchema = z.object({
   sitePayloads: z.record(z.string(), SitePayloadSchema),
   conflicts: ConflictsSchema,
   fixedAppSaltB64: z.string(),
+  action: z.object({ label: z.string(), at: z.number() }),
 });
+type UndoState = VaultSnapshot & { action: UndoAction };
 
 export function hasUndoState(): Promise<boolean> {
   return blobExists(UNDO_STORAGE_KEY);
 }
 
-export async function readUndoState(): Promise<VaultSnapshot | null> {
+export async function readUndoState(): Promise<UndoState | null> {
   const key = await getCachedUnlockKey();
   if (!key) {
     throw new VaultLockedError();
@@ -380,7 +383,7 @@ export interface VaultWrite {
   conflicts: Conflict[];
   sites: { payloadStorageKey: string; payload: SitePayload; siteKey: CryptoKey }[];
   /** What to keep for an undo; null discards the one kept. Absent leaves it alone. */
-  undo?: VaultSnapshot | null;
+  undo?: UndoState | null;
 }
 
 // Holds every write queue while `build` reads and computes, then writes all of it

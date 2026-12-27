@@ -15,7 +15,7 @@ import {
 } from '../../../shared/vault-schema';
 import { createServiceIdentity } from '../../identity/storage';
 import { deriveSitePayloadKey } from '../siteKey';
-import { itemKey, stamp } from '../stamps';
+import { adoptLogins, codeKeyOf, itemKey, stamp } from '../stamps';
 import { readSitePayload, readVaultIndex, updateTiers } from '../storage';
 import { conflictsWithout } from '../writes';
 
@@ -97,11 +97,16 @@ export async function saveCredential(
     // Saving the same login again is not a change.
     if (JSON.stringify(previous) === JSON.stringify(credential)) return {};
     const others = draft.credentials.filter((c) => c !== previous);
+    const codeKey = codeKeyOf(current);
     return {
       site: { ...draft, credentials: [...others, credential] },
-      index: stamp(current, itemKey.login(origin, credential.kind, username), {
-        replaced: previous !== undefined,
-      }),
+      index: stamp(
+        adoptLogins(current, [{ origin, kind: credential.kind, username }], codeKey, [
+          ...(current.codeKeys ?? []),
+        ]),
+        itemKey.login(codeKey, origin, credential.kind, username),
+        { replaced: previous !== undefined },
+      ),
     };
   });
   return credential;
@@ -117,16 +122,20 @@ export async function deleteCredential(
     return; // origin never had a Service Identity created -- nothing to delete
   }
 
-  const key = itemKey.login(origin, kind, username);
   const blob = { payloadStorageKey: site.meta.payloadStorageKey, siteKey: site.siteKey };
   await updateTiers(blob, ({ index, conflicts, site: draft }) => {
     const payload = draft as SitePayload;
     const filtered = payload.credentials.filter((c) => !isAccount(c, kind, username));
     if (filtered.length === payload.credentials.length) return { discardUndo: true };
+    const codeKey = codeKeyOf(index);
+    const key = itemKey.login(codeKey, origin, kind, username);
+    const adopted = adoptLogins(index, [{ origin, kind, username }], codeKey, [
+      ...(index.codeKeys ?? []),
+    ]);
     return {
       site: { ...payload, credentials: filtered },
-      index: stamp(index, key, { deleted: true }),
-      conflicts: conflictsWithout(conflicts, [key]),
+      index: stamp(adopted, key, { deleted: true }),
+      conflicts: conflictsWithout(conflicts, [key], codeKey),
       discardUndo: true,
     };
   });

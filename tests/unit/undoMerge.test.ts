@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { itemKey } from '../../background/vault/stamps';
+import { codeKeyOf, itemKey } from '../../background/vault/stamps';
 import type { VaultBackupBundle } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
 import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
@@ -28,6 +28,7 @@ async function load() {
     ...(await import('../../background/alias/storage')),
     ...(await import('../../background/alias/handler')),
     ...(await import('../../background/policy/storage')),
+    ...(await import('../../background/vault/handler')),
   };
 }
 
@@ -47,6 +48,7 @@ const logins = async (origin: CanonicalOrigin) =>
   (await vault.getCredentials(origin)).map((c) => (c.kind === 'password' ? c.password : ''));
 
 const importFile = (file: VaultBackupBundle) => vault.importBackup(file, FILE_PASS);
+const undoAction = () => vault.handleGetUndoAction({ type: 'GET_UNDO_ACTION' }, extensionPage());
 const storageKeys = async () => Object.keys(await fakeBrowser.storage.local.get(null)).sort();
 
 async function contents() {
@@ -98,16 +100,53 @@ describe('undo last merge', () => {
 
   it('keeps only the latest state: a second import replaces the first', async () => {
     const file = await otherVaultFile();
+    await newVault();
+    await save(LATER, 'another-password');
+    const second = await vault.exportVaultBackup(FILE_PASS);
     await thisDevice();
 
     await importFile(file);
     await save(LATER, 'later-password');
     const afterFirst = await contents();
-    await importFile(file);
+    await importFile(second);
     await vault.undoLastMerge();
 
     expect(await contents()).toEqual(afterFirst);
     expect(await vault.hasUndoState()).toBe(false);
+  });
+
+  it('keeps the state before it when an import changes nothing', async () => {
+    const file = await otherVaultFile();
+    await thisDevice();
+    const before = await contents();
+    await importFile(file);
+    const action = await undoAction();
+
+    await importFile(file);
+
+    expect(await undoAction()).toEqual(action);
+    await vault.undoLastMerge();
+    expect(await contents()).toEqual(before);
+  });
+
+  it('has nothing to undo after importing what it already holds', async () => {
+    await thisDevice();
+    await importFile(await vault.exportVaultBackup(FILE_PASS));
+
+    expect(await vault.hasUndoState()).toBe(false);
+  });
+
+  it('says which action undo would revert', async () => {
+    const file = await otherVaultFile();
+    await thisDevice();
+    expect(await undoAction()).toBeNull();
+
+    await importFile(file);
+    expect((await undoAction())?.label).toMatch(/^Import of a backup file: .*Login for /);
+
+    const ids = (await vault.listDivergences()).map((d) => d.id);
+    await vault.resolveDivergences(ids, 'local');
+    expect((await undoAction())?.label).toBe(`Kept this device's value: Login for ${MINE} (me)`);
   });
 
   it('undoes a resolution', async () => {
@@ -127,7 +166,8 @@ describe('undo last merge', () => {
     // The restored password and the difference it brings back get a new name, so
     // that a device which rejected the old ones cannot drop either without asking.
     // Nothing else moves.
-    const key = itemKey.login(MINE, 'password', 'me');
+    const { index } = await vault.readSnapshot();
+    const key = itemKey.login(codeKeyOf(index), MINE, 'password', 'me');
     const restored = await contents();
     const id = restored.index.stamps?.[key]?.id;
     expect(id).not.toBe(withDifference.index.stamps?.[key]?.id);

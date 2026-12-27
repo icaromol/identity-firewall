@@ -19,13 +19,20 @@ const edits = reactive<Record<string, { label: string; value: string }>>({});
 const added = reactive({ label: '', value: '' });
 const busy = ref(false);
 
+// Only a draft the user has not touched follows the stored value.
 watch(
   fields,
-  (list) => {
+  (list, previous) => {
     for (const id of Object.keys(edits)) {
       if (!list.some((field) => field.id === id)) delete edits[id];
     }
-    for (const { id, label, value } of list) edits[id] = { label, value };
+    for (const { id, label, value } of list) {
+      const edit = edits[id];
+      const old = previous?.find((field) => field.id === id);
+      if (!edit || (edit.label === old?.label && edit.value === old.value)) {
+        edits[id] = { label, value };
+      }
+    }
   },
   { immediate: true },
 );
@@ -43,15 +50,25 @@ async function run(change: () => Promise<boolean>, done: string): Promise<boolea
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
 async function add(): Promise<void> {
-  const saved = await run(() => store.saveCustomField({ ...added }), 'Custom field added.');
-  if (saved) Object.assign(added, { label: '', value: '' });
+  const sent = { ...added };
+  const saved = await run(() => store.saveCustomField(sent), 'Custom field added.');
+  if (!saved) return;
+  // Whatever was typed during the wait stays.
+  if (added.label === sent.label) added.label = '';
+  if (added.value === sent.value) added.value = '';
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
-function save(id: string): Promise<boolean> {
+async function save(id: string): Promise<boolean> {
   const edit = edits[id];
-  if (!edit) return Promise.resolve(false);
-  return run(() => store.saveCustomField({ id, ...edit }), 'Custom field saved.');
+  if (!edit) return false;
+  const sent = { ...edit };
+  const saved = await run(() => store.saveCustomField({ id, ...sent }), 'Custom field saved.');
+  const stored = fields.value.find((field) => field.id === id);
+  if (saved && stored && edit.label === sent.label && edit.value === sent.value) {
+    edits[id] = { label: stored.label, value: stored.value };
+  }
+  return saved;
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.

@@ -22,7 +22,7 @@ import {
   usernameOf,
   type VaultIndex,
 } from '../../shared/vault-schema';
-import { itemKey, stamp, versionId } from './stamps';
+import { adoptLogins, codeKeyOf, itemKey, type Login, stamp, versionId } from './stamps';
 
 export interface VaultSnapshot {
   index: VaultIndex;
@@ -34,10 +34,10 @@ export interface VaultSnapshot {
 
 type Item = Conflict['item'];
 
-export function keyOf(item: Item): string {
+export function keyOf(item: Item, codeKey: string): string {
   switch (item.type) {
     case 'login':
-      return itemKey.login(item.origin, item.value.kind, usernameOf(item.value));
+      return itemKey.login(codeKey, item.origin, item.value.kind, usernameOf(item.value));
     case 'alias':
       return itemKey.alias(item.origin, item.value.field);
     case 'personal':
@@ -58,15 +58,15 @@ export function keyOf(item: Item): string {
 const versionOf = (item: Item, stamp: Stamp | undefined) =>
   stamp?.id ?? (item.type === 'identity' ? item.value.saltB64 : '');
 
-export const conflictId = (conflict: Conflict) =>
-  versionId(keyOf(conflict.item), conflict.versions[0] as string);
+export const conflictId = (conflict: Conflict, codeKey: string) =>
+  versionId(keyOf(conflict.item, codeKey), conflict.versions[0] as string);
 
 /** False for a side whose lists are older than the latest "delete all records". */
 const sawWipe = (index: VaultIndex, deletedAt: Map<string, number>) =>
   (index.stamps?.[itemKey.records(null)]?.at ?? -1) >= (deletedAt.get(itemKey.records(null)) ?? -1);
 
 /**
- * The sites that have been handed a synthetic e-mail: its value must not move.
+ * The sites that have been handed a synthetic value: none of them may move.
  * A "delete all records" on either side empties what came before it: the list of
  * a side that never saw that deletion is older than it.
  */
@@ -75,7 +75,9 @@ function syntheticSites(index: VaultIndex, deletedAt = new Map<string, number>()
   return new Set([
     ...(sawWipe(index, deletedAt) ? (index.syntheticSites ?? []) : []),
     ...index.privacyLedger
-      .filter((entry) => entry.disclosedFields.email === 'synthetic' && entry.at > wiped)
+      .filter(
+        (entry) => Object.values(entry.disclosedFields).includes('synthetic') && entry.at > wiped,
+      )
       .map((entry) => entry.origin),
   ]);
 }
@@ -88,7 +90,7 @@ const sameRoot = (a: SiteRoot, b: SiteRoot) =>
   a.rootSecretB64 === b.rootSecretB64 && a.saltB64 === b.saltB64;
 
 /** Every single-valued thing of a vault, by key. */
-function itemsOf(snapshot: VaultSnapshot): Map<string, Item> {
+function itemsOf(snapshot: VaultSnapshot, codeKey = codeKeyOf(snapshot.index)): Map<string, Item> {
   const { index, personalData, sitePayloads } = snapshot;
   const items: Item[] = [];
   for (const [origin, payload] of Object.entries(sitePayloads)) {
@@ -117,7 +119,7 @@ function itemsOf(snapshot: VaultSnapshot): Map<string, Item> {
     const value = index.siteRoots?.[origin] ?? defaultRoot(snapshot);
     items.push({ type: 'identity', origin, value });
   }
-  return new Map(items.map((item) => [keyOf(item), item]));
+  return new Map(items.map((item) => [keyOf(item, codeKey), item]));
 }
 
 function sameValue(a: Item, b: Item): boolean {
@@ -166,6 +168,7 @@ export function renameRestored(
   restored: VaultSnapshot,
   newId: () => string,
 ): VaultSnapshot {
+  const codeKey = codeKeyOf(current.index);
   const now = itemsOf(current);
   const stamps = { ...restored.index.stamps };
   for (const [key, item] of itemsOf(restored)) {
@@ -177,10 +180,10 @@ export function renameRestored(
     stamps[key] = { ...(stamps[key] ?? { at: 0 }), id: newId() };
   }
   const listed = new Set(
-    current.conflicts.flatMap((c) => c.versions.map((v) => versionId(keyOf(c.item), v))),
+    current.conflicts.flatMap((c) => c.versions.map((v) => versionId(keyOf(c.item, codeKey), v))),
   );
   const conflicts = restored.conflicts.map((conflict) => {
-    const key = keyOf(conflict.item);
+    const key = keyOf(conflict.item, codeKey);
     if (conflict.versions.every((v) => listed.has(versionId(key, v)))) return conflict;
     // First, so that the difference keeps its id once the rejected names are dropped.
     return { ...conflict, versions: [newId(), ...conflict.versions] };
@@ -273,11 +276,26 @@ function build(
   };
 }
 
+// Every login a side holds, in use or listed as a difference.
+const loginsOf = ({ sitePayloads, conflicts }: VaultSnapshot): Login[] =>
+  [
+    ...Object.entries(sitePayloads).flatMap(([origin, payload]) =>
+      payload.credentials.map((value) => ({ origin, value })),
+    ),
+    ...conflicts.flatMap(({ item }) => (item.type === 'login' ? [item] : [])),
+  ].map(({ origin, value }) => ({ origin, kind: value.kind, username: usernameOf(value) }));
+
 export function mergeVaults(local: VaultSnapshot, incoming: VaultSnapshot): VaultSnapshot {
-  const a = local.index;
-  const b = incoming.index;
+  const codeKey = codeKeyOf(local.index);
+  const codeKeys = unionSet(local.index.codeKeys, [
+    codeKeyOf(incoming.index),
+    ...(incoming.index.codeKeys ?? []),
+  ]).filter((other) => other !== codeKey);
+  const logins = [...loginsOf(local), ...loginsOf(incoming)];
+  const a = adoptLogins(local.index, logins, codeKey, codeKeys);
+  const b = adoptLogins(incoming.index, logins, codeKey, codeKeys);
   const localItems = itemsOf(local);
-  const incomingItems = itemsOf(incoming);
+  const incomingItems = itemsOf(incoming, codeKey);
   const dismissed = new Set([...(a.dismissed ?? []), ...(b.dismissed ?? [])]);
   const deletedAt = deletions(a, b);
   const localSynthetic = syntheticSites(a, deletedAt);
@@ -349,17 +367,17 @@ export function mergeVaults(local: VaultSnapshot, incoming: VaultSnapshot): Vaul
 
   // Rejecting a version drops that version only; copies of one value are one entry.
   const conflicts: Conflict[] = [];
-  // A "delete all records" also drops the fake e-mail differences listed before it.
+  // A "delete all records" also drops the fake value differences listed before it.
   const listed = (side: VaultSnapshot) =>
     side.conflicts.filter((c) => c.item.type !== 'identity' || sawWipe(side.index, deletedAt));
   for (const conflict of [...listed(local), ...listed(incoming), ...found]) {
-    const key = keyOf(conflict.item);
+    const key = keyOf(conflict.item, codeKey);
     const current = items.get(key);
     if (!current || sameValue(current, conflict.item)) continue;
     const versions = conflict.versions.filter((v) => !dismissed.has(versionId(key, v)));
     if (versions.length === 0) continue;
     const same = conflicts.find(
-      (other) => keyOf(other.item) === key && sameValue(other.item, conflict.item),
+      (other) => keyOf(other.item, codeKey) === key && sameValue(other.item, conflict.item),
     );
     if (same) same.versions = unionSet(same.versions, versions);
     else conflicts.push({ ...conflict, versions });
@@ -382,6 +400,7 @@ export function mergeVaults(local: VaultSnapshot, incoming: VaultSnapshot): Vaul
     syntheticSites: unionSet([...localSynthetic], [...incomingSynthetic]),
     stamps,
     dismissed: [...dismissed],
+    codeKeys,
   };
   for (const origin of index.highTrustOrigins) {
     const key = itemKey.trust(origin);
@@ -399,16 +418,17 @@ export function resolveConflicts(
   use: 'local' | 'other',
 ): VaultSnapshot {
   const wanted = new Set(ids);
+  const codeKey = codeKeyOf(snapshot.index);
   const items = itemsOf(snapshot);
   let index = snapshot.index;
   const remaining: Conflict[] = [];
   const taken = new Set<string>();
 
   for (const conflict of snapshot.conflicts) {
-    const key = keyOf(conflict.item);
+    const key = keyOf(conflict.item, codeKey);
     const current = items.get(key);
     // Two other values for one thing: taking them all keeps the second one listed.
-    if (!wanted.has(conflictId(conflict)) || !current || taken.has(key)) {
+    if (!wanted.has(conflictId(conflict, codeKey)) || !current || taken.has(key)) {
       remaining.push(conflict);
       continue;
     }
@@ -444,7 +464,7 @@ export function describeItem(item: Item): string {
     case 'rule':
       return `Rule for ${PERSONAL_DATA_FIELD_LABELS[item.field]} on ${site(item.origin)}`;
     case 'identity':
-      return `Fake e-mail for ${item.origin}`;
+      return `Fake values for ${item.origin}`;
     case 'addy':
       return 'addy.io account';
   }
@@ -470,9 +490,10 @@ export function describeChanges(before: VaultSnapshot, after: VaultSnapshot): Me
     }
   }
 
-  const known = new Set(before.conflicts.map(conflictId));
+  const codeKey = codeKeyOf(before.index);
+  const known = new Set(before.conflicts.map((conflict) => conflictId(conflict, codeKey)));
   for (const conflict of after.conflicts) {
-    if (!known.has(conflictId(conflict))) {
+    if (!known.has(conflictId(conflict, codeKey))) {
       changes.push({ kind: 'conflict', label: describeItem(conflict.item) });
     }
   }

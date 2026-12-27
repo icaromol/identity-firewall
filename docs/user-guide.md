@@ -288,13 +288,14 @@ confirm first.
 
 - **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
   recorded as sent to it.
-- **Delete all records**: the same for every site. It also clears the list of sites that got a
-  fake e-mail, which deleting one site's records keeps. Importing an older backup later does not
+- **Delete all records**: the same for every site. It also clears the list of sites that got
+  fake values, which deleting one site's records keeps. Importing an older backup later does not
   bring that list back.
 - **Delete login**, under **Saved logins**: removes that one saved login. A site with
-  several accounts has one row, and one button, for each. The password is removed, but the
-  username stays in the vault, encrypted, and goes into your backup files: it records which
-  account was deleted, so that importing an older backup does not bring it back.
+  several accounts has one row, and one button, for each. The username and password are removed.
+  A code of the username that cannot be reversed stays in the vault and goes into your backup
+  files, so that importing an older backup does not bring the account back (see
+  [Limitations](limitations.md)).
 
 Deleting records keeps your firewall rules, Safe Mode choices and saved logins. Deleting a
 login keeps the records. All of it is local: **the site keeps whatever it already
@@ -316,4 +317,4 @@ popup, is not cleared. A new login you submit can be saved again.
   [Privacy](../PRIVACY.md).
 - **Backup & recovery**: see [Backup and recovery](backup-and-recovery.md). **Undo last
   merge** puts the vault back as it was before the latest import or resolution; whatever you
-  changed since is lost.
+  changed since is lost. The line above the button says which action will be undone.

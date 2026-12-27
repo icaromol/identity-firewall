@@ -244,21 +244,17 @@ function plannedFills(form: ClassifiedForm): { label: string; key: string; respo
 // v-for + v-if on the same element isn't allowed in Vue 3, and filtering
 // form.fields directly would renumber the survivors, breaking that
 // fallback for any field identified by position rather than name/id.
-function fieldEntries(form: ClassifiedForm): { field: ClassifiedField; key: string }[] {
+function fieldEntries(
+  form: ClassifiedForm,
+): { field: ClassifiedField; index: number; key: string }[] {
   return form.fields
-    .map((field, index) => ({ field, key: getFieldKey(field, index) }))
+    .map((field, index) => ({ field, index, key: getFieldKey(field, index) }))
     .filter((entry) => entry.field.fieldType !== null || entry.field.customField !== undefined);
 }
 
 // What the field holds: a profile field's type, or the label of a custom field.
 function fieldKind(field: ClassifiedField): string {
   return field.customField?.label ?? String(field.fieldType);
-}
-
-// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
-function responsesFor(field: ClassifiedField): ResponseType[] {
-  if (field.customField) return firewall.availableCustomResponses[field.customField.id] ?? [];
-  return field.fieldType ? (firewall.availableResponses[field.fieldType] ?? []) : [];
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @change in <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -676,7 +672,7 @@ async function submitUnlockPassphrase() {
                 @change="onDecisionChange(form.formIndex, entry.key, $event)"
               >
                 <option value="" disabled>Choose…</option>
-                <option v-for="r in responsesFor(entry.field)" :key="r" :value="r">
+                <option v-for="r in firewall.responsesFor(form.formIndex, entry.field, entry.index)" :key="r" :value="r">
                   {{ r }}
                 </option>
               </select>
