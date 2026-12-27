@@ -202,6 +202,8 @@ export const SubmitFieldDecisionsMessageSchema = z.object({
     tabId: z.number(),
     formIndex: z.number(),
     decisions: z.record(z.string(), ResponseTypeSchema), // keyed by shared/fieldKey.ts's getFieldKey
+    // The custom field the popup showed for each key; absent for a profile field.
+    customFieldIds: z.record(z.string(), z.string()).optional(),
   }),
 });
 export type SubmitFieldDecisionsMessage = z.infer<typeof SubmitFieldDecisionsMessageSchema>;
@@ -791,7 +793,7 @@ export interface PendingRequest {
   // These three are per field, keyed by getPendingKey (shared/fieldKey.ts): two
   // fields of one type can differ in being required and in the parts they hold.
   availableResponses: Record<string, ResponseType[]>;
-  // The same, per custom field id: a custom value is never synthetic or an alias.
+  // The same for custom fields: a custom value is never synthetic or an alias.
   availableCustomResponses: Record<string, ResponseType[]>;
   // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
   // server-side the same way background/policy/autoApply.ts's own
@@ -830,6 +832,8 @@ export interface SubmitFieldDecisionsResponse {
   resolvedValues: Record<string, string>;
   // Why the alias fields were left empty; the other fields were still filled.
   aliasError?: string;
+  // A field no longer matches what the popup showed: nothing was filled.
+  changed?: boolean;
 }
 
 // SET_POLICY/DELETE_POLICY's response payload shape (background/policy/

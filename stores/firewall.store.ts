@@ -37,6 +37,17 @@ import { resolveActiveTab } from './shared/activeTab';
 // Inputs nobody types into, so there is nothing to fill by hand.
 const NOT_TYPED_IN = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
 
+function customFieldIdsByKey(forms: ClassifiedForm[]): Record<string, string> {
+  const ids: Record<string, string> = {};
+  for (const form of forms) {
+    form.fields.forEach((field, index) => {
+      const key = getPendingKey(form.formIndex, getFieldKey(field, index));
+      if (field.customField) ids[key] = field.customField.id;
+    });
+  }
+  return ids;
+}
+
 export interface FirewallStoreState {
   origin: string | null;
   tabId: number | null;
@@ -100,6 +111,13 @@ export const useFirewallStore = defineStore('firewall', {
     // resolvedActions -- any decision the user picked by hand survives a
     // refresh triggered by something unrelated (e.g. toggling safe mode).
     applyPendingRequestData(data: PendingRequest): void {
+      // A choice made for one custom field never carries over to another.
+      const before = customFieldIdsByKey(this.forms);
+      const after = customFieldIdsByKey(data.forms ?? []);
+      for (const key of Object.keys(this.decisions)) {
+        if (before[key] !== after[key]) delete this.decisions[key];
+      }
+
       // `?? {}`/`?? false` defend against a response missing a field the
       // TS type promises is always present -- the message channel itself
       // is untyped JSON and the response side isn't Zod-validated the way
@@ -265,8 +283,9 @@ export const useFirewallStore = defineStore('firewall', {
 
     // What the picker of one field offers; nothing for an unrecognised one.
     responsesFor(formIndex: number, field: ClassifiedField, index: number): ResponseType[] {
-      if (field.customField) return this.availableCustomResponses[field.customField.id] ?? [];
-      return this.availableResponses[getPendingKey(formIndex, getFieldKey(field, index))] ?? [];
+      const key = getPendingKey(formIndex, getFieldKey(field, index));
+      if (field.customField) return this.availableCustomResponses[key] ?? [];
+      return this.availableResponses[key] ?? [];
     },
 
     // The labels of the required fields Submit can never fill: ones not
@@ -349,15 +368,23 @@ export const useFirewallStore = defineStore('firewall', {
       delete this.submitErrors[formIndex];
 
       const decisions: Record<string, ResponseType> = {};
+      const customFieldIds: Record<string, string> = {};
       form.fields.forEach((field, index) => {
         const key = getFieldKey(field, index);
+        if (field.customField) customFieldIds[key] = field.customField.id;
         const decision = this.getDecision(formIndex, key);
         if (decision) decisions[key] = decision;
       });
 
       const message: SubmitFieldDecisionsMessage = {
         type: 'SUBMIT_FIELD_DECISIONS',
-        payload: { origin: this.origin, tabId: this.tabId, formIndex, decisions },
+        payload: {
+          origin: this.origin,
+          tabId: this.tabId,
+          formIndex,
+          decisions,
+          customFieldIds,
+        },
       };
 
       try {
@@ -367,7 +394,17 @@ export const useFirewallStore = defineStore('firewall', {
           this.submitErrors[formIndex] = response.error;
           return false;
         }
-        const { aliasError, resolvedValues } = response.data;
+        const { aliasError, resolvedValues, changed } = response.data;
+        if (changed) {
+          const reload: MessageResponse<PendingRequest> = await browser.runtime.sendMessage({
+            type: 'GET_PENDING_REQUEST',
+            payload: { origin: this.origin },
+          });
+          if (reload.ok) this.applyPendingRequestData(reload.data);
+          this.submitErrors[formIndex] =
+            'A custom field changed since you chose. Nothing was filled: check the form and choose again.';
+          return false;
+        }
         const approved = Object.values(decisions).filter((decision) => decision !== 'deny');
         // The page wrote none of what was approved: success would be a lie.
         if (approved.length > 0 && Object.keys(resolvedValues).length === 0) {

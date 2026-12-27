@@ -272,3 +272,19 @@ describe('buildFormSubmittedMessage (Phase 5 M4)', () => {
     });
   });
 });
+
+describe('extractForms select options', () => {
+  it('skips disabled options and groups, and reads the label attribute', () => {
+    document.body.innerHTML = `<form><select name="plan">
+      <option value="a" label=" Alpha ">ignored</option>
+      <option value="b" disabled>B</option>
+      <optgroup label="off" disabled><option value="c">C</option></optgroup>
+      <optgroup label="on"><option value="d">D</option></optgroup>
+    </select></form>`;
+
+    expect(extractForms(document)[0]?.fields[0]?.options).toEqual([
+      { value: 'a', label: 'Alpha' },
+      { value: 'd', label: 'D' },
+    ]);
+  });
+});

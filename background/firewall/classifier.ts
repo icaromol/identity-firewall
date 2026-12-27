@@ -215,15 +215,29 @@ const COMBINING_MARK_RANGE_END = 0x036f;
 // M3) -- the same word-boundary-aware tokenization this file already
 // relies on for the rules above, reused with a different vocabulary rather
 // than reimplemented with a weaker (substring-based) mechanism.
-export function tokenize(raw: string): Set<string> {
-  const stripped = Array.from(raw.normalize('NFD'))
+function fold(raw: string): string {
+  return Array.from(raw.normalize('NFD'))
     .filter((ch) => {
       const code = ch.codePointAt(0) ?? 0;
       return code < COMBINING_MARK_RANGE_START || code > COMBINING_MARK_RANGE_END;
     })
-    .join('');
-  const normalized = stripped.toLowerCase();
-  return new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
+    .join('')
+    .toLowerCase();
+}
+
+export function tokenize(raw: string): Set<string> {
+  return new Set(
+    fold(raw)
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean),
+  );
+}
+
+/** The words of the user's own text in any script, in order and with repeats. */
+export function words(raw: string): string[] {
+  return fold(raw)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter(Boolean);
 }
 
 export type FieldShape = Pick<ClassifiedField, 'parts' | 'options'> & {
@@ -237,9 +251,9 @@ export function partsOf(field: FieldShape): PersonalDataFieldName[] {
 }
 
 function classifyByAutocomplete(field: DetectedField): Match | null {
-  const words = field.autocomplete?.toLowerCase().split(/\s+/).filter(Boolean);
-  const last = words?.[words.length - 1];
-  return (last && AUTOCOMPLETE[last]) || null;
+  const hints = field.autocomplete?.toLowerCase().split(/\s+/).filter(Boolean);
+  const last = hints?.[hints.length - 1];
+  return last && Object.hasOwn(AUTOCOMPLETE, last) ? (AUTOCOMPLETE[last] ?? null) : null;
 }
 
 // The name, id and autocomplete hint come first; the visible label only names a
@@ -337,7 +351,7 @@ export const isManaged = (field: ClassifiedField): boolean =>
 type CustomLabel = Pick<CustomField, 'id' | 'label'>;
 
 // A possessive is not a word of its own: "Mother's name" is mother + name.
-const customTokens = (text: string) => tokenize(text.replace(/['’`]s\b/gi, ''));
+const customTokens = (text: string) => new Set(words(text.replace(/['’`]s\b/gi, '')));
 
 // The custom field whose label's words all appear in the field's own label, name
 // or id. The longest label wins, so "Passport number" beats "Passport".
@@ -369,10 +383,16 @@ export function withCustomFields(
   form: ClassifiedForm,
   customFields: CustomLabel[],
 ): ClassifiedForm {
-  if (customFields.length === 0) return form;
+  if (customFields.length === 0 && !form.fields.some((field) => field.customField)) return form;
   return {
     ...form,
-    fields: form.fields.map((field) => {
+    fields: form.fields.map((stored) => {
+      // An earlier match may be of a field since deleted or renamed: start over.
+      let field = stored;
+      if (stored.customField) {
+        const { customField: _custom, parts: _stale, ...original } = stored;
+        field = classifyField(original);
+      }
       const custom = matchCustomField(field, customFields);
       if (!custom) return field;
       const { parts: _parts, ...rest } = field;

@@ -99,10 +99,14 @@ function computeAvailableCustomResponses(
   personalData: PersonalData,
 ): Record<string, ResponseType[]> {
   const result: Record<string, ResponseType[]> = {};
-  for (const { id } of forms.flatMap((form) => form.fields.flatMap((f) => f.customField ?? []))) {
-    result[id] = availableCustomResponses(
-      personalData.customFields?.some((f) => f.id === id) ?? false,
-    );
+  for (const form of forms) {
+    for (const [index, field] of form.fields.entries()) {
+      if (!field.customField) continue;
+      const custom = personalData.customFields?.find((f) => f.id === field.customField?.id);
+      result[getPendingKey(form.formIndex, getFieldKey(field, index))] = availableCustomResponses(
+        custom !== undefined && customFieldValue(field.options, custom.value) !== null,
+      );
+    }
   }
   return result;
 }
@@ -179,6 +183,19 @@ export async function handleSubmitFieldDecisions(
 
   const [personalData, policyContext] = await Promise.all([getPersonalData(), loadPolicyContext()]);
   const form = withCustomFields(detected, personalData.customFields ?? []);
+
+  // A disclosure was approved for what the popup showed. If a field now takes
+  // another value, nothing is filled and the user chooses again.
+  const shown = message.payload.customFieldIds ?? {};
+  const changed = form.fields.some((field, index) => {
+    const key = getFieldKey(field, index);
+    const responseType = decisions[key];
+    return (
+      responseType !== undefined && responseType !== 'deny' && shown[key] !== field.customField?.id
+    );
+  });
+  if (changed) return { resolvedValues: {}, changed };
+
   const own = policyContext.siteSecret(origin);
   const fills: PlannedFill[] = [];
   const requestedFields: PersonalDataFieldName[] = [];

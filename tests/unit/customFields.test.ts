@@ -241,7 +241,7 @@ describe('answering a custom field', () => {
       payload: { origin },
     });
     expect(pending.forms[0]?.fields[0]?.customField?.id).toBe(id);
-    expect(pending.availableCustomResponses[id]).toEqual(['real', 'deny']);
+    expect(pending.availableCustomResponses['0:0:passport_number']).toEqual(['real', 'deny']);
   });
 
   it('fills the value after a Real decision and records the label, never the value', async () => {
@@ -251,7 +251,13 @@ describe('answering a custom field', () => {
 
     const result = await handleSubmitFieldDecisions({
       type: 'SUBMIT_FIELD_DECISIONS',
-      payload: { origin, tabId: 7, formIndex: 0, decisions: { '0:passport_number': 'real' } },
+      payload: {
+        origin,
+        tabId: 7,
+        formIndex: 0,
+        decisions: { '0:passport_number': 'real' },
+        customFieldIds: { '0:passport_number': customFields?.[0]?.id as string },
+      },
     });
 
     expect(result.resolvedValues).toEqual({ '0:passport_number': 'X1' });
@@ -291,18 +297,30 @@ describe('answering a custom field', () => {
       await expect(
         handleSubmitFieldDecisions({
           type: 'SUBMIT_FIELD_DECISIONS',
-          payload: { origin, tabId: 7, formIndex: 0, decisions: { '0:passport_number': decision } },
+          payload: {
+            origin,
+            tabId: 7,
+            formIndex: 0,
+            decisions: { '0:passport_number': decision },
+            customFieldIds: { '0:passport_number': customFields?.[0]?.id as string },
+          },
         }),
       ).rejects.toThrow();
     }
 
     await deleteCustomField(customFields?.[0]?.id as string);
-    await expect(
-      handleSubmitFieldDecisions({
+    expect(
+      await handleSubmitFieldDecisions({
         type: 'SUBMIT_FIELD_DECISIONS',
-        payload: { origin, tabId: 7, formIndex: 0, decisions: { '0:passport_number': 'real' } },
+        payload: {
+          origin,
+          tabId: 7,
+          formIndex: 0,
+          decisions: { '0:passport_number': 'real' },
+          customFieldIds: { '0:passport_number': customFields?.[0]?.id as string },
+        },
       }),
-    ).rejects.toThrow();
+    ).toEqual({ resolvedValues: {}, changed: true });
   });
 
   it('is not changed by a global rule for the profile field it resembles', async () => {

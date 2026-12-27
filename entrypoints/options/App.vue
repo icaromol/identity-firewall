@@ -105,6 +105,14 @@ watch(activeTab, (tab) => {
   if (tab === 'differences') merge.fetchDivergences();
 });
 
+// Any tab can unlock the vault, and the default behaviour lives inside it.
+watch(
+  () => vault.initialized && !vault.locked,
+  (open) => {
+    if (open) policies.fetchPolicies();
+  },
+);
+
 // Same local-reactive-copy pattern as the popup's own personalDataForm --
 // synced from the store once GET_PERSONAL_DATA resolves, so an in-progress
 // edit here isn't clobbered by a refetch.
@@ -794,7 +802,10 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </select>
           </div>
 
-          <div v-if="!vault.locked && vault.initialized" class="rounded border border-if-hairline p-3">
+          <div
+            v-if="!vault.locked && vault.initialized && policies.status === 'loaded'"
+            class="rounded border border-if-hairline p-3"
+          >
             <label for="default-behaviour-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Default for fields without a rule
             </label>
