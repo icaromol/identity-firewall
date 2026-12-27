@@ -11,7 +11,6 @@ None of these was changed here. Each needs the maintainer's decision.
 | No code asking for the optional data permissions | AMO | Needed if the proposed `optional` list is adopted |
 | No Limited Use statement | Chrome | Suggested line for `PRIVACY.md`: "The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements." |
 | No in-product disclosure and consent at first use | Chrome | The policy asks to disclose data handling and get consent (<https://developer.chrome.com/docs/webstore/program-policies/policies>, <https://developer.chrome.com/docs/webstore/program-policies/user-data-faq>). The content script reads forms from installation, before a vault exists, and no screen asks for consent. Confirm whether a consent screen is needed |
-| Sources zip does not reproduce the add-on | AMO | Building from the extracted `sources.zip` gives different CSS and file names than the uploaded build. Tailwind also scans files that the sources zip leaves out (`.claude/` changes the output). Limit Tailwind's sources to the app folders, then compare again (<https://extensionworkshop.com/documentation/publish/source-code-submission/>) |
 | Screenshots | both | Chrome needs at least one |
 
 ## Should be fixed

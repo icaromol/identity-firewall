@@ -106,7 +106,7 @@ pnpm zip:firefox
 Output: .output/firefox-mv2/
 ```
 
-Today a build from the sources zip does not match the uploaded one (see [pending.md](pending.md)); fix that before submitting.
+A build from the sources zip must match the uploaded one. Tailwind scans only `components/` and `entrypoints/` (`@source` in each `style.css`), so files that the sources zip leaves out cannot change the CSS. After `pnpm zip:firefox`, run `node scripts/check-sources-build.mjs`: it unpacks the sources zip into a temporary directory, installs with the frozen lockfile, builds for Firefox and fails on any file that differs from `.output/firefox-mv2/`.
 
 State the operating system used for the upload build. The reviewers' default is Ubuntu 24.04 ARM64 with Node 24.14.0.
 
