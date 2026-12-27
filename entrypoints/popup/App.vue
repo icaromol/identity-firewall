@@ -44,7 +44,6 @@ import {
   Save,
   ScrollText,
   Settings,
-  Shield,
   ShieldBan,
   TriangleAlert,
   X,
@@ -52,6 +51,7 @@ import {
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
+import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
@@ -412,7 +412,7 @@ async function submitUnlockPassphrase() {
 
     <div class="flex items-center justify-between">
       <h1 class="flex items-center gap-1.5 font-heading text-base font-bold text-if-navy">
-        <Shield class="h-4 w-4" aria-hidden="true" /> Identity Firewall
+        <BrandMark class="h-6 w-6" /> <span>Identity <span class="text-if-blue">Firewall</span></span>
       </h1>
       <div class="flex items-center gap-1">
         <UiTooltip v-slot="{ id }" text="Open Dashboard" align="end">

@@ -17,10 +17,10 @@
 // this generic version doesn't try to replace.
 //
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
-import { Lock } from '@lucide/vue';
 import { onMounted, ref, watch } from 'vue';
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import { useVaultStore } from '../../stores/vault.store';
+import BrandMark from './BrandMark.vue';
 import ConsentGate from './ConsentGate.vue';
 import UiButton from './UiButton.vue';
 import UiSpinner from './UiSpinner.vue';
@@ -86,7 +86,7 @@ async function submitUnlockPassphrase(): Promise<void> {
 
 <template>
   <div class="mx-auto mt-12 max-w-xs text-center">
-    <Lock class="mx-auto h-8 w-8 text-if-faint" aria-hidden="true" />
+    <BrandMark class="mx-auto h-12 w-12" />
 
     <h2 class="mt-3 font-heading text-base font-bold text-if-navy">
       {{ vault.status === 'idle' ? 'Vault' : vault.initialized ? 'Vault is locked' : 'Vault not set up' }}
