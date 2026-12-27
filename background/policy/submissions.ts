@@ -119,6 +119,7 @@ export function deleteRecords(origin: string | null): Promise<void> {
           ...draft,
           privacyLedger: draft.privacyLedger.filter(keep),
           submissionHistory: draft.submissionHistory.filter(keep),
+          ...(origin === null && { syntheticSites: [] }),
         },
         itemKey.records(origin),
         { deleted: true },

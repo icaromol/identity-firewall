@@ -133,7 +133,8 @@ not touch them. **Disconnect addy.io** in Configuration removes the stored key a
 permission. Backup files made while connected still hold the key.
 
 Deleting is local. A site keeps what it already received. The dev log is cleared
-separately, and the list of sites that have an identity is not removed.
+separately, and the list of sites that have an identity is not removed. Deleting all records
+also clears the list of sites that were given a fake e-mail.
 A backup file you saved stays where you saved it, with what it held at the time.
 
 Report a privacy problem as described in [SECURITY.md](SECURITY.md).
@@ -146,7 +147,8 @@ correctly, the encrypted vault keeps:
 - when each item was last changed or deleted, with the site or field it belongs to, never the
   value;
 - the list of sites that were given a fake e-mail, so each keeps receiving the same one. **It
-  stays after you delete the records of a site or of all sites**;
+  stays after you delete the records of one site. Deleting all records clears it**, and an older
+  backup you import afterwards does not bring it back;
 - until you resolve them, both values of anything that differed, passwords included.
 
 A backup file carries all of this, and your addy.io API key, encrypted.

@@ -135,10 +135,10 @@ describe('importing a backup into an existing vault', () => {
     expect(await logins(BOTH)).toEqual(['same']);
   });
 
-  it('keeps a fake value stable after the site records were deleted', async () => {
+  it('keeps a fake value stable after the records of the site were deleted', async () => {
     await sendFake(THEIRS);
     const theirs = await fakeEmail(THEIRS);
-    await vault.deleteRecords(null);
+    await vault.deleteRecords(THEIRS);
     const file = await exportFile();
 
     await newVault();

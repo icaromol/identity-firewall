@@ -43,8 +43,10 @@ produce different fake values and site keys for the same site.
 - **A site keeps its root.** The vault keeps one default secret and, per site, another root and
   salt for sites that arrived with one (`siteRoots`). A site given a synthetic e-mail by only one
   side uses that side's root. Given one by both, it is a difference like any other. The list of
-  those sites (`syntheticSites`) survives "delete records"; without it, deleting the records
-  would let an import move the value.
+  those sites (`syntheticSites`) survives "delete records" of one site; without it, deleting
+  the records would let an import move the value. "Delete all records" clears it, and the merge
+  ignores the list of a side that has not seen that deletion, so an older backup cannot bring
+  it back.
 - **One write.** The import holds every write queue, then writes index, personal data,
   differences and all site payloads in a single `storage.local.set`. Preview writes nothing.
 - Only the extension's own pages may import, list, reveal or resolve.

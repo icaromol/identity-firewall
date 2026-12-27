@@ -60,12 +60,18 @@ const versionOf = (item: Item, stamp: Stamp | undefined) =>
 export const conflictId = (conflict: Conflict) =>
   versionId(keyOf(conflict.item), conflict.versions[0] as string);
 
-/** The sites that have been handed a synthetic e-mail: its value must not move. */
-function syntheticSites(index: VaultIndex): Set<string> {
+/**
+ * The sites that have been handed a synthetic e-mail: its value must not move.
+ * A "delete all records" on either side empties what came before it: the list of
+ * a side that never saw that deletion is older than it.
+ */
+function syntheticSites(index: VaultIndex, deletedAt = new Map<string, number>()): Set<string> {
+  const wiped = deletedAt.get(itemKey.records(null)) ?? -1;
+  const sawWipe = (index.stamps?.[itemKey.records(null)]?.at ?? -1) >= wiped;
   return new Set([
-    ...(index.syntheticSites ?? []),
+    ...(sawWipe ? (index.syntheticSites ?? []) : []),
     ...index.privacyLedger
-      .filter((entry) => entry.disclosedFields.email === 'synthetic')
+      .filter((entry) => entry.disclosedFields.email === 'synthetic' && entry.at > wiped)
       .map((entry) => entry.origin),
   ]);
 }
@@ -236,10 +242,10 @@ export function mergeVaults(local: VaultSnapshot, incoming: VaultSnapshot): Vaul
   const b = incoming.index;
   const localItems = itemsOf(local);
   const incomingItems = itemsOf(incoming);
-  const localSynthetic = syntheticSites(a);
-  const incomingSynthetic = syntheticSites(b);
   const dismissed = new Set([...(a.dismissed ?? []), ...(b.dismissed ?? [])]);
   const deletedAt = deletions(a, b);
+  const localSynthetic = syntheticSites(a, deletedAt);
+  const incomingSynthetic = syntheticSites(b, deletedAt);
 
   const items = new Map<string, Item>();
   const stamps: Record<string, Stamp> = {};

@@ -288,7 +288,9 @@ confirm first.
 
 - **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
   recorded as sent to it.
-- **Delete all records**: the same for every site.
+- **Delete all records**: the same for every site. It also clears the list of sites that got a
+  fake e-mail, which deleting one site's records keeps. Importing an older backup later does not
+  bring that list back.
 - **Delete login**, under **Saved logins**: removes that one saved login. A site with
   several accounts has one row, and one button, for each.
 
