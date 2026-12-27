@@ -64,7 +64,7 @@ Titles follow [Conventional Commits](https://www.conventionalcommits.org/): `typ
 
 There is no automated release tooling, so the maintainer writes [`CHANGELOG.md`](CHANGELOG.md) by hand; you do not need to edit it or the version.
 
-The project has no stable public surface yet (the version is `0.0.0`), so nothing is versioned as a breaking change for now.
+The project has no stable public surface yet (the version is `0.1.0`), so nothing is versioned as a breaking change for now.
 
 In the PR description say what changed and why, link the issue, and tick the template's checklist. Keep one change per PR, even when two fixes touch the same file.
 

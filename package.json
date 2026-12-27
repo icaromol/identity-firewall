@@ -2,7 +2,7 @@
   "name": "identity-firewall",
   "description": "A local-first, open-source, privacy-first browser extension for per-service digital identity.",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",

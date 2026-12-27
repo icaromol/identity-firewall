@@ -1,10 +1,12 @@
 # Changelog
 
-All notable changes to this project are recorded here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The extension has no tagged release yet (`package.json` is at `0.0.0`), so everything so far is under Unreleased. The maintainer edits this file by hand.
+All notable changes to this project are recorded here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The extension has no tagged release yet (`package.json` is at `0.1.0`), so the `0.1.0` section has no date. The maintainer edits this file by hand.
 
 For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](docs/roadmap.md) and the recaps in [`docs/changelog/`](docs/changelog/).
 
 ## [Unreleased]
+
+## [0.1.0]
 
 ### Added
 
@@ -17,10 +19,25 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 - Local encrypted vault unlocked with a passphrase and, optionally, a WebAuthn passkey such as Windows Hello (PRF), with auto-lock after inactivity.
 - Add and remove passkeys in Dashboard → Configuration, confirmed with the passphrase.
 - Per-site identities derived from a root secret, with a unique generated password per site.
-- Signup and login form detection, personal-data field classification, and an approval flow with real, synthetic, nonsense and deny responses.
+- Signup and login form detection, personal-data field classification, and an approval flow with real, alias, synthetic (fake) and deny responses.
 - Policy Engine with global per-field rules, a per-site safe mode, and a local Privacy Ledger.
 - Dashboard (Options page) with a view of what each site knows, Personal Data, Backup & Recovery, and Configuration tabs.
 - A standalone password generator in the popup and a local, vault-gated dev log.
+- A full profile of 17 fields in place of the first six, with joined full-name and address fields and dropdown filling, plus your own custom fields, which are always treated as sensitive.
+- Radio and checkbox answers, fields recognised by their visible label in English and Portuguese, and a "Fill by hand" list of required fields the popup cannot fill.
+- A default behaviour setting that only preselects an answer in the popup for fields no rule answers.
+- Buttons in the page: one beside each recognised field and a "Fill with ID Firewall" button above the form. The form button never writes a real value ([ADR-029](docs/adr/ADR-029-in-page-buttons.md)).
+- A preview of the fields before and after filling, and a record of the labels of submitted fields.
+- Several password accounts per site.
+- Deletion of site records and saved logins in the Dashboard.
+- Import and merge of a backup into an existing vault, with undo of the last merge.
+- Safe Mode turns on by itself for addresses that look like government or financial sites.
+- A privacy statement you must accept before a vault is created or restored, and the Chrome Web Store Limited Use statement in [`PRIVACY.md`](PRIVACY.md).
+- On Firefox, a fixed add-on ID, a minimum version of 140 and data collection declarations. Both data permissions are optional and requested only when you authorise addy.io.
+- The Identity Firewall brand: icons, logo and the mark in the interface.
+- A landing page and a privacy page in English and Portuguese, under `site/`.
+- User guide, privacy, limitations and permissions documentation, store listing drafts and store screenshots.
+- Browser tests in a real Firefox, run by CI.
 
 ### Changed
 
@@ -28,8 +45,15 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 - The vault passphrase is mandatory at setup and restore.
 - New vault passphrases must have at least 12 characters.
 - Autofill skips hidden fields and requires a click before filling real data.
+- **Breaking:** the nonsense response type was removed. Existing nonsense rules are not migrated.
+- A required field no longer starts on Deny in the popup, except national ID fields and Safe Mode sites, which start blank.
+- The local dev log is off by default.
+- Connecting addy.io takes two steps: authorise access to app.addy.io, then paste the API key.
+- The popup, the Dashboard and the buttons in the page show plain words instead of internal names, on white surfaces.
 
 ### Fixed
 
 - Production dependencies updated to clear high-severity advisories.
+- Forms are filled on Firefox, and a country field is no longer read as your name.
+- A submit is rejected if the vault locks while an alias request is failing, instead of still filling the page.
 - Firefox: confirming "Import" of a backup failed with "Proxy object could not be cloned".

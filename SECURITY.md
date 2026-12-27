@@ -19,7 +19,7 @@ The maintainer ([@icaromol](https://github.com/icaromol)) will keep you updated 
 
 ## Supported versions
 
-Only the `main` branch. The extension is in early development and has no published release or tag yet (`package.json` is at `0.0.0`), so there are no older versions to patch.
+Only the `main` branch. The extension is in early development and has no published release or tag yet (`package.json` is at `0.1.0`), so there are no older versions to patch.
 
 ## In scope
 
