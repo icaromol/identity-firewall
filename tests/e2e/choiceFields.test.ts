@@ -104,7 +104,7 @@ test.describe('after a click on Submit', () => {
     // The optional e-mail starts on Deny: picked so Submit has something to fill.
     await popup
       .getByRole('listitem')
-      .filter({ hasText: 'email' })
+      .filter({ hasText: 'E-mail' })
       .locator('select')
       .selectOption('synthetic');
     await popup.getByRole('button', { name: 'Submit' }).first().click();

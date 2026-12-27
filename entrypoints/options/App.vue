@@ -44,6 +44,7 @@ import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/mes
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
+import { RESPONSE_LABELS } from '../../shared/plainLabels';
 import type { LogThreshold } from '../../shared/settings';
 import { isAutoLockDisabled } from '../../shared/settings';
 import type {
@@ -418,14 +419,6 @@ const FIELD_INPUT_TYPE: Partial<Record<PersonalDataFieldName, string>> = {
 // Phase 7 Part A M5 -- the Policy Engine's own global per-field defaults
 // (background/policy/), fully working since Phase 4 with zero UI anywhere
 // until now. One dropdown per field, right next to its own input.
-const POLICY_ACTION_LABELS: Record<PolicyAction, string> = {
-  real: 'Real',
-  alias: 'Alias',
-  synthetic: 'Synthetic',
-  deny: 'Deny',
-  ask: 'Ask',
-};
-
 // 'default' is a UI-only sentinel, never sent as a PolicyAction -- it
 // means "no explicit global rule; fall back to
 // PERSONAL_DATA_FIELD_DEFAULT_ACTION," which is a materially different
@@ -436,9 +429,9 @@ function globalPolicyOptions(fieldType: PersonalDataFieldName): { value: string;
   const allowed = policies.availableResponses[fieldType] ?? [];
   const defaultAction = PERSONAL_DATA_FIELD_DEFAULT_ACTION[fieldType];
   return [
-    { value: 'default', label: `Default (${POLICY_ACTION_LABELS[defaultAction]})` },
-    ...allowed.map((action) => ({ value: action, label: POLICY_ACTION_LABELS[action] })),
-    { value: 'ask', label: POLICY_ACTION_LABELS.ask },
+    { value: 'default', label: `Default (${RESPONSE_LABELS[defaultAction]})` },
+    ...allowed.map((action) => ({ value: action, label: RESPONSE_LABELS[action] })),
+    { value: 'ask', label: RESPONSE_LABELS.ask },
   ];
 }
 
@@ -644,7 +637,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               </select>
             </div>
             <p v-if="fieldType === 'nationalId'" class="mt-1 text-xs text-if-faint">
-              Highly sensitive -- Real or Deny only, never Alias/Synthetic.
+              Highly sensitive -- Real or Deny only, never Alias or Fake.
             </p>
           </div>
         </fieldset>

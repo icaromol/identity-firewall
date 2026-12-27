@@ -77,7 +77,7 @@ test('the popup keeps its size when the addy.io box opens', async () => {
   const size = await popupSize();
 
   await inPopup(
-    `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('email')).querySelector('select');
+    `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('E-mail')).querySelector('select');
     select.value = 'alias';
     select.dispatchEvent(new content.Event('change', { bubbles: true }));`,
   );
@@ -90,7 +90,7 @@ test('the popup keeps its size when the addy.io box opens', async () => {
 
 test('Submit fills the name and a fake company, and keeps the chosen country', async () => {
   await inPopup(
-    `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('email')).querySelector('select');
+    `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('E-mail')).querySelector('select');
     select.value = 'synthetic';
     select.dispatchEvent(new content.Event('change', { bubbles: true }));`,
   );
@@ -115,7 +115,7 @@ async function reopenOnSite() {
 
 const chooseAliasAndSubmit = async () => {
   await inPopup(
-    `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('email')).querySelector('select');
+    `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('E-mail')).querySelector('select');
     select.value = 'alias';
     select.dispatchEvent(new content.Event('change', { bubbles: true }));`,
   );

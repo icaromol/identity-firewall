@@ -68,6 +68,8 @@ import { getFieldKey } from '../../shared/fieldKey';
 import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
+// biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
+import { fieldLabel, RESPONSE_LABELS, SENSITIVITY_LABELS } from '../../shared/plainLabels';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
 import { useFirewallStore } from '../../stores/firewall.store';
@@ -231,7 +233,9 @@ async function clickSaveGeneratedPassword(): Promise<void> {
 
 // What Submit would fill, given the choices selected right now.
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
-function plannedFills(form: ClassifiedForm): { label: string; key: string; response: string }[] {
+function plannedFills(
+  form: ClassifiedForm,
+): { label: string; key: string; response: ResponseType }[] {
   return fieldEntries(form).flatMap(({ field, key }) => {
     const response = firewall.getDecision(form.formIndex, key);
     if (!response || response === 'deny') return [];
@@ -255,7 +259,8 @@ function fieldEntries(
 
 // What the field holds: a profile field's type, or the label of a custom field.
 function fieldKind(field: ClassifiedField): string {
-  return field.customField?.label ?? String(field.fieldType);
+  if (field.customField) return field.customField.label;
+  return field.fieldType ? fieldLabel(field.fieldType) : '';
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @change in <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -607,7 +612,7 @@ async function submitUnlockPassphrase() {
         <p class="text-xs font-bold text-if-muted">Filled automatically</p>
         <ul class="text-xs">
           <li v-for="(filled, index) in firewall.autoFilled" :key="index" class="break-words">
-            {{ filled.label }} <span class="text-if-faint">({{ filled.responseType }})</span>
+            {{ filled.label }} <span class="text-if-faint">({{ RESPONSE_LABELS[filled.responseType] }})</span>
           </li>
         </ul>
       </div>
@@ -665,8 +670,14 @@ async function submitUnlockPassphrase() {
             >
               <div>
                 <span class="break-all">{{ entry.field.label || fieldKind(entry.field) }}</span>
-                <span class="ml-1 text-xs text-if-faint">{{ fieldKind(entry.field) }}</span>
-                <span class="ml-1 text-xs text-if-faint">{{ entry.field.sensitivity }}</span>
+                <span
+                  v-if="entry.field.label && entry.field.label !== fieldKind(entry.field)"
+                  class="ml-1 text-xs text-if-faint"
+                  >{{ fieldKind(entry.field) }}</span
+                >
+                <span v-if="entry.field.sensitivity" class="ml-1 text-xs text-if-faint">{{
+                  SENSITIVITY_LABELS[entry.field.sensitivity]
+                }}</span>
                 <span v-if="!entry.field.apparentlyRequired" class="ml-1 text-xs text-if-faint"
                   >(optional)</span
                 >
@@ -678,7 +689,7 @@ async function submitUnlockPassphrase() {
               >
                 <option value="" disabled>Choose…</option>
                 <option v-for="r in firewall.responsesFor(form.formIndex, entry.field, entry.index)" :key="r" :value="r">
-                  {{ r }}
+                  {{ RESPONSE_LABELS[r] }}
                 </option>
               </select>
             </li>
@@ -708,7 +719,7 @@ async function submitUnlockPassphrase() {
               <p class="font-bold text-if-muted">Submit will fill (hidden fields are skipped)</p>
               <ul>
                 <li v-for="fill in plannedFills(form)" :key="fill.key" class="break-words">
-                  {{ fill.label }} <span class="text-if-faint">({{ fill.response }})</span>
+                  {{ fill.label }} <span class="text-if-faint">({{ RESPONSE_LABELS[fill.response] }})</span>
                 </li>
               </ul>
             </template>
@@ -918,11 +929,11 @@ async function submitUnlockPassphrase() {
 
       <div v-else class="mt-2 space-y-1">
         <p v-for="[field, responseType] in ledgerSummary.disclosed" :key="`d-${field}`" class="flex items-center gap-1.5">
-          <Check class="h-3.5 w-3.5 text-green-600" aria-hidden="true" /> {{ field }}
-          <span class="text-if-faint">({{ responseType }})</span>
+          <Check class="h-3.5 w-3.5 text-green-600" aria-hidden="true" /> {{ fieldLabel(field) }}
+          <span class="text-if-faint">({{ RESPONSE_LABELS[responseType] }})</span>
         </p>
         <p v-for="field in ledgerSummary.denied" :key="`x-${field}`" class="flex items-center gap-1.5">
-          <X class="h-3.5 w-3.5 text-red-600" aria-hidden="true" /> {{ field }}
+          <X class="h-3.5 w-3.5 text-red-600" aria-hidden="true" /> {{ fieldLabel(field) }}
         </p>
         <p v-if="ledgerSummary.lastAccess" class="mt-2 text-xs text-if-faint">
           Last access: {{ new Date(ledgerSummary.lastAccess).toLocaleString() }}
