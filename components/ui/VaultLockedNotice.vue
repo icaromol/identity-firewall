@@ -21,6 +21,7 @@ import { Lock } from '@lucide/vue';
 import { onMounted, ref, watch } from 'vue';
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import { useVaultStore } from '../../stores/vault.store';
+import ConsentGate from './ConsentGate.vue';
 import UiButton from './UiButton.vue';
 import UiSpinner from './UiSpinner.vue';
 import UiTextInput from './UiTextInput.vue';
@@ -100,24 +101,26 @@ async function submitUnlockPassphrase(): Promise<void> {
     </p>
 
     <div v-else-if="!vault.initialized" class="mt-4 space-y-3 text-left">
-      <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
-        <UiTextInput
-          v-model="setupPassphrase"
-          type="password"
-          placeholder="Choose a passphrase"
-        />
-        <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
-        <UiButton
-          type="submit"
-          :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
-          :loading="vault.status === 'loading'"
-        >
-          Set up with Passphrase
-        </UiButton>
-      </form>
-      <p v-if="!isFirefox" class="text-xs text-if-faint">
-        You can add Windows Hello / a passkey afterwards in Dashboard → Configuration.
-      </p>
+      <ConsentGate>
+        <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
+          <UiTextInput
+            v-model="setupPassphrase"
+            type="password"
+            placeholder="Choose a passphrase"
+          />
+          <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
+          <UiButton
+            type="submit"
+            :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
+            :loading="vault.status === 'loading'"
+          >
+            Set up with Passphrase
+          </UiButton>
+        </form>
+        <p v-if="!isFirefox" class="mt-3 text-xs text-if-faint">
+          You can add Windows Hello / a passkey afterwards in Dashboard → Configuration.
+        </p>
+      </ConsentGate>
     </div>
 
     <VaultOutdatedNotice v-else-if="vault.outdated" class="mt-4" />

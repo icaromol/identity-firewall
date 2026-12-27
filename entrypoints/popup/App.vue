@@ -52,6 +52,7 @@ import {
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
+import ConsentGate from '../../components/ui/ConsentGate.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSection from '../../components/ui/UiSection.vue';
@@ -475,21 +476,23 @@ async function submitUnlockPassphrase() {
       <div v-else-if="!vault.initialized" class="mt-2 space-y-3">
         <p class="text-if-muted">Set up your vault to get started.</p>
 
-        <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
-          <UiTextInput
-            v-model="setupPassphrase"
-            type="password"
-            placeholder="Choose a passphrase"
-          />
-          <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
-          <UiButton
-            type="submit"
-            :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
-            :loading="vault.status === 'loading'"
-          >
-            Set up with Passphrase
-          </UiButton>
-        </form>
+        <ConsentGate>
+          <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
+            <UiTextInput
+              v-model="setupPassphrase"
+              type="password"
+              placeholder="Choose a passphrase"
+            />
+            <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
+            <UiButton
+              type="submit"
+              :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
+              :loading="vault.status === 'loading'"
+            >
+              Set up with Passphrase
+            </UiButton>
+          </form>
+        </ConsentGate>
       </div>
 
       <VaultOutdatedNotice v-else-if="vault.outdated" class="mt-2" />

@@ -4,6 +4,7 @@ import { recordDisclosure } from '../../../../background/policy/ledger';
 import { setHighTrustOrigin, setPolicy } from '../../../../background/policy/storage';
 import { handleFieldsSubmitted } from '../../../../background/policy/submissions';
 import { handleRuntimeMessage } from '../../../../background/router/dispatch';
+import { setAppSettings } from '../../../../background/settings/storage';
 import { saveCredential } from '../../../../background/vault/credentials/storage';
 import { createRootIdentity } from '../../../../background/vault/setup';
 import { clearCachedUnlockKey, readVaultIndex } from '../../../../background/vault/storage';
@@ -51,6 +52,7 @@ const deletions = [
 beforeEach(async () => {
   fakeBrowser.reset();
   vi.spyOn(fakeBrowser.runtime, 'getURL').mockReturnValue(EXTENSION);
+  await setAppSettings({ consentAccepted: true });
   await createRootIdentity('correct horse battery staple');
   for (const origin of [A, B]) {
     await recordDisclosure(origin, ['email'], { email: 'synthetic' }, []);

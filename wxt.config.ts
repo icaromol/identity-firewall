@@ -39,11 +39,30 @@ export default defineConfig({
   // app.addy.io is optional: asked for only when the user connects an alias
   // account (ADR-023). Manifest V2 (the Firefox build) lists it with the
   // optional permissions.
-  manifest: ({ manifestVersion }) => ({
+  //
+  // The Firefox id cannot change after the first signed version. The only data
+  // that leaves the browser is for addy.io, and only once the user connects it:
+  // the API key (authenticationInfo) and the site address (browsingActivity).
+  manifest: ({ browser, manifestVersion }) => ({
+    name: 'Identity Firewall',
+    description:
+      'Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.',
     permissions: ['storage', 'activeTab', 'idle'],
     ...(manifestVersion === 3
       ? { optional_host_permissions: ADDY_PERMISSION.origins }
       : { optional_permissions: ADDY_PERMISSION.origins }),
+    ...(browser === 'firefox' && {
+      browser_specific_settings: {
+        gecko: {
+          id: 'identity-firewall@icaromol.github.io',
+          strict_min_version: '140.0',
+          data_collection_permissions: {
+            required: ['none'],
+            optional: ['authenticationInfo', 'browsingActivity'],
+          },
+        },
+      },
+    }),
   }),
   vite: () => ({
     plugins: [tailwindcss()],

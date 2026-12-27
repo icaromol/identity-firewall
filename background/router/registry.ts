@@ -344,7 +344,7 @@ export const registry: Registry = {
   },
   SET_APP_SETTINGS: {
     capability: 'settings',
-    handle: (message) => handleSetAppSettings(message),
+    handle: (message, ctx) => handleSetAppSettings(message, ctx),
   },
   GET_LOGS: {
     capability: 'logging',

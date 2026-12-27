@@ -139,6 +139,9 @@ export async function handleFormSubmitted(
   message: FormSubmittedMessage,
   ctx: { sender: Browser.runtime.MessageSender },
 ): Promise<{ captured: boolean }> {
+  const settings = await getAppSettings();
+  if (!settings.consentAccepted) return { captured: false };
+
   const { origin, fields } = message.payload;
 
   const structuralFields: DetectedField[] = fields.map(({ value: _value, ...field }) => field);
@@ -163,7 +166,6 @@ export async function handleFormSubmitted(
   const normalizedOrigin = normalizeOrigin(origin);
   const tabId = ctx.sender.tab?.id;
 
-  const settings = await getAppSettings();
   if (settings.credentialSaveMode === 'auto') {
     try {
       await saveCredential(normalizedOrigin, { kind: 'password', username: identifier, password });

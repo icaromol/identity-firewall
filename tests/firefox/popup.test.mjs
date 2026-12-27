@@ -144,6 +144,7 @@ before(async () => {
   await driver.setContext(firefox.Context.CONTENT);
   extensionUrl = `moz-extension://${host}/options.html`;
   await driver.get(extensionUrl);
+  await send('SET_APP_SETTINGS', { consentAccepted: true });
   await send('CREATE_ROOT_IDENTITY', { passphrase: 'correct horse battery staple' });
   await send('SET_APP_SETTINGS', { autoLockSeconds: null });
   await send('SET_PERSONAL_DATA', { firstName: REAL_NAME, email: REAL_EMAIL });

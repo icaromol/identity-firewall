@@ -27,6 +27,7 @@ import type {
 import { assertExtensionPage } from '../extensionPageGuard';
 import { log } from '../logging/handler';
 import { flushPendingSubmissions } from '../policy/submissions';
+import { assertConsentAccepted } from '../settings/consent';
 import { exportVaultBackup, restoreVaultBackup } from './export';
 import {
   importBackup,
@@ -72,6 +73,7 @@ export async function handleVaultStatus(
 export async function handleCreateRootIdentity(
   message: CreateRootIdentityMessage,
 ): Promise<Record<string, never>> {
+  await assertConsentAccepted();
   await createRootIdentity(message.payload.passphrase);
   return {};
 }
@@ -101,6 +103,7 @@ export async function handleExportVaultBackup(
 export async function handleRestoreVaultBackup(
   message: RestoreVaultBackupMessage,
 ): Promise<RestoreVaultBackupResponse> {
+  await assertConsentAccepted();
   await restoreVaultBackup(
     message.payload.bundle,
     message.payload.backupPassphrase,

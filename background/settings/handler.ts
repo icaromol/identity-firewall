@@ -1,9 +1,11 @@
+import type { Browser } from 'wxt/browser';
 import type {
   GetAppSettingsMessage,
   GetAppSettingsResponse,
   SetAppSettingsMessage,
   SetAppSettingsResponse,
 } from '../../shared/messages';
+import { assertExtensionPage } from '../extensionPageGuard';
 import { log } from '../logging/handler';
 import { applyDetectionInterval } from './idleLock';
 import { getAppSettings, setAppSettings } from './storage';
@@ -16,7 +18,9 @@ export async function handleGetAppSettings(
 
 export async function handleSetAppSettings(
   message: SetAppSettingsMessage,
+  ctx: { sender: Browser.runtime.MessageSender },
 ): Promise<SetAppSettingsResponse> {
+  assertExtensionPage(ctx.sender);
   // The write and the chrome.idle re-apply happen as one ordered step via
   // setAppSettings's own afterWrite parameter -- see that function's own
   // comment for why: two overlapping SET_APP_SETTINGS calls need their

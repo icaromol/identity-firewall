@@ -8,6 +8,29 @@ it yourself.
 It protects your identity data from the forms you fill, not your network traffic. See
 [Limitations](docs/limitations.md).
 
+## Limited Use
+
+The use of information received from Google APIs will adhere to the Chrome Web Store User
+Data Policy, including the Limited Use requirements.
+
+In plain terms: the data the extension handles is used only to provide its single purpose,
+choosing what each website's forms receive from you. It is not sold, not transferred to
+anyone, not used for advertising or to determine creditworthiness or for lending, and no
+person reads it: the project receives none of it. The only exception is addy.io, if you
+connect your own account (see below).
+
+## First run
+
+Before you can create a vault, or restore one from a backup, the extension shows a
+statement in plain words: what it stores, that it stays on your device, and what goes to
+`app.addy.io` if you connect an account. A button, **I understand and accept**, is the only
+way forward, and the extension refuses to create or restore a vault until you press it. The
+answer is stored in the settings below. Removing the extension removes it, and a new
+install asks again. Until you accept, the content script still looks at the structure of
+forms (see below): the list of sites with forms, and the structure of those forms, are held
+in memory until the browser closes. Submitted logins and submitted fields are not kept
+before you accept, and nothing is sent.
+
 ## What leaves your device
 
 **The project receives nothing.** There is no telemetry, no analytics, no crash reports,
@@ -75,7 +98,7 @@ they are not secret:
 - The app's fixed salt and the keyring: the passphrase key-derivation parameters, the
   wrapped copies of the data key, and each passkey's credential ID (not the passkey itself).
 - **Settings:** auto-lock time, auto-save mode, "Fill real data automatically", "Record
-  which fields are sent" and the log level.
+  which fields are sent", the log level and whether you accepted the first-run statement.
 - **The local dev log.** It is off by default: nothing is recorded until you set it to Info
   or Debug in Configuration. When on, it keeps the last 500
   entries. Entries hold things like site origins, how many forms were found, field types,

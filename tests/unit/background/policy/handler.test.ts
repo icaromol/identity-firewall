@@ -10,6 +10,7 @@ import {
 } from '../../../../background/policy/handler';
 import { recordDisclosure } from '../../../../background/policy/ledger';
 import { handleFieldsSubmitted } from '../../../../background/policy/submissions';
+import { setAppSettings } from '../../../../background/settings/storage';
 import { createRootIdentity } from '../../../../background/vault/setup';
 import type { UnlockInput } from '../../../../shared/messages';
 
@@ -21,6 +22,7 @@ const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
 describe('policy handlers', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
+    await setAppSettings({ consentAccepted: true });
     await createRootIdentity(passphraseInput.passphrase);
   });
 
