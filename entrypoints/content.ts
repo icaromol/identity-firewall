@@ -10,6 +10,7 @@ import {
   buildFormDetectedMessage,
   buildFormSubmittedMessage,
 } from '../content/formDetection';
+import { installInPageButtons } from '../content/inPageButtons';
 import { reportLog } from '../content/log';
 import type { MessageResponse } from '../shared/messages';
 import { AutofillFieldsMessageSchema } from '../shared/messages';
@@ -102,5 +103,7 @@ export default defineContentScript({
       },
       { capture: true },
     );
+
+    installInPageButtons(document);
   },
 });

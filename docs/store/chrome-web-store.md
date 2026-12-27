@@ -83,7 +83,7 @@ Source: [`wxt.config.ts`](../../wxt.config.ts), [`entrypoints/content.ts`](../..
 | `storage` | Stores the encrypted vault, the settings and an optional diagnostic log in the browser, and keeps short-lived state (the unlock key, forms found in this session, a login waiting to be saved) in session storage. |
 | `activeTab` | When the user opens the popup, reads the address of the current tab so the popup shows the form, rules and logins for that site. No access to other tabs. |
 | `idle` | Learns when the computer is idle or the screen is locked, to lock the vault automatically. |
-| Host permission `https://app.addy.io/*` (optional) | Requested only when the user presses "Connect addy.io". The background calls the addy.io API with the user's own API key to create, find and disable e-mail aliases. "Disconnect addy.io" removes the permission. |
+| Host permission `https://app.addy.io/*` (optional) | Requested only when the user presses "Authorise access to app.addy.io", before pasting the API key. The background calls the addy.io API with the user's own API key to create, find and disable e-mail aliases. "Disconnect addy.io" removes the permission. |
 | Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: by default the user is asked before it is saved, and an option that is off by default saves it without asking. It makes no network requests. |
 
 ### Remote code

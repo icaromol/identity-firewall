@@ -1,6 +1,7 @@
 import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
 import { getFieldKey, getPendingKey } from '../../shared/fieldKey';
 import type {
+  ClassifiedField,
   ClassifiedForm,
   GetPendingRequestMessage,
   GetPendingRequestResponse,
@@ -12,7 +13,7 @@ import { normalizeOrigin } from '../../shared/origin';
 import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
 import { addyStatus } from '../alias/handler';
 import { findSiteAlias, getOrCreateSiteAlias } from '../alias/storage';
-import { siteSecret } from '../identity/siteRoot';
+import { type SiteSecret, siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
 import { defaultAction } from '../policy/defaultBehaviour';
 import { recordDisclosure } from '../policy/ledger';
@@ -26,7 +27,7 @@ import { partsOf, withCustomFields } from './classifier';
 import { availableCustomResponses, availableResponses } from './responseAvailability';
 import { customFieldValue, disclosedParts, generateResponseValue } from './responseGenerator';
 
-async function loadPolicyContext() {
+export async function loadPolicyContext() {
   const index = await readVaultIndex();
   const normalizedHighTrust = new Set(index.highTrustOrigins.map((o) => normalizeOrigin(o)));
   return {
@@ -183,7 +184,6 @@ export async function handleSubmitFieldDecisions(
 
   const [personalData, policyContext] = await Promise.all([getPersonalData(), loadPolicyContext()]);
   const form = withCustomFields(detected, personalData.customFields ?? []);
-
   // A disclosure was approved for what the popup showed. If a field now takes
   // another value, nothing is filled and the user chooses again.
   const shown = message.payload.customFieldIds ?? {};
@@ -196,7 +196,54 @@ export async function handleSubmitFieldDecisions(
   });
   if (changed) return { resolvedValues: {}, changed };
 
-  const own = policyContext.siteSecret(origin);
+  const { fills, requestedFields, deniedFields, aliasError } = await planFills(
+    origin,
+    [...form.fields.entries()],
+    decisions,
+    personalData,
+    policyContext.siteSecret(origin),
+  );
+
+  // Creating an alias takes a network round trip; the tab may have moved on.
+  await assertTabShowsOrigin(tabId, origin, 'autofill');
+
+  // Tab-scoped via browser.tabs.sendMessage, not browser.runtime.sendMessage
+  // -- this reaches the ONE tab's content script directly, never
+  // background/router/dispatch.ts's own listener (that only ever receives
+  // content-script/popup -> background traffic).
+  const {
+    values: resolvedValues,
+    disclosedFields,
+    customFields,
+  } = await relayAutofill(tabId, formIndex, fills, true, normalizeOrigin(origin));
+  await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields, customFields);
+  log('info', 'Identity Firewall: firewall applied field decisions', {
+    origin,
+    formIndex,
+    disclosedCount: Object.keys(disclosedFields).length,
+    deniedCount: deniedFields.length,
+  });
+
+  return { resolvedValues, aliasError };
+}
+
+/**
+ * Works out the value of each decided field, for the popup's Submit and for a
+ * button beside a field. A recognised field without a decision, or denied,
+ * counts as denied. Throws on a response the field does not offer.
+ */
+export async function planFills(
+  origin: string,
+  fields: [number, ClassifiedField][],
+  decisions: Record<string, ResponseType>,
+  personalData: PersonalData,
+  own: SiteSecret,
+): Promise<{
+  fills: PlannedFill[];
+  requestedFields: PersonalDataFieldName[];
+  deniedFields: PersonalDataFieldName[];
+  aliasError?: string;
+}> {
   const fills: PlannedFill[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
   const deniedFields: PersonalDataFieldName[] = [];
@@ -207,7 +254,7 @@ export async function handleSubmitFieldDecisions(
   // would silently NOT do (forEach never awaits its callback's returned
   // promise), letting this function return before every field actually
   // finished resolving.
-  for (const [fieldIndex, field] of form.fields.entries()) {
+  for (const [fieldIndex, field] of fields) {
     if (field.customField) {
       const key = getFieldKey(field, fieldIndex);
       const responseType = decisions[key];
@@ -309,26 +356,5 @@ export async function handleSubmitFieldDecisions(
       deniedFields.push(...parts);
     }
   }
-
-  // Creating an alias takes a network round trip; the tab may have moved on.
-  await assertTabShowsOrigin(tabId, origin, 'autofill');
-
-  // Tab-scoped via browser.tabs.sendMessage, not browser.runtime.sendMessage
-  // -- this reaches the ONE tab's content script directly, never
-  // background/router/dispatch.ts's own listener (that only ever receives
-  // content-script/popup -> background traffic).
-  const {
-    values: resolvedValues,
-    disclosedFields,
-    customFields,
-  } = await relayAutofill(tabId, formIndex, fills, true, normalizeOrigin(origin));
-  await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields, customFields);
-  log('info', 'Identity Firewall: firewall applied field decisions', {
-    origin,
-    formIndex,
-    disclosedCount: Object.keys(disclosedFields).length,
-    deniedCount: deniedFields.length,
-  });
-
-  return { resolvedValues, aliasError };
+  return { fills, requestedFields, deniedFields, aliasError };
 }

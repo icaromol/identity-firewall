@@ -48,8 +48,9 @@ is a personal project, not a company.
 - It does not create site passkeys yet. Planned.
 - It does not authorize anything with biometrics yet. Planned.
 - It does not sync between devices. Moving to another device is done with a backup file.
-- It does not cover forms that appear after the page has loaded, or every step of a
-  multi-step form. See [Limitations](docs/limitations.md).
+- Forms that appear after the page has loaded are not in the popup and are not filled
+  automatically; only the buttons beside their fields and above the form work there. Not every step of a
+  multi-step form is covered either. See [Limitations](docs/limitations.md).
 
 ## Install from source
 

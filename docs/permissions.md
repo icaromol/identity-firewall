@@ -20,7 +20,7 @@ are what put code on pages.
 
 | Permission | When it is asked | Why |
 |---|---|---|
-| `https://app.addy.io/*` | When you press **Connect addy.io** | Lets the background call the addy.io API to create, find and disable your e-mail aliases. **Disconnect addy.io** gives it up. |
+| `https://app.addy.io/*` | When you press **Authorise access to app.addy.io**, before you paste the API key | Lets the background call the addy.io API to create, find and disable your e-mail aliases. **Disconnect addy.io** gives it up. |
 
 It is declared as `optional_host_permissions` in the Chrome build and `optional_permissions`
 in the Firefox build. It is the only host the extension ever calls.

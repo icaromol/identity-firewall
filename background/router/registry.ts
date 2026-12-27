@@ -17,7 +17,10 @@ import {
   handleDisableAlias,
   handleGetAliases,
 } from '../alias/handler';
+import { assertExtensionPage } from '../extensionPageGuard';
+import { handleInPageFillAll } from '../firewall/fillAll';
 import { handleGetPendingRequest, handleSubmitFieldDecisions } from '../firewall/handler';
+import { handleGetInPageFields, handleInPageFill } from '../firewall/inPage';
 import { handleFormDetected, handleFormSubmitted } from '../formDetection/handler';
 import { handleCreateServiceIdentity, handleGetServiceIdentity } from '../identity/handler';
 import { handleClearLogs, handleGetLogs, handleRecordLogEntry } from '../logging/handler';
@@ -153,7 +156,23 @@ export const registry: Registry = {
   },
   SUBMIT_FIELD_DECISIONS: {
     capability: 'firewall',
-    handle: (message) => handleSubmitFieldDecisions(message),
+    // It can write real data, so only the popup may send it (ADR-029).
+    handle: async (message, ctx) => {
+      assertExtensionPage(ctx.sender);
+      return handleSubmitFieldDecisions(message);
+    },
+  },
+  GET_IN_PAGE_FIELDS: {
+    capability: 'firewall',
+    handle: (message, ctx) => handleGetInPageFields(message, ctx),
+  },
+  IN_PAGE_FILL: {
+    capability: 'firewall',
+    handle: (message, ctx) => handleInPageFill(message, ctx),
+  },
+  IN_PAGE_FILL_ALL: {
+    capability: 'firewall',
+    handle: (message, ctx) => handleInPageFillAll(message, ctx),
   },
   VAULT_STATUS: {
     capability: 'vault',

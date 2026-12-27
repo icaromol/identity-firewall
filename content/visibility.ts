@@ -24,7 +24,7 @@ type ExtensionGlobal = {
 // The page can shadow a <form>'s or the document's own properties with a child
 // of the same name (<input name="parentElement">), so those are only ever read
 // through the getters on the DOM prototypes.
-function native<T>(prototype: object, key: string, node: object): T {
+export function native<T>(prototype: object, key: string, node: object): T {
   return Reflect.get(prototype, key, node) as T;
 }
 
@@ -74,19 +74,24 @@ function isPaintedPlainly(el: Element, view: Window): boolean {
   return opacity >= MIN_OPACITY;
 }
 
+// A shadow tree's hit test answers for that tree only (Firefox leaves out what
+// covers it from outside), so each host up to the document must be on top too.
+function isTopAt(el: Element, x: number, y: number): boolean {
+  const root = Node.prototype.getRootNode.call(el);
+  if (root instanceof ShadowRoot) {
+    return (
+      ShadowRoot.prototype.elementFromPoint.call(root, x, y) === el && isTopAt(root.host, x, y)
+    );
+  }
+  return Document.prototype.elementFromPoint.call(el.ownerDocument, x, y) === el;
+}
+
 // Asks the browser what is on top at several points of the field. Anything
 // else there (clipped away, off screen, covered, turned around) is a no.
 function isOnScreen(el: HTMLElement): boolean {
   const { left, top, width, height } = Element.prototype.getBoundingClientRect.call(el);
   if (width < MIN_SIZE || height < MIN_SIZE) return false;
-  return SAMPLES.every(
-    ([x, y]) =>
-      Document.prototype.elementFromPoint.call(
-        el.ownerDocument,
-        left + width * x,
-        top + height * y,
-      ) === el,
-  );
+  return SAMPLES.every(([x, y]) => isTopAt(el, left + width * x, top + height * y));
 }
 
 export function isVisible(el: HTMLElement): boolean {

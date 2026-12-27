@@ -21,6 +21,7 @@ export const useAliasStore = defineStore('alias', {
   state: () => ({
     status: null as AddyStatus | null,
     aliases: [] as SiteAlias[],
+    permitted: false,
     busy: false,
     error: null as string | null,
   }),
@@ -53,12 +54,24 @@ export const useAliasStore = defineStore('alias', {
       });
     },
 
+    async checkPermission(): Promise<void> {
+      this.permitted = await browser.permissions.contains(ADDY_PERMISSION);
+    },
+
     // Call straight from a click: the browser only shows the permission
-    // prompt while the user gesture is still live, so it comes first.
+    // prompt while the user gesture is still live.
+    async authorise(): Promise<boolean> {
+      this.error = null;
+      this.permitted = await browser.permissions.request(ADDY_PERMISSION);
+      if (!this.permitted) {
+        this.error =
+          'Access to app.addy.io was not granted. The extension cannot reach your addy.io account without it. Press Authorise to try again.';
+      }
+      return this.permitted;
+    },
+
     connect(apiKey: string): Promise<boolean> {
-      const permission = browser.permissions.request(ADDY_PERMISSION);
       return this.run(async (locked) => {
-        if (!(await permission)) throw new Error('Permission for app.addy.io was not granted.');
         const status = await send<AddyStatus>({
           type: 'ADDY_CONNECT',
           payload: { apiKey: apiKey.trim() },
@@ -71,6 +84,7 @@ export const useAliasStore = defineStore('alias', {
       return this.run(async (locked) => {
         const status = await send<AddyStatus>({ type: 'ADDY_DISCONNECT' });
         if (!locked()) this.status = status;
+        await this.checkPermission();
       });
     },
 
