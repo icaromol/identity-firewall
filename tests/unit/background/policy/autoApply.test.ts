@@ -70,12 +70,10 @@ describe('computeAutoApply', () => {
     expect(result.askCount).toBe(0);
   });
 
-  it('fully resolves via the baseline alone when the only recognized field defaults to "deny"', async () => {
-    // phone's PERSONAL_DATA_FIELD_DEFAULT_ACTION baseline is 'deny' with
-    // no policy needed at all -- privacy-model.md's own example rule.
+  it('fully resolves via the baseline alone when the only recognized field is optional', async () => {
     const result = await computeAutoApply(
       'https://example.com',
-      form([field('phone')]),
+      form([field('phone', { required: false, apparentlyRequired: false })]),
       baseContext,
     );
 

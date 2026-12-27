@@ -4,7 +4,7 @@ import type { PolicyRule } from '../../../../shared/vault-schema';
 
 describe('resolvePolicy', () => {
   it('falls back to the baseline default when no rule exists', () => {
-    expect(resolvePolicy('https://example.com', 'phone', [], false, false)).toBe('deny');
+    expect(resolvePolicy('https://example.com', 'phone', [], false, false)).toBe('ask');
     expect(resolvePolicy('https://example.com', 'firstName', [], false, false)).toBe('ask');
   });
 

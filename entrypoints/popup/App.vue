@@ -40,6 +40,7 @@ import {
   Landmark,
   Lock,
   LockOpen,
+  PenLine,
   Save,
   ScrollText,
   Settings,
@@ -631,9 +632,9 @@ async function submitUnlockPassphrase() {
       <!-- No "Approve all" button -- Phase 4's Policy Engine pre-fills
            every field it can resolve automatically the moment this list
            loads (fetchPendingRequest); a field the engine itself left at
-           'ask' still gets a starting selection below -- 'deny', the most
-           privacy-preserving option -- rather than a blank "Choose…"
-           picker (stores/firewall.store.ts's applyPendingRequestData).
+           'ask' starts on the default behaviour's answer, or on 'deny' when
+           it is optional and has none. A required one is never started on
+           'deny' (stores/firewall.store.ts's applyPendingRequestData).
            The user still sees and can change it before Submit. -->
       <div v-else class="mt-2 space-y-4">
         <div class="flex gap-2">
@@ -681,6 +682,22 @@ async function submitUnlockPassphrase() {
               </select>
             </li>
           </ul>
+
+          <div v-if="firewall.fillByHand(form).length > 0" class="text-xs" data-testid="fill-by-hand">
+            <p class="flex items-center gap-1 font-bold text-amber-600">
+              <PenLine class="h-3.5 w-3.5" aria-hidden="true" /> Fill by hand
+            </p>
+            <p class="text-if-muted">Required, but the extension has nothing to fill them with.</p>
+            <ul>
+              <li
+                v-for="(label, index) in firewall.fillByHand(form)"
+                :key="index"
+                class="break-words"
+              >
+                {{ label }}
+              </li>
+            </ul>
+          </div>
 
           <div class="text-xs" data-testid="planned-fills">
             <p v-if="plannedFills(form).length === 0" class="text-if-muted">

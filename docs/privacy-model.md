@@ -225,7 +225,7 @@ This turns the product from "where are my passwords?" into something considerabl
 
 Re-authorizing every field on every site would make the Firewall unusable. The **Policy Engine** holds user-defined default rules per field type so the user is interrupted only when a request falls **outside** their standing policy.
 
-Resolution order, per field: safe mode (always Ask) → a rule scoped to that origin → a global rule for that field type → the baseline below. A field that looks optional and has no stored rule resolves to Deny. A stored rule for National ID can only be Deny; anything else is clamped to Ask. Global rules are editable per field in the Dashboard's Personal Data tab. Per-origin rules exist in the engine and the messages (`SET_POLICY`), but no UI creates them yet.
+Resolution order, per field: safe mode (always Ask) → a rule scoped to that origin → a global rule for that field type → the baseline below. A field that looks optional and has no stored rule resolves to Deny. A field that looks required (the `required` attribute, `aria-required` or an asterisk in its label) and has no stored rule never starts on Deny: the baseline asks, and the popup starts it on the default behaviour's answer, a fake one where that would be Deny, or a blank picker for National ID and on a safe-mode site ([ADR-027](adr/ADR-027-default-behaviour.md)). A stored rule for National ID can only be Deny; anything else is clamped to Ask. Global rules are editable per field in the Dashboard's Personal Data tab. Per-origin rules exist in the engine and the messages (`SET_POLICY`), but no UI creates them yet.
 
 The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.ts`:
 
@@ -233,7 +233,7 @@ The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.
 |---|---|---|
 | Email | Private | Alias once addy.io is connected, otherwise Ask |
 | First name, last name, birth date, gender | Sensitive | Ask |
-| Phone | Sensitive | Deny |
+| Phone | Sensitive | Ask |
 | Street, number, complement, postal code | Sensitive | Ask |
 | Website, city, company, job title | Private | Ask |
 | State, country | Public | Ask |

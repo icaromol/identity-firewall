@@ -52,17 +52,24 @@ press **Save**, or **Delete** it. A form field whose label, name or id contains 
 your label is offered that value: "Passport number" is offered to a field named
 `passport_number`, and "Mother's name" to `mother_name` (instead of your own name). A custom
 field is always sensitive. It is never filled automatically, whatever your rules say and even
-if "Fill real data automatically" is on; the popup starts it on Deny and only offers Real
-and Deny. Pressing Submit with Real fills it. It is stored encrypted, is part of the backup
+if "Fill real data automatically" is on; the popup starts it on Deny (blank when the form
+requires it) and only offers Real and Deny. Pressing Submit with Real fills it. It is stored encrypted, is part of the backup
 and is merged like the rest of the profile.
 
 ## 3. Answer per field
 
 On a page with a form, the popup's **Pending request** section lists the fields the
 extension recognized. It recognizes the fields of your profile, from the field's type,
-`autocomplete`, name and id in English and Portuguese. Other fields on the form are left
-alone. Next to each field you see its type, its sensitivity and "(optional)" if the form
-does not seem to require it.
+`autocomplete`, name and id, and otherwise from its visible label, in English and
+Portuguese. Other fields on the form are left alone. Next to each field you see its type,
+its sensitivity and "(optional)" if the form does not seem to require it. A field counts
+as required when it has the `required` attribute, `aria-required` or an asterisk in its
+label.
+
+**Fill by hand** lists, by their label, the required fields the extension has nothing to
+fill with: ones it does not recognize (an "Annual volume" dropdown, a terms checkbox) and
+ones that can only be denied (a national ID you have not saved). Type or pick those
+yourself.
 
 Some fields hold more than one thing. A single full-name field receives your first and
 last name joined with a space, and a single address field receives the address parts
@@ -104,9 +111,11 @@ pre-selects your **default for fields without a rule** (Dashboard, Configuration
 else), **Real**, **Ask** (the picker is left blank) or **Deny**. This only pre-selects:
 nothing is filled until you press **Submit**, and a Real value still needs that press.
 Your own rules always win. National ID and sites in safe mode are never pre-selected with
-a value: they start on Deny, as do optional fields and the phone, whose built-in answer is
-Deny. If the Real answer is not offered for a field, it starts on Deny. The setting is kept
-in your vault, so a backup carries it.
+a value: a required field there starts blank, so you choose, and an optional one starts on
+Deny, as do other optional fields. A required field never starts on Deny without a rule
+of yours: if your default is Deny, or the Real answer is not offered, it starts on the
+alias or the Synthetic value instead. An optional field whose Real answer is not offered
+starts on Deny. The setting is kept in your vault, so a backup carries it.
 **Deny optional** sets every optional field on the form to Deny in one click.
 
 Press **Submit** to fill. Before you press it, the popup lists what it is about to write
@@ -137,7 +146,6 @@ defaults are:
 | Field | Default |
 |---|---|
 | E-mail | Alias if addy.io is connected and the field is required; Ask without a connection |
-| Phone | Deny |
 | Every other field, National ID included | Ask |
 
 How an answer is chosen for a field, in order:

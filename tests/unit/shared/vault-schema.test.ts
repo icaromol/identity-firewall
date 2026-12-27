@@ -375,9 +375,9 @@ describe('PrivacyLedgerEntrySchema', () => {
 });
 
 describe('PERSONAL_DATA_FIELD_DEFAULT_ACTION', () => {
-  it("matches privacy-model.md's own example rules exactly", () => {
-    const { phone, ...others } = PERSONAL_DATA_FIELD_DEFAULT_ACTION;
-    expect(phone).toBe('deny');
-    expect(Object.values(others).every((action) => action === 'ask')).toBe(true);
+  it('asks for every field, so a required one never starts on Deny', () => {
+    expect(
+      Object.values(PERSONAL_DATA_FIELD_DEFAULT_ACTION).every((action) => action === 'ask'),
+    ).toBe(true);
   });
 });

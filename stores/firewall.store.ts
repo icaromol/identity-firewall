@@ -38,6 +38,9 @@ function compoundKey(formIndex: number, fieldKey: string): string {
   return `${formIndex}:${fieldKey}`;
 }
 
+// Inputs nobody types into, so there is nothing to fill by hand.
+const NOT_TYPED_IN = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
+
 export interface FirewallStoreState {
   origin: string | null;
   tabId: number | null;
@@ -123,7 +126,9 @@ export const useFirewallStore = defineStore('firewall', {
       // but 'ask' -- "only asks what falls outside the rules"
       // (privacy-model.md).
       //
-      // A field left at 'ask' still gets a starting selection rather than
+      // A field left at 'ask' starts on the default behaviour's answer
+      // (ADR-027), which for a required field is never 'deny'. An optional
+      // one with no answer still gets a starting selection rather than
       // a blank "Choose…" picker: 'deny' is the most privacy-preserving
       // response and is unconditionally present in every
       // responseAvailability.ts outcome, so defaulting to it here never
@@ -146,8 +151,9 @@ export const useFirewallStore = defineStore('firewall', {
         form.fields.forEach((field, index) => {
           const key = compoundKey(form.formIndex, getFieldKey(field, index));
           if (field.customField) {
-            // Never resolved by a rule: it starts at Deny until the user picks.
-            if (this.decisions[key] === undefined) {
+            // Never resolved by a rule: it starts at Deny until the user
+            // picks, or blank when the form requires it.
+            if (this.decisions[key] === undefined && !field.apparentlyRequired) {
               this.decisions[key] = 'deny';
               this.autoFilledKeys.add(key);
             }
@@ -258,6 +264,26 @@ export const useFirewallStore = defineStore('firewall', {
       } finally {
         this.togglingHighTrust = false;
       }
+    },
+
+    // The labels of the required fields Submit can never fill: ones not
+    // recognised, and ones with nothing but Deny to answer with. A radio
+    // group is listed once.
+    fillByHand(form: ClassifiedForm): string[] {
+      const radioGroups = new Set<string>();
+      return form.fields.flatMap((field, index) => {
+        if (!field.apparentlyRequired || (field.type && NOT_TYPED_IN.has(field.type))) return [];
+        if (field.type === 'radio') {
+          const group = field.name ?? field.label ?? String(index);
+          if (radioGroups.has(group)) return [];
+          radioGroups.add(group);
+        }
+        const options = field.customField
+          ? this.availableCustomResponses[field.customField.id]
+          : field.fieldType && this.availableResponses[field.fieldType];
+        if (options?.some((response) => response !== 'deny')) return [];
+        return [field.label || field.name || field.id || '(no label)'];
+      });
     },
 
     getDecision(formIndex: number, fieldKey: string): ResponseType | undefined {

@@ -2,13 +2,13 @@
 // structural attributes onto one of the profile's PersonalDataSchema
 // fields, or null when nothing matches. See
 // docs/plans/phase-3-identity-firewall.md's "Key design decisions" for
-// why the heuristic is scoped the way it is (three-tier priority,
-// English+Portuguese synonyms, apparentlyRequired as a direct passthrough).
+// why the heuristic is scoped the way it is (type, autocomplete, then
+// name/id and finally the visible label, English+Portuguese synonyms).
 //
-// A field this can't confidently classify is left entirely alone by the
-// rest of the Firewall -- not blocked, not asked about -- since there is
-// no vault data model for it and mis-blocking an arbitrary comment/message
-// field would break ordinary site functionality.
+// A field this can't confidently classify is never filled, blocked or asked
+// about, since there is no vault data model for it and mis-blocking an
+// arbitrary comment/message field would break ordinary site functionality.
+// A required one is only listed in the popup, to be filled by hand.
 
 import type {
   ClassifiedField,
@@ -134,16 +134,54 @@ const RULES: Rule[] = [
   },
   {
     fieldType: 'lastName',
-    phrases: ['lastname', 'last name', 'familyname', 'family name', 'surname', 'sobrenome'],
+    phrases: [
+      'lastname',
+      'last name',
+      'familyname',
+      'family name',
+      'surname',
+      'sobrenome',
+      'ultimo nome',
+    ],
   },
   {
     fieldType: 'firstName',
-    phrases: ['firstname', 'first name', 'givenname', 'given name', 'primeironome'],
+    phrases: [
+      'firstname',
+      'first name',
+      'givenname',
+      'given name',
+      'primeironome',
+      'primeiro nome',
+    ],
   },
   {
     ...joined(FULL_NAME),
     phrases: ['name', 'nome', 'fullname', 'full name'],
-    blockers: ['user', 'username', 'login', 'nick', 'nickname', 'file', 'domain', 'host'],
+    // A business is not the user, whatever it is called: "Business name" is
+    // not a person's name, and "business" is no company synonym either, or
+    // "Where is your business based?" would read as one.
+    blockers: [
+      'user',
+      'username',
+      'login',
+      'nick',
+      'nickname',
+      'file',
+      'domain',
+      'host',
+      'business',
+      'negocio',
+      'brand',
+      'marca',
+      'fantasia',
+      'product',
+      'produto',
+      'project',
+      'projeto',
+      'store',
+      'loja',
+    ],
   },
 ];
 
@@ -189,15 +227,24 @@ function classifyByAutocomplete(field: DetectedField): Match | null {
   return (last && AUTOCOMPLETE[last]) || null;
 }
 
+// The name, id and autocomplete hint come first; the visible label only names a
+// field they leave unrecognised. A blocker in either one rules a phrase out. A
+// checkbox's or a radio's label describes the choice, not the data: "Send me
+// e-mail offers" is no e-mail field.
 function classifyByTokens(field: DetectedField): Match | null {
-  const haystack = [field.autocomplete, field.name, field.id].filter(Boolean).join(' ');
-  const tokens = tokenize(haystack);
-  const rule = RULES.find(
-    (r) =>
-      !r.blockers?.some((word) => tokens.has(word)) &&
-      r.phrases.some((phrase) => phrase.split(' ').every((word) => tokens.has(word))),
+  const identifiers = tokenize(
+    [field.autocomplete, field.name, field.id].filter(Boolean).join(' '),
   );
-  return rule ?? null;
+  const choice = field.type === 'checkbox' || field.type === 'radio';
+  const label = tokenize(choice ? '' : (field.label ?? ''));
+  const usable = RULES.filter(
+    (r) => !r.blockers?.some((word) => identifiers.has(word) || label.has(word)),
+  );
+  const named = (tokens: Set<string>) =>
+    usable.find((r) =>
+      r.phrases.some((phrase) => phrase.split(' ').every((word) => tokens.has(word))),
+    );
+  return named(identifiers) ?? named(label) ?? null;
 }
 
 // Input types that can never hold a meaningful PersonalData string value,
@@ -255,7 +302,8 @@ export function classifyField(field: DetectedField): ClassifiedField {
     fieldType,
     ...(match?.parts && { parts: match.parts }),
     sensitivity: fieldType ? PERSONAL_DATA_FIELD_SENSITIVITY[fieldType] : null,
-    apparentlyRequired: field.required,
+    // `required` already counts aria-required; a label also marks it with an asterisk.
+    apparentlyRequired: field.required || (field.label?.includes('*') ?? false),
   };
 }
 

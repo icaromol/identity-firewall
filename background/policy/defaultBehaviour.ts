@@ -2,6 +2,7 @@
 // Pure, and only ever read by the popup path: the automatic path in autoApply.ts
 // never sees it, so this setting cannot cause a fill on its own.
 
+import type { ClassifiedField } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import type {
   DefaultBehaviour,
@@ -12,15 +13,20 @@ import type {
 import { PERSONAL_DATA_FIELD_SENSITIVITY } from '../../shared/vault-schema';
 import { type FieldShape, partsOf } from '../firewall/classifier';
 
+// A required field never starts on Deny: where nothing may be preselected it
+// asks with a blank picker, and where the setting would give Deny it gets the
+// fake answer instead.
 export function defaultAction(
   behaviour: DefaultBehaviour,
   origin: string,
-  field: FieldShape,
+  field: FieldShape & Pick<ClassifiedField, 'apparentlyRequired'>,
   policies: PolicyRule[],
   isHighTrustOrigin: boolean,
   available: ResponseType[],
 ): PolicyAction | null {
-  if (isHighTrustOrigin) return null;
+  const required = field.apparentlyRequired;
+  const nothing = required ? 'ask' : null;
+  if (isHighTrustOrigin) return nothing;
 
   const normalized = normalizeOrigin(origin);
   const parts = partsOf(field);
@@ -32,10 +38,12 @@ export function defaultAction(
   const highlySensitive = parts.some(
     (p) => PERSONAL_DATA_FIELD_SENSITIVITY[p] === 'highlySensitive',
   );
-  if (ruled || highlySensitive) return null;
+  if (ruled || highlySensitive) return nothing;
 
   if (behaviour === 'ask') return 'ask';
-  if (behaviour !== 'aliasAndFake') return available.includes(behaviour) ? behaviour : 'deny';
   const fake = field.fieldType === 'email' ? 'alias' : 'synthetic';
-  return available.includes(fake) ? fake : 'deny';
+  const wanted = behaviour === 'aliasAndFake' ? fake : behaviour;
+  if (available.includes(wanted) && !(required && wanted === 'deny')) return wanted;
+  if (!required) return 'deny';
+  return available.includes(fake) ? fake : 'ask';
 }

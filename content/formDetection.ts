@@ -64,7 +64,7 @@ export function extractField(el: DetectableFieldElement): DetectedField {
     type: el instanceof HTMLInputElement ? el.type : null,
     name: el.name || null,
     id: el.id || null,
-    required: el.required,
+    required: el.required || el.getAttribute('aria-required') === 'true',
     // el.autocomplete reflects the raw attribute value, defaulting to ''
     // (not 'off') when absent -- normalized to null like name/id above,
     // rather than reporting the misleading empty string.
@@ -112,9 +112,9 @@ function carriesData(el: DetectableFieldElement): boolean {
 
 // Which of the user's data a field takes, by the same rules that fill it. A tick
 // or a choice is not the data itself, whatever the control is called.
-function dataTypeOf(el: DetectableFieldElement): PersonalDataFieldName | null {
+function dataTypeOf(el: DetectableFieldElement, label: string): PersonalDataFieldName | null {
   if (el.type === 'checkbox' || el.type === 'radio') return null;
-  return classifyField(extractField(el)).fieldType;
+  return classifyField({ ...extractField(el), label }).fieldType;
 }
 
 // What this page already sent, in memory only: a later step of the same page
@@ -130,11 +130,10 @@ export function buildFieldsSubmittedMessage(
   const all = getDetectableFields(form);
   const sent = all.filter(carriesData);
   const typed = [...sentValues, ...typedValues(all)];
-  const fields = sent.slice(0, MAX_SUBMITTED_FIELDS).map((el) => ({
-    label: fieldLabel(el, typed),
-    filledByExtension: filledByExtension(el),
-    dataType: dataTypeOf(el),
-  }));
+  const fields = sent.slice(0, MAX_SUBMITTED_FIELDS).map((el) => {
+    const label = fieldLabel(el, typed);
+    return { label, filledByExtension: filledByExtension(el), dataType: dataTypeOf(el, label) };
+  });
   if (fields.length === 0) return null;
   for (const value of typedValues(sent)) sentValues.add(value);
 

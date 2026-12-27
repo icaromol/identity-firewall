@@ -222,12 +222,11 @@ export const DEFAULT_BEHAVIOUR_LABELS: Record<DefaultBehaviour, string> = {
 };
 
 // Baseline used when no PolicyRule (Phase 4) matches a field -- lifted
-// directly from privacy-model.md's own example rules ("email -> alias by
-// default", "phone -> deny", "CPF -> always ask", "name -> ask",
-// "address -> always ask"), not invented. birthDate isn't in that example
-// list; defaulted to 'ask', matching the Sensitive tier's general default
-// -- a documented fill of a real gap in the source doc, not a silent
-// guess. email's 'ask' here is the no-alias-provider-configured case;
+// from privacy-model.md's own example rules ("email -> alias by default",
+// "CPF -> always ask", "name -> ask", "address -> always ask"). It only
+// applies to a field that looks required, which never starts on Deny, so
+// the phone asks too; an optional one is denied before this is read.
+// email's 'ask' here is the no-alias-provider-configured case;
 // background/policy/resolve.ts substitutes 'alias' once one is configured,
 // mirroring responseAvailability.ts's own alias-gating logic exactly.
 export const PERSONAL_DATA_FIELD_DEFAULT_ACTION: Record<PersonalDataFieldName, PolicyAction> = {
@@ -237,7 +236,7 @@ export const PERSONAL_DATA_FIELD_DEFAULT_ACTION: Record<PersonalDataFieldName, P
   nationalId: 'ask',
   gender: 'ask',
   email: 'ask',
-  phone: 'deny',
+  phone: 'ask',
   website: 'ask',
   street: 'ask',
   number: 'ask',

@@ -91,7 +91,7 @@ Other limits of this record:
 - The cleaning also removes information. Some ordinary labels show `…` or `(label hidden)`.
 - It covers every site where you send a form. On sites the extension never filled, only
   fields recognized as personal data are kept, so the vault does list those sites.
-- The kind of data is a guess from the field's type, name, id and autocomplete hint. It can
+- The kind of data is a guess from the field's type, name, id, autocomplete hint and label. It can
   be wrong (`product_name` counts as a name) or missed. Values prefilled by the site or by a
   password manager count as typed.
 - Turning it off does not delete what is already stored; the Dashboard's delete buttons do.
@@ -115,9 +115,13 @@ frame.
   `submit` event. A page that sends the form from a button click without one is not
   captured.
 - **Field recognition is a heuristic.** It looks at a field's type, `autocomplete`, name
-  and id, using English and Portuguese words. Fields it does not recognize are left alone,
-  and the "required or optional" guess is also a guess. It recognizes the seventeen
-  fields of your profile (first and last name, birth date, national ID, gender, e-mail,
+  and id, then its visible label, using English and Portuguese words. A label can still be
+  misread, or name a field in words it does not know. Fields it does not recognize are left
+  alone; a required one is listed under "Fill by hand" in the popup. The "required or
+  optional" guess is also a guess: a field counts as required by its `required` attribute,
+  `aria-required` or an asterisk in its label, so a field marked only by colour, by an
+  asterisk outside the label or by the page's own script counts as optional. It recognizes
+  the seventeen fields of your profile (first and last name, birth date, national ID, gender, e-mail,
   phone, website, street, number, complement, city, state, postal code, country, company
   and job title), and the custom fields you add, matched when the words of a custom
   label appear in a field's label, name or id. A form's other fields are not managed.
@@ -128,9 +132,18 @@ frame.
 - **The default behaviour only preselects.** "Default for fields without a rule" in
   Configuration (Alias and fake, Real, Ask or Deny) sets what the popup starts on for a
   field no rule answers. It never fills by itself: you still press Submit. It does not
-  apply to national ID or to sites in Safe Mode, which start on Deny, nor to optional
-  fields and the phone, whose built-in answer is Deny. A rule you set always wins. When
-  a backup is imported into an existing vault, this device keeps its own default.
+  apply to national ID or to sites in Safe Mode, which start on Deny, or blank when the
+  form requires the field, nor to optional fields, whose built-in answer is Deny. A
+  required field never starts on Deny: where the setting would give Deny it starts on a
+  fake value. A rule you set always wins, a Deny rule included. When a backup is imported
+  into an existing vault, this device keeps its own default.
+- **Fill by hand lists what the popup knows.** It lists a required field that is not
+  recognised or has nothing but Deny to answer with. A field Submit leaves empty for
+  another reason (hidden, a Deny you chose, a dropdown with no option matching your
+  value) is not listed.
+- **Two fields of one type share an answer.** When a page has the same kind of field
+  twice (an optional e-mail in a newsletter form and a required one in a signup form), the
+  popup starts both on the answer worked out for the first one.
 - **One field holding several things.** A single full-name field gets first and last name
   joined, and a single address field gets the address parts joined. It is answered
   automatically only when every part would be answered the same way; otherwise it asks.

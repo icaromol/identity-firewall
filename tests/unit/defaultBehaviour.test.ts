@@ -80,10 +80,11 @@ async function pending(origin = ORIGIN) {
 
 const all: ResponseType[] = ['real', 'synthetic', 'deny', 'alias'];
 
+// Optional fields; tests/unit/requiredFields.test.ts covers required ones.
 describe('defaultAction', () => {
-  const email = { fieldType: 'email' } as const;
-  const name = { fieldType: 'firstName' } as const;
-  const id = { fieldType: 'nationalId' } as const;
+  const email = { fieldType: 'email', apparentlyRequired: false } as const;
+  const name = { fieldType: 'firstName', apparentlyRequired: false } as const;
+  const id = { fieldType: 'nationalId', apparentlyRequired: false } as const;
 
   it('Alias and fake: an alias for e-mail, a fake value for everything else', () => {
     expect(defaultAction('aliasAndFake', ORIGIN, email, [], false, all)).toBe('alias');
@@ -174,17 +175,29 @@ describe('what the popup is told to preselect', () => {
 
   it('defaults to an alias for e-mail and a fake value for the rest, never for the national ID', async () => {
     const { defaultActions, resolvedActions } = await pending();
-    expect(defaultActions).toEqual({ email: 'alias', firstName: 'synthetic' });
+    expect(defaultActions).toEqual({ email: 'alias', firstName: 'synthetic', nationalId: 'ask' });
     expect(resolvedActions.nationalId).toBe('ask');
   });
 
-  it('follows the saved setting', async () => {
+  it('follows the saved setting, but never starts a required field on Deny', async () => {
     await behave('real');
-    expect((await pending()).defaultActions).toEqual({ email: 'real', firstName: 'real' });
+    expect((await pending()).defaultActions).toEqual({
+      email: 'real',
+      firstName: 'real',
+      nationalId: 'ask',
+    });
     await behave('ask');
-    expect((await pending()).defaultActions).toEqual({ email: 'ask', firstName: 'ask' });
+    expect((await pending()).defaultActions).toEqual({
+      email: 'ask',
+      firstName: 'ask',
+      nationalId: 'ask',
+    });
     await behave('deny');
-    expect((await pending()).defaultActions).toEqual({ email: 'deny', firstName: 'deny' });
+    expect((await pending()).defaultActions).toEqual({
+      email: 'alias',
+      firstName: 'synthetic',
+      nationalId: 'ask',
+    });
   });
 
   it('lets a stored rule win', async () => {
@@ -195,13 +208,17 @@ describe('what the popup is told to preselect', () => {
       action: 'ask',
     });
     const { defaultActions, resolvedActions } = await pending();
-    expect(defaultActions).toEqual({});
+    expect(defaultActions).toEqual({ email: 'ask', nationalId: 'ask' });
     expect(resolvedActions.firstName).toBe('deny');
   });
 
-  it('preselects nothing on a safe-mode site', async () => {
+  it('preselects nothing on a safe-mode site: required fields ask', async () => {
     await setHighTrustOrigin(ORIGIN, true);
-    expect((await pending()).defaultActions).toEqual({});
+    expect((await pending()).defaultActions).toEqual({
+      email: 'ask',
+      firstName: 'ask',
+      nationalId: 'ask',
+    });
   });
 });
 
