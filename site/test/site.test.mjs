@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { inflateSync } from 'node:zlib';
 
 const root = join(import.meta.dirname, '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -75,4 +76,26 @@ test('vercel.json sends the security headers', () => {
   assert.doesNotMatch(sent['Content-Security-Policy'], /unsafe-|https?:|\*|data:/);
   assert.equal(sent['X-Content-Type-Options'], 'nosniff');
   assert.equal(sent['Referrer-Policy'], 'no-referrer');
+});
+
+test('the background is white, and no beige is left', () => {
+  const pageCss = [...html('/').matchAll(/href="(\/[^"]+\.css)"/g)].map(([, url]) => readFileSync(fileOf(url), 'utf8'));
+  assert.match(pageCss.join(''), /--bg:\s*#fff(fff)?\b/);
+  assert.doesNotMatch(pageCss.join(''), /#(fbf1e4|fbf2e5|f6f1e9)/i);
+  // First pixel of og.png (RGB): whatever the row filter, it is stored as is.
+  const png = readFileSync(join(root, 'public/og.png'));
+  const data = [];
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at))
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT')
+      data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+  assert.deepEqual([...inflateSync(Buffer.concat(data)).subarray(1, 4)], [255, 255, 255]);
+});
+
+test('the drawings are decorative and there is one per step', () => {
+  for (const route of ['/', '/pt/']) {
+    const page = html(route);
+    for (const [tag] of page.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/, tag);
+    const steps = page.match(/<ol class="cards steps">.*?<\/ol>/s)[0];
+    assert.equal(steps.match(/<svg\b/g).length, 4, route);
+  }
 });

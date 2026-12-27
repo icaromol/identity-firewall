@@ -3,6 +3,7 @@ import '@fontsource/gabarito/latin-400.css';
 import '@fontsource/gabarito/latin-600.css';
 import '@fontsource/gabarito/latin-800.css';
 import '../styles/site.css';
+import Divider from '../components/art/Divider.astro';
 import { REPO, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -85,13 +86,14 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
         </ul>
       </nav>
     </header>
-    <main id="content" class="wrap">
+    <main id="content">
       <slot />
     </main>
     <footer class="wrap">
+      <Divider />
       <p>{t.footer}</p>
       <p>
-        <a href={`${REPO}/blob/main/LICENSE`}>AGPL-3.0</a> ·
+        <a href={`${REPO}/blob/main/LICENSE`}>AGPL-3.0</a>{' · '}
         <a href="/gabarito-license.txt">{t.fontLicense}</a>
       </p>
     </footer>

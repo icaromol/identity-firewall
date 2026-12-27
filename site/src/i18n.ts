@@ -90,7 +90,7 @@ export const landing = {
       ],
       menu: [
         'Buttons beside the fields offer only an alias or a fake value, never your real data.',
-        'Sign-up form with a shield button beside each field and the e-mail menu open, offering Fake.',
+        'Sign-up form with a mask button beside each field and the e-mail menu open, offering Fake.',
       ],
       dashboard: [
         'Dashboard: who knows what about you.',
@@ -198,7 +198,7 @@ export const landing = {
       ],
       menu: [
         'Os botões ao lado dos campos só oferecem alias ou valor falso, nunca seu dado real.',
-        'Formulário de cadastro com um botão de escudo ao lado de cada campo e o menu do e-mail aberto, oferecendo Fake (falso).',
+        'Formulário de cadastro com um botão de máscara ao lado de cada campo e o menu do e-mail aberto, oferecendo Fake (falso).',
       ],
       dashboard: [
         'Painel: quem sabe o quê sobre você.',

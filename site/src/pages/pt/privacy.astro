@@ -1,5 +1,6 @@
 ---
 import * as privacy from '../../content/privacy.pt.md';
+import PrivacyArt from '../../components/art/Privacy.astro';
 import Base from '../../layouts/Base.astro';
 import { REPO } from '../../i18n';
 
@@ -12,7 +13,8 @@ const html = await privacy.compiledContent();
   title="Privacidade · Identity Firewall"
   description="O que a extensão Identity Firewall armazena, onde, e o que sai do seu dispositivo."
 >
-  <article class="prose">
+  <article class="wrap prose">
+    <PrivacyArt />
     <p class="status">
       Tradução do <a href={`${REPO}/blob/main/PRIVACY.md`}>PRIVACY.md</a>. Em caso de divergência,
       vale o texto em inglês.

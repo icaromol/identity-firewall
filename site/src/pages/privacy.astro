@@ -1,5 +1,6 @@
 ---
 import * as privacy from '../../../PRIVACY.md';
+import PrivacyArt from '../components/art/Privacy.astro';
 import Base from '../layouts/Base.astro';
 import { REPO } from '../i18n';
 
@@ -16,7 +17,8 @@ const html = (await privacy.compiledContent()).replace(
   title="Privacy · Identity Firewall"
   description="What the Identity Firewall extension stores, where, and what leaves your device."
 >
-  <article class="prose">
+  <article class="wrap prose">
+    <PrivacyArt />
     <Fragment set:html={html} />
     <h2 id="this-website">This website</h2>
     <p>
