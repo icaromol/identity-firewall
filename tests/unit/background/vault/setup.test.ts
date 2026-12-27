@@ -56,6 +56,7 @@ describe('persistNewVault', () => {
       serviceIdentities: {},
       aliasProviderConfig: { provider: 'none' },
       policies: [],
+      defaultBehaviour: 'aliasAndFake',
       privacyLedger: [],
       submissionHistory: [],
       highTrustOrigins: [],

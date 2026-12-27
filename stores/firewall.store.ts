@@ -49,6 +49,7 @@ export interface FirewallStoreState {
   // server-side by background/firewall/handler.ts's handleGetPendingRequest
   // using the exact same resolvePolicy logic the automatic path uses.
   resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
+  defaultActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
   // Phase 4 M6 -- government/financial safe mode for THIS origin.
   isHighTrustOrigin: boolean;
   aliasReady: boolean;
@@ -80,6 +81,7 @@ export const useFirewallStore = defineStore('firewall', {
     availableResponses: {},
     availableCustomResponses: {},
     resolvedActions: {},
+    defaultActions: {},
     isHighTrustOrigin: false,
     aliasReady: false,
     decisions: {},
@@ -110,6 +112,7 @@ export const useFirewallStore = defineStore('firewall', {
       this.availableResponses = data.availableResponses ?? {};
       this.availableCustomResponses = data.availableCustomResponses ?? {};
       this.resolvedActions = data.resolvedActions ?? {};
+      this.defaultActions = data.defaultActions ?? {};
       this.isHighTrustOrigin = data.isHighTrustOrigin ?? false;
       this.aliasReady = data.aliasReady ?? false;
 
@@ -160,9 +163,13 @@ export const useFirewallStore = defineStore('firewall', {
           }
 
           if (this.decisions[key] === undefined) {
+            // The default behaviour only preselects; 'ask' leaves the picker blank.
+            const preselected = this.defaultActions[field.fieldType];
+            if (preselected === 'ask') return;
             const options = this.availableResponses[field.fieldType] ?? [];
-            if (options.includes('deny')) {
-              this.decisions[key] = 'deny';
+            const choice = preselected && options.includes(preselected) ? preselected : 'deny';
+            if (options.includes(choice)) {
+              this.decisions[key] = choice;
               this.autoFilledKeys.add(key);
             }
           }

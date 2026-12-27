@@ -98,7 +98,15 @@ to each other.
 Don't mark forwarded e-mails as spam (disable the alias instead), and keep only one free
 account per person: addy.io's [terms](https://addy.io/terms/) let it close accounts for either.
 
-The popup pre-selects what your rules say. A field that no rule answers starts on Deny.
+The popup pre-selects what your rules say. For a field that no rule answers, it
+pre-selects your **default for fields without a rule** (Dashboard, Configuration tab):
+**Alias and fake** (the default: an alias for e-mail, a Synthetic value for everything
+else), **Real**, **Ask** (the picker is left blank) or **Deny**. This only pre-selects:
+nothing is filled until you press **Submit**, and a Real value still needs that press.
+Your own rules always win. National ID and sites in safe mode are never pre-selected with
+a value: they start on Deny, as do optional fields and the phone, whose built-in answer is
+Deny. If the Real answer is not offered for a field, it starts on Deny. The setting is kept
+in your vault, so a backup carries it.
 **Deny optional** sets every optional field on the form to Deny in one click.
 
 Press **Submit** to fill. Before you press it, the popup lists what it is about to write

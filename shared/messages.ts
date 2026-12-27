@@ -16,6 +16,7 @@ import type { AppSettings } from './settings';
 import { AppSettingsSchema } from './settings';
 import type {
   CredentialRecord,
+  DefaultBehaviour,
   PersonalData,
   PersonalDataFieldName,
   PolicyAction,
@@ -29,6 +30,7 @@ import {
   Argon2ParamsSchema,
   CredentialRecordSchema,
   CustomFieldSchema,
+  DefaultBehaviourSchema,
   PersonalDataFieldNameSchema,
   PersonalDataPatchSchema,
   PolicyRuleSchema,
@@ -245,6 +247,12 @@ export const DeletePolicyMessageSchema = z.object({
   payload: z.object({ scope: PolicyScopeSchema, fieldType: PersonalDataFieldNameSchema }),
 });
 export type DeletePolicyMessage = z.infer<typeof DeletePolicyMessageSchema>;
+
+export const SetDefaultBehaviourMessageSchema = z.object({
+  type: z.literal('SET_DEFAULT_BEHAVIOUR'),
+  payload: z.object({ defaultBehaviour: DefaultBehaviourSchema }),
+});
+export type SetDefaultBehaviourMessage = z.infer<typeof SetDefaultBehaviourMessageSchema>;
 
 // tabId travels in the payload for the same reason SUBMIT_FIELD_DECISIONS's
 // does (see that schema's own comment) -- this message also originates in
@@ -705,6 +713,7 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   GetPoliciesMessageSchema,
   SetPolicyMessageSchema,
   DeletePolicyMessageSchema,
+  SetDefaultBehaviourMessageSchema,
   SetHighTrustOriginMessageSchema,
   GetPrivacyLedgerMessageSchema,
   GetAllExposureMessageSchema,
@@ -790,6 +799,10 @@ export interface PendingRequest {
   // decisions -- that's the whole point of "only asks what falls outside
   // the rules."
   resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
+  // What to preselect for a field left at 'ask' with no rule, from the default
+  // behaviour. Absent for highly sensitive fields, safe-mode sites and ruled
+  // fields. Only a preselection: the user still clicks Submit.
+  defaultActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
   // Phase 4 M6 -- government/financial safe mode. True when the user has
   // marked this exact origin high-trust; the popup uses this to show the
   // "safe mode" warning banner, and it's also the reason every field
@@ -836,8 +849,11 @@ export type DeletePolicyResponse = PolicyRule[];
 // present in a form), this covers every PersonalDataFieldName key
 // unconditionally, since the Personal Data tab's per-field default-policy
 // dropdowns aren't scoped to any one page's forms.
+export type SetDefaultBehaviourResponse = DefaultBehaviour;
+
 export interface GetPoliciesResponse {
   policies: PolicyRule[];
+  defaultBehaviour: DefaultBehaviour;
   availableResponses: Record<PersonalDataFieldName, ResponseType[]>;
 }
 

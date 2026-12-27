@@ -125,6 +125,12 @@ frame.
   setting changes that. They offer Real and Deny only, are matched only once the vault is
   unlocked, and the "Who knows what about me" tab does not list them: the Privacy Ledger
   keeps their labels only.
+- **The default behaviour only preselects.** "Default for fields without a rule" in
+  Configuration (Alias and fake, Real, Ask or Deny) sets what the popup starts on for a
+  field no rule answers. It never fills by itself: you still press Submit. It does not
+  apply to national ID or to sites in Safe Mode, which start on Deny, nor to optional
+  fields and the phone, whose built-in answer is Deny. A rule you set always wins. When
+  a backup is imported into an existing vault, this device keeps its own default.
 - **One field holding several things.** A single full-name field gets first and last name
   joined, and a single address field gets the address parts joined. It is answered
   automatically only when every part would be answered the same way; otherwise it asks.

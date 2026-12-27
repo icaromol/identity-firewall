@@ -18,6 +18,7 @@ import { addyStatus } from '../alias/handler';
 import { findSiteAlias, getOrCreateSiteAlias } from '../alias/storage';
 import { siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
+import { defaultAction } from '../policy/defaultBehaviour';
 import { recordDisclosure } from '../policy/ledger';
 import { type PlannedFill, relayAutofill } from '../policy/relayAutofill';
 import { resolveFieldPolicy } from '../policy/resolve';
@@ -34,6 +35,7 @@ async function loadPolicyContext() {
   const normalizedHighTrust = new Set(index.highTrustOrigins.map((o) => normalizeOrigin(o)));
   return {
     policies: index.policies,
+    defaultBehaviour: index.defaultBehaviour,
     aliasProviderConfig: index.aliasProviderConfig,
     aliasProviderConfigured: index.aliasProviderConfig.provider !== 'none',
     isHighTrustOrigin: (origin: string) =>
@@ -114,6 +116,31 @@ function computeResolvedActions(
   return result;
 }
 
+function computeDefaultActions(
+  origin: string,
+  forms: ClassifiedForm[],
+  resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>,
+  availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>,
+  policyContext: Awaited<ReturnType<typeof loadPolicyContext>>,
+): Partial<Record<PersonalDataFieldName, PolicyAction>> {
+  const result: Partial<Record<PersonalDataFieldName, PolicyAction>> = {};
+  for (const field of forms.flatMap((form) => form.fields)) {
+    if (!field.fieldType || result[field.fieldType] || resolvedActions[field.fieldType] !== 'ask') {
+      continue;
+    }
+    const action = defaultAction(
+      policyContext.defaultBehaviour,
+      origin,
+      { ...field, fieldType: field.fieldType },
+      policyContext.policies,
+      policyContext.isHighTrustOrigin(origin),
+      availableResponses[field.fieldType] ?? [],
+    );
+    if (action) result[field.fieldType] = action;
+  }
+  return result;
+}
+
 // Requires the vault to be unlocked -- getPersonalData()/readVaultIndex()
 // both throw VaultLockedError otherwise, surfaced to the popup as a normal
 // {ok:false} response. There's nothing meaningful this UI can show without
@@ -140,12 +167,22 @@ export async function handleGetPendingRequest(
   // `forms` array already signals "nothing pending" via forms.length,
   // same as the previous `null` response did -- no caller distinguished
   // the two.
+  const { origin } = message.payload;
+  const availableResponses = computeAvailableResponses(forms, personalData);
+  const resolvedActions = computeResolvedActions(origin, forms, policyContext);
   return {
     forms,
     autoFilled: record?.autoFilled ?? [],
-    availableResponses: computeAvailableResponses(forms, personalData),
+    availableResponses,
     availableCustomResponses: computeAvailableCustomResponses(forms, personalData),
-    resolvedActions: computeResolvedActions(message.payload.origin, forms, policyContext),
+    resolvedActions,
+    defaultActions: computeDefaultActions(
+      origin,
+      forms,
+      resolvedActions,
+      availableResponses,
+      policyContext,
+    ),
     isHighTrustOrigin: policyContext.isHighTrustOrigin(message.payload.origin),
     aliasReady:
       (await addyStatus(policyContext.aliasProviderConfig)).connected ||

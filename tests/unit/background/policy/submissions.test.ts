@@ -39,6 +39,7 @@ beforeEach(async () => {
       serviceIdentities: {},
       aliasProviderConfig: { provider: 'none' },
       policies: [],
+      defaultBehaviour: 'aliasAndFake',
       privacyLedger: [],
       highTrustOrigins: [],
     }),

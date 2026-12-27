@@ -38,7 +38,7 @@ The Firewall detects each field a site is asking for, classifies it by type (ema
 
 ### Example approval UI (design mockups)
 
-The two mockups below are design sketches, not screenshots. The built popup is simpler: a "Pending request" section lists each detected field with its sensitivity, an "(optional)" tag where it applies, and a dropdown of the responses available for that field. The Policy Engine pre-fills every field it can resolve, a field it leaves at Ask starts at Deny, and a "Deny optional" button sets every optional field to Deny in one click. Gender, company, and other field types outside the six stored personal-data fields are not classified today.
+The two mockups below are design sketches, not screenshots. The built popup is simpler: a "Pending request" section lists each detected field with its sensitivity, an "(optional)" tag where it applies, and a dropdown of the responses available for that field. The Policy Engine pre-fills every field it can resolve, a field it leaves at Ask with no rule starts on the user's default behaviour (Alias and fake, Real, Ask or Deny; [ADR-027](adr/ADR-027-default-behaviour.md)), which only pre-selects and never fills by itself, and a "Deny optional" button sets every optional field to Deny in one click. Gender, company, and other field types outside the six stored personal-data fields are not classified today.
 
 A site requesting seven fields might surface like this:
 

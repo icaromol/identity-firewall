@@ -28,6 +28,7 @@ import {
   handleGetAllExposure,
   handleGetPolicies,
   handleGetPrivacyLedger,
+  handleSetDefaultBehaviour,
   handleSetHighTrustOrigin,
   handleSetPolicy,
 } from '../policy/handler';
@@ -291,6 +292,10 @@ export const registry: Registry = {
   DELETE_POLICY: {
     capability: 'policy',
     handle: (message) => handleDeletePolicy(message),
+  },
+  SET_DEFAULT_BEHAVIOUR: {
+    capability: 'policy',
+    handle: (message, ctx) => handleSetDefaultBehaviour(message, ctx),
   },
   SET_HIGH_TRUST_ORIGIN: {
     capability: 'policy',

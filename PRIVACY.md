@@ -61,6 +61,9 @@ under each passkey you add. Three parts, each encrypted separately:
   national ID, gender, e-mail, phone, website, street, number, complement, city, state,
   postal code, country, company and job title, and the custom fields you added (a label and
   a value each).
+- **Your default behaviour:** which answer the popup preselects for a field no rule
+  answers (Alias and fake, Real, Ask or Deny). It only preselects; nothing is filled until
+  you press Submit.
 - **One block per site:** that site's saved logins (username and password) and its e-mail
   alias.
 

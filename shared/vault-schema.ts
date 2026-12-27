@@ -210,6 +210,17 @@ export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<PersonalDataFieldName, Sens
 export const PolicyActionSchema = z.union([ResponseTypeSchema, z.literal('ask')]);
 export type PolicyAction = z.infer<typeof PolicyActionSchema>;
 
+// What the popup preselects for a field that has no rule (ADR-027). Never fills by itself.
+export const DefaultBehaviourSchema = z.enum(['aliasAndFake', 'real', 'ask', 'deny']);
+export type DefaultBehaviour = z.infer<typeof DefaultBehaviourSchema>;
+
+export const DEFAULT_BEHAVIOUR_LABELS: Record<DefaultBehaviour, string> = {
+  aliasAndFake: 'Alias and fake',
+  real: 'Real',
+  ask: 'Ask',
+  deny: 'Deny',
+};
+
 // Baseline used when no PolicyRule (Phase 4) matches a field -- lifted
 // directly from privacy-model.md's own example rules ("email -> alias by
 // default", "phone -> deny", "CPF -> always ask", "name -> ask",
@@ -481,6 +492,8 @@ export const VaultIndexSchema = z.object({
   serviceIdentities: z.record(z.string(), ServiceIdentityMetaSchema), // keyed by CanonicalOrigin
   aliasProviderConfig: AliasProviderConfigSchema,
   policies: z.array(PolicyRuleSchema),
+  // Defaulted so a backup written before this field still opens.
+  defaultBehaviour: DefaultBehaviourSchema.default('aliasAndFake'),
   privacyLedger: z.array(PrivacyLedgerEntrySchema),
   // Defaulted so a vault or backup written before this field still opens.
   submissionHistory: z.array(SubmissionEntrySchema).default([]),

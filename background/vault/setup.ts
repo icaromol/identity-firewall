@@ -98,6 +98,7 @@ export function createRootIdentity(passphrase: string): Promise<void> {
     serviceIdentities: {},
     aliasProviderConfig: { provider: 'none' },
     policies: [],
+    defaultBehaviour: 'aliasAndFake',
     privacyLedger: [],
     submissionHistory: [],
     highTrustOrigins: [],

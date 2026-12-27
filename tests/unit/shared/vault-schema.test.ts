@@ -17,6 +17,7 @@ describe('VaultIndexSchema', () => {
     serviceIdentities: {},
     aliasProviderConfig: { provider: 'none' },
     policies: [],
+    defaultBehaviour: 'aliasAndFake',
     privacyLedger: [],
     submissionHistory: [],
     highTrustOrigins: [],

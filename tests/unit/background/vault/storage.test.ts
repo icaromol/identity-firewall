@@ -41,6 +41,7 @@ function minimalVaultIndex(overrides: Partial<VaultIndex> = {}): VaultIndex {
     serviceIdentities: {},
     aliasProviderConfig: { provider: 'none' },
     policies: [],
+    defaultBehaviour: 'aliasAndFake',
     privacyLedger: [],
     submissionHistory: [],
     highTrustOrigins: [],

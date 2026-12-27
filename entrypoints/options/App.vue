@@ -45,12 +45,14 @@ import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { LogThreshold } from '../../shared/settings';
 import { isAutoLockDisabled } from '../../shared/settings';
 import type {
+  DefaultBehaviour,
   PersonalDataFieldName,
   PersonalDataPatch,
   PolicyAction,
 } from '../../shared/vault-schema';
 // biome-ignore-start lint/correctness/noUnusedImports: the labels and groups are used in <template> -- Biome only lints the <script> block.
 import {
+  DEFAULT_BEHAVIOUR_LABELS,
   PERSONAL_DATA_FIELD_DEFAULT_ACTION,
   PERSONAL_DATA_FIELD_LABELS,
   PERSONAL_DATA_GROUPS,
@@ -295,6 +297,15 @@ const logLevelSelectValue = computed<LogThreshold>({
   set: async (value: LogThreshold) => {
     await appSettings.saveAppSettings({ logLevel: value });
     if (appSettings.justSaved) toast.push(`Logging set to ${value}.`, 'success');
+  },
+});
+
+// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
+const defaultBehaviourSelectValue = computed<DefaultBehaviour>({
+  get: () => policies.defaultBehaviour,
+  set: async (value: DefaultBehaviour) => {
+    await policies.setDefaultBehaviour(value);
+    if (!policies.saveError) toast.push('Default behaviour updated.', 'success');
   },
 });
 
@@ -781,6 +792,29 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                 {{ option.label }}
               </option>
             </select>
+          </div>
+
+          <div v-if="!vault.locked && vault.initialized" class="rounded border border-if-hairline p-3">
+            <label for="default-behaviour-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
+              Default for fields without a rule
+            </label>
+            <p class="mt-1 text-xs text-if-faint">
+              What the popup preselects for a field you have no rule for. It only preselects:
+              nothing is filled until you click Submit. Alias and fake: an e-mail alias for
+              e-mail, a fake value for the rest. Highly sensitive fields and safe-mode sites are
+              never preselected with a disclosure. Part of your vault, so backups carry it.
+            </p>
+            <select
+              id="default-behaviour-select"
+              v-model="defaultBehaviourSelectValue"
+              :disabled="policies.saving"
+              class="mt-2 w-full rounded border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
+            >
+              <option v-for="(label, value) in DEFAULT_BEHAVIOUR_LABELS" :key="value" :value="value">
+                {{ label }}
+              </option>
+            </select>
+            <p v-if="policies.saveError" class="mt-1 text-xs text-red-600">{{ policies.saveError }}</p>
           </div>
 
           <div class="rounded border border-if-hairline p-3">
