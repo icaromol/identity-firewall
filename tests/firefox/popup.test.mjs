@@ -16,6 +16,7 @@ const root = path.join(import.meta.dirname, '../..');
 const { name, version } = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf-8'));
 const xpi = path.join(root, '.output', `${name}-${version}-firefox.zip`);
 const REAL_NAME = 'Fulana Sintetica';
+const REAL_EMAIL = 'fulana@example.com';
 
 let driver;
 let server;
@@ -122,7 +123,7 @@ before(async () => {
   await driver.get(extensionUrl);
   await send('CREATE_ROOT_IDENTITY', { passphrase: 'correct horse battery staple' });
   await send('SET_APP_SETTINGS', { autoLockSeconds: null });
-  await send('SET_PERSONAL_DATA', { name: REAL_NAME });
+  await send('SET_PERSONAL_DATA', { name: REAL_NAME, email: REAL_EMAIL });
   await send('SET_POLICY', { scope: { kind: 'global' }, fieldType: 'name', action: 'real' });
 
   await driver.get(site);

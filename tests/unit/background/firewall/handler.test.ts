@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import * as aliasStorage from '../../../../background/alias/storage';
 import {
   handleGetPendingRequest,
   handleSubmitFieldDecisions,
@@ -9,7 +10,12 @@ import { handleFormDetected } from '../../../../background/formDetection/handler
 import { setHighTrustOrigin, setPolicy } from '../../../../background/policy/storage';
 import { setPersonalData } from '../../../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../../../background/vault/setup';
-import { readVaultIndex, updateVaultIndex } from '../../../../background/vault/storage';
+import {
+  clearCachedUnlockKey,
+  readVaultIndex,
+  updateVaultIndex,
+  VaultLockedError,
+} from '../../../../background/vault/storage';
 import { bytesToBase64 } from '../../../../shared/bytes';
 import type {
   FormDetectedMessage,
@@ -397,6 +403,56 @@ describe('handleSubmitFieldDecisions', () => {
       disclosedFields: {},
       deniedFields: ['email'],
     });
+  });
+
+  it('sends nothing to the tab when the vault locks while the alias request fails', async () => {
+    await handleFormDetected(
+      {
+        type: 'FORM_DETECTED',
+        payload: {
+          origin: 'https://example.com',
+          url: 'https://example.com/signup',
+          detectedAt: 1000,
+          forms: [
+            {
+              formIndex: 0,
+              action: null,
+              method: null,
+              fields: ['name', 'email'].map((name) => ({
+                tagName: 'input',
+                type: name === 'email' ? 'email' : 'text',
+                name,
+                id: null,
+                required: true,
+                autocomplete: name,
+              })),
+            },
+          ],
+        },
+      },
+      noTabCtx,
+    );
+    await setPersonalData({ name: 'Fulana Sintetica' });
+    const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue([] as never);
+    const aliasSpy = vi.spyOn(aliasStorage, 'getOrCreateSiteAlias').mockImplementation(async () => {
+      await clearCachedUnlockKey();
+      throw new Error('addy.io rate limit');
+    });
+
+    await expect(
+      handleSubmitFieldDecisions({
+        type: 'SUBMIT_FIELD_DECISIONS',
+        payload: {
+          origin: 'https://example.com',
+          tabId: 1,
+          formIndex: 0,
+          decisions: { '0:name': 'real', '1:email': 'alias' },
+        },
+      }),
+    ).rejects.toThrow(VaultLockedError);
+    expect(aliasSpy).toHaveBeenCalled();
+    expect(sendMessageSpy).not.toHaveBeenCalled();
+    aliasSpy.mockRestore();
   });
 
   it("derives a fake value from an imported site's own root and salt", async () => {

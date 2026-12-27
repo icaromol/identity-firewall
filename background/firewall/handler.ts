@@ -24,7 +24,7 @@ import { resolvePolicy } from '../policy/resolve';
 import { getSessionState } from '../session/state';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
-import { readVaultIndex, VaultLockedError } from '../vault/storage';
+import { getCachedUnlockKey, readVaultIndex, VaultLockedError } from '../vault/storage';
 import { availableResponses } from './responseAvailability';
 import { generateResponseValue } from './responseGenerator';
 
@@ -217,7 +217,9 @@ export async function handleSubmitFieldDecisions(
         value = await getOrCreateSiteAlias(normalizeOrigin(origin));
       } catch (err) {
         // A vault locked meanwhile still rejects: nothing could be recorded.
-        if (err instanceof VaultLockedError) throw err;
+        if (err instanceof VaultLockedError || !(await getCachedUnlockKey())) {
+          throw new VaultLockedError();
+        }
         aliasError = err instanceof Error ? err.message : String(err);
         log('error', 'Identity Firewall: firewall could not get an alias', {
           origin,
