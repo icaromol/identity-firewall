@@ -1,6 +1,6 @@
 # Chrome Web Store listing (draft)
 
-Draft only. Nothing here is published. Open items are in [pending.md](pending.md); several of them block submission.
+Draft only. Nothing here is published. Open items are in [pending.md](pending.md).
 
 Requirements were read on 2026-12-26 from the pages linked in each section. Check them again before submitting.
 
@@ -130,7 +130,7 @@ No account is needed. Open the toolbar popup, press "I understand and accept" on
 Five images in [screenshots/](screenshots/), 1280x800, light theme, made-up data only:
 
 1. [`01-in-page-menu.png`](screenshots/01-in-page-menu.png): the button beside the e-mail field and its menu offering Alias and Fake, on a signup form (addy.io is faked locally; nothing leaves the machine).
-2. [`02-popup.png`](screenshots/02-popup.png): the whole popup on that form, with a different answer chosen per field (real, synthetic, deny), on a plain white page.
+2. [`02-popup.png`](screenshots/02-popup.png): the whole popup on that form, with a different answer chosen per field (Real, Fake, Deny), on a plain white page.
 3. [`03-dashboard-overview.png`](screenshots/03-dashboard-overview.png): Dashboard, what each site received.
 4. [`04-personal-data.png`](screenshots/04-personal-data.png): Dashboard, Personal data with the default rule per field.
 5. [`05-backup.png`](screenshots/05-backup.png): Dashboard, Backup & recovery.

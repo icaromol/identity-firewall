@@ -605,9 +605,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
 
       <form v-else class="mt-2 space-y-2" novalidate @submit.prevent="submitPersonalData">
         <p class="text-xs text-if-faint">
-          The dropdown next to each field is its own default answer for every site that asks,
-          unless a site-specific rule overrides it -- reusing the Policy Engine's existing global
-          rules (Phase 4), which never had a UI until now.
+          The dropdown next to each field sets the answer used for every site, unless that site has
+          its own rule.
         </p>
 
         <fieldset v-for="group in PERSONAL_DATA_GROUPS" :key="group.title" class="space-y-2">
@@ -912,7 +911,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               <span class="text-if-navy">Manual (click Fill)</span>
               <UiTooltip
                 v-slot="{ id }"
-                text="Coming in a later phase, once biometric authorization gates it -- see Phase 8."
+                text="Not available yet."
               >
                 <label class="flex items-center gap-1.5 text-if-faint" :aria-describedby="id">
                   <input type="radio" disabled />

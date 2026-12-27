@@ -1,6 +1,6 @@
 # Firefox Add-ons (AMO) listing (draft)
 
-Draft only. Nothing here is published. Open items are in [pending.md](pending.md); several of them block submission.
+Draft only. Nothing here is published. Open items are in [pending.md](pending.md).
 
 Requirements were read on 2026-12-26 from the pages linked in each section. Check them again before submitting.
 
