@@ -47,7 +47,7 @@ function remove(credentialId: string): Promise<void> {
 </script>
 
 <template>
-  <div class="rounded border border-if-hairline p-3">
+  <div class="rounded-xl border border-if-hairline p-3">
     <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
       Unlock methods
     </p>

@@ -43,7 +43,7 @@ onUnmounted(
 </script>
 
 <template>
-  <div class="space-y-2 rounded border border-if-hairline p-3" data-testid="addy-connect">
+  <div class="space-y-2 rounded-xl border border-if-hairline p-3" data-testid="addy-connect">
     <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
       E-mail aliases (addy.io)
     </p>

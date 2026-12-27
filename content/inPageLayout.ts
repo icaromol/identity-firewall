@@ -3,11 +3,11 @@
 
 export const BUTTON_SIZE = 22;
 export const GAP = 4;
-export const MENU_WIDTH = 220;
-export const MENU_PADDING = 4;
-export const ITEM_HEIGHT = 28;
-// Two lines: the name of the data the choices would fill.
-export const HEADING_HEIGHT = 40;
+export const MENU_WIDTH = 240;
+export const MENU_PADDING = 6;
+export const ITEM_HEIGHT = 46;
+// Room for two lines: the name of the data the choices would fill.
+export const HEADING_HEIGHT = 36;
 
 export interface Box {
   left: number;

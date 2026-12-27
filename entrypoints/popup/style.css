@@ -9,4 +9,6 @@ body {
   height: 600px;
   overflow-y: auto;
   font-family: var(--font-body);
+  background: var(--color-if-white);
+  color-scheme: light;
 }

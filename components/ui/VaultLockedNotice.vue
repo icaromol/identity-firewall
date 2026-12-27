@@ -86,7 +86,8 @@ async function submitUnlockPassphrase(): Promise<void> {
 
 <template>
   <div class="mx-auto mt-12 max-w-xs text-center">
-    <BrandMark class="mx-auto h-12 w-12" />
+    <BrandMark class="mx-auto h-16 w-16" />
+    <div class="if-bricks mx-auto mt-2 w-[90px]" aria-hidden="true" />
 
     <h2 class="mt-3 font-heading text-base font-bold text-if-navy">
       {{ vault.status === 'idle' ? 'Vault' : vault.initialized ? 'Vault is locked' : 'Vault not set up' }}
