@@ -676,6 +676,12 @@ export const ResolveDivergencesMessageSchema = z.object({
 });
 export type ResolveDivergencesMessage = z.infer<typeof ResolveDivergencesMessageSchema>;
 
+export const HasUndoMergeMessageSchema = z.object({ type: z.literal('HAS_UNDO_MERGE') });
+export type HasUndoMergeMessage = z.infer<typeof HasUndoMergeMessageSchema>;
+
+export const UndoMergeMessageSchema = z.object({ type: z.literal('UNDO_MERGE') });
+export type UndoMergeMessage = z.infer<typeof UndoMergeMessageSchema>;
+
 export interface MergeChange {
   kind: 'add' | 'update' | 'remove' | 'conflict';
   label: string;
@@ -700,6 +706,8 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   GetDivergencesMessageSchema,
   RevealDivergenceMessageSchema,
   ResolveDivergencesMessageSchema,
+  HasUndoMergeMessageSchema,
+  UndoMergeMessageSchema,
   AddyStatusMessageSchema,
   AddyConnectMessageSchema,
   AddyDisconnectMessageSchema,

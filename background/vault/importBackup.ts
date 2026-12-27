@@ -23,7 +23,7 @@ import {
   resolveConflicts,
   type VaultSnapshot,
 } from './merge';
-import { readSnapshot, transformVault } from './snapshot';
+import { readSnapshot, transformVaultWithUndo } from './snapshot';
 
 export async function previewBackupImport(
   bundle: VaultBackupBundle,
@@ -59,7 +59,7 @@ export async function importBackup(
 ): Promise<void> {
   // Decrypted and validated in full before anything is read for writing.
   const incoming = await openBackup(bundle, backupPassphrase);
-  await transformVault((local) =>
+  await transformVaultWithUndo((local) =>
     withIdentifiers(
       mergeVaults(
         addVersions(local, () => crypto.randomUUID()),
@@ -173,5 +173,5 @@ export async function revealDivergence(id: string): Promise<DivergenceSecrets> {
 }
 
 export async function resolveDivergences(ids: string[], use: 'local' | 'other'): Promise<void> {
-  await transformVault((snapshot) => withIdentifiers(resolveConflicts(snapshot, ids, use)));
+  await transformVaultWithUndo((snapshot) => withIdentifiers(resolveConflicts(snapshot, ids, use)));
 }

@@ -124,6 +124,19 @@ leave out is discarded; a different value arriving later is listed again. When t
 different values for the same thing, taking all of the other ones uses one and leaves the next
 listed. An alias left out is not deleted on addy.io.
 
+### Undo last merge
+
+Before an import or a resolution writes, the vault keeps its previous state, encrypted, on this
+device ([ADR-028](adr/ADR-028-undo-last-merge.md)). Only the latest one is kept: the next import
+or resolution replaces it. **Undo last merge**, under **Import a backup into this vault**, asks
+you to confirm and puts that state back in one step. **Everything changed since the merge is
+lost**, including logins, personal data and records saved afterwards. A site created by the merge
+is removed again. Undoing keeps nothing: it cannot be undone itself.
+
+The kept state is discarded when you delete all records or the records of one site, delete a
+login or a custom field, clear a personal data field, or disconnect addy.io, so undoing never
+brings back what you deleted. It also disappears when you remove the extension.
+
 ## Updating from a version before the data key
 
 The vault format changed in [ADR-022](adr/ADR-022-wrapped-data-key.md) and there is no

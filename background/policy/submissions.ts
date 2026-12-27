@@ -13,7 +13,12 @@ import type { SubmissionEntry } from '../../shared/vault-schema';
 import { getAppSettings } from '../settings/storage';
 import { createSerialQueue } from '../vault/serialQueue';
 import { itemKey, stamp } from '../vault/stamps';
-import { readVaultIndex, updateVaultIndex, VaultLockedError } from '../vault/storage';
+import {
+  discardUndoState,
+  readVaultIndex,
+  updateVaultIndex,
+  VaultLockedError,
+} from '../vault/storage';
 
 const PENDING_KEY = 'if_pending_submissions_v1';
 const MAX_PENDING = 100;
@@ -125,6 +130,7 @@ export function deleteRecords(origin: string | null): Promise<void> {
         { deleted: true },
       ),
     );
+    await discardUndoState();
     // Entries still waiting for an unlock would bring the records back.
     await browser.storage.session.set({ [PENDING_KEY]: (await readPending()).filter(keep) });
   });

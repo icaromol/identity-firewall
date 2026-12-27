@@ -26,6 +26,7 @@ export const useMergeStore = defineStore('merge', {
     error: null as string | null,
     /** The previewed file and its passphrase, until confirmed or cancelled. */
     pending: null as { bundle: VaultBackupBundle; backupPassphrase: string } | null,
+    canUndo: false,
     /** Bumped on every lock: a reply asked for before it is discarded. */
     generation: 0,
   }),
@@ -38,6 +39,7 @@ export const useMergeStore = defineStore('merge', {
         this.pending = null;
         this.divergences = [];
         this.revealed = {};
+        this.canUndo = false;
       });
     },
 
@@ -88,7 +90,24 @@ export const useMergeStore = defineStore('merge', {
       if (!reply) return false;
       this.cancel();
       await this.fetchDivergences();
+      await this.fetchCanUndo();
       return true;
+    },
+
+    async fetchCanUndo(): Promise<void> {
+      this.watchLock();
+      const reply = await this.request<boolean>({ type: 'HAS_UNDO_MERGE' });
+      if (reply) this.canUndo = reply.data;
+    },
+
+    /** True once the state before the last merge is back. */
+    async undo(): Promise<boolean> {
+      const reply = await this.request({ type: 'UNDO_MERGE' });
+      const error = this.error;
+      await this.fetchCanUndo();
+      await this.fetchDivergences();
+      if (error) this.error = error;
+      return reply !== undefined;
     },
 
     async fetchDivergences(): Promise<void> {
@@ -116,6 +135,7 @@ export const useMergeStore = defineStore('merge', {
       const reply = await this.request({ type: 'RESOLVE_DIVERGENCES', payload: { ids, use } });
       const error = this.error;
       await this.fetchDivergences();
+      await this.fetchCanUndo();
       if (error) this.error = error;
       return reply !== undefined;
     },

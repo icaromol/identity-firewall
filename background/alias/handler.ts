@@ -15,7 +15,7 @@ import { normalizeOrigin } from '../../shared/origin';
 import type { AliasProviderConfig } from '../../shared/vault-schema';
 import { assertExtensionPage } from '../extensionPageGuard';
 import { itemKey, stamp } from '../vault/stamps';
-import { readVaultIndex, updateVaultIndex } from '../vault/storage';
+import { discardUndoState, readVaultIndex, updateVaultIndex } from '../vault/storage';
 import { forgetConflicts } from '../vault/writes';
 import { getAccount } from './addy';
 import { disableSiteAlias, listAliases } from './storage';
@@ -79,6 +79,7 @@ export async function handleAddyDisconnect(
     stamp({ ...draft, aliasProviderConfig: config }, itemKey.addy(), { deleted: true }),
   );
   await forgetConflicts(itemKey.addy());
+  await discardUndoState();
   await browser.permissions.remove(ADDY_PERMISSION);
   return addyStatus(config);
 }

@@ -16,7 +16,7 @@ import {
 import { createServiceIdentity } from '../../identity/storage';
 import { deriveSitePayloadKey } from '../siteKey';
 import { itemKey, stamp } from '../stamps';
-import { readSitePayload, readVaultIndex, updateTiers } from '../storage';
+import { discardUndoState, readSitePayload, readVaultIndex, updateTiers } from '../storage';
 import { conflictsWithout } from '../writes';
 
 // Resolves BOTH a ServiceIdentityMeta and its derived site-payload key
@@ -129,4 +129,5 @@ export async function deleteCredential(
       conflicts: conflictsWithout(conflicts, [key]),
     };
   });
+  await discardUndoState();
 }

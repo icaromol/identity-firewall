@@ -134,7 +134,8 @@ permission. Backup files made while connected still hold the key.
 
 Deleting is local. A site keeps what it already received. The dev log is cleared
 separately, and the list of sites that have an identity is not removed. Deleting all records
-also clears the list of sites that were given a fake e-mail.
+also clears the list of sites that were given a fake e-mail. Deleting data also discards the
+copy kept for **Undo last merge** (see Importing backups).
 A backup file you saved stays where you saved it, with what it held at the time.
 
 Report a privacy problem as described in [SECURITY.md](SECURITY.md).
@@ -151,4 +152,10 @@ correctly, the encrypted vault keeps:
   backup you import afterwards does not bring it back;
 - until you resolve them, both values of anything that differed, passwords included.
 
-A backup file carries all of this, and your addy.io API key, encrypted.
+- the state of the vault just before the last import or resolution, so **Undo last merge**
+  can put it back. It is one encrypted copy of everything the vault holds, passwords included,
+  and only the latest. It is deleted when you undo, when you delete records, a login, a custom
+  field, a personal data field or the addy.io connection, and when you remove the extension.
+  Backup files do not carry it.
+
+A backup file carries all of the rest, and your addy.io API key, encrypted.

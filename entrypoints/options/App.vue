@@ -737,7 +737,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
           </UiButton>
         </form>
 
-        <BackupImport @imported="refetchAll" />
+        <BackupImport @imported="refetchAll" @undone="refetchAll" />
       </div>
     </section>
 

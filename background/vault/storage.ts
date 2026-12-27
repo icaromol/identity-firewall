@@ -44,6 +44,7 @@ import {
 } from '../../shared/vault-schema';
 import { UNLOCK_KEY_STORAGE_KEY } from '../../shared/vaultLock';
 import { decryptBlob, encryptBlob, generateAesGcmKeyFromBits } from './crypto';
+import type { VaultSnapshot } from './merge';
 import { createSerialQueue } from './serialQueue';
 
 const KEYRING_STORAGE_KEY = 'if_vault_keyring_v1';
@@ -342,11 +343,44 @@ export function updateConflicts(mutator: (draft: Conflict[]) => Conflict[]): Pro
   });
 }
 
+// --- The state before the last merge or resolve-all (ADR-028) ---
+// One blob, only the latest. It holds everything the vault holds, so it is
+// encrypted with the vault key like any other tier and written in the same
+// storage.local.set as the change it undoes.
+
+const UNDO_STORAGE_KEY = 'if_vault_undo_v1';
+const UndoStateSchema = z.object({
+  index: VaultIndexSchema,
+  personalData: PersonalDataSchema,
+  sitePayloads: z.record(z.string(), SitePayloadSchema),
+  conflicts: ConflictsSchema,
+  fixedAppSaltB64: z.string(),
+});
+
+export function hasUndoState(): Promise<boolean> {
+  return blobExists(UNDO_STORAGE_KEY);
+}
+
+export async function readUndoState(): Promise<VaultSnapshot | null> {
+  const key = await getCachedUnlockKey();
+  if (!key) {
+    throw new VaultLockedError();
+  }
+  if (!(await hasUndoState())) return null;
+  return readEncryptedBlob(UNDO_STORAGE_KEY, UndoStateSchema, key);
+}
+
+export function discardUndoState(): Promise<void> {
+  return browser.storage.local.remove(UNDO_STORAGE_KEY);
+}
+
 export interface VaultWrite {
   index: VaultIndex;
   personalData: PersonalData;
   conflicts: Conflict[];
   sites: { payloadStorageKey: string; payload: SitePayload; siteKey: CryptoKey }[];
+  /** What to keep for an undo; null discards the one kept. Absent leaves it alone. */
+  undo?: VaultSnapshot | null;
 }
 
 // Holds every write queue while `build` reads and computes, then writes all of it
@@ -376,7 +410,16 @@ export function replaceVault(build: () => Promise<VaultWrite>): Promise<void> {
               siteKey,
             );
           }
+          if (next.undo) {
+            blobs[UNDO_STORAGE_KEY] = await encryptJson(UndoStateSchema.parse(next.undo), key);
+          }
           await browser.storage.local.set(blobs);
+          const kept = new Set(next.sites.map((site) => site.payloadStorageKey));
+          const gone = Object.values(serviceIdentities)
+            .filter((meta) => !kept.has(meta.payloadStorageKey))
+            .map((meta) => sitePayloadStorageKey(meta.payloadStorageKey));
+          if (next.undo === null) gone.push(UNDO_STORAGE_KEY);
+          if (gone.length > 0) await browser.storage.local.remove(gone);
         };
         await Object.values(serviceIdentities).reduce<() => Promise<void>>(
           (inner, meta) => () => getSitePayloadQueue(meta.payloadStorageKey)(inner),

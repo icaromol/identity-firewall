@@ -297,7 +297,8 @@ confirm first.
 Deleting records keeps your firewall rules, Safe Mode choices and saved logins. Deleting a
 login keeps the records. All of it is local: **the site keeps whatever it already
 received**, and your account there is not touched. It cannot be undone, except by restoring
-a backup made earlier.
+a backup made earlier. Deleting also discards the copy kept for **Undo last merge**, so that
+undoing never brings back what you deleted.
 
 After a site's records are deleted, the history no longer counts that site as filled, so
 new submissions there record only fields recognized as personal data, until the extension
@@ -311,4 +312,6 @@ popup, is not cleared. A new login you submit can be saved again.
   troubleshooting, stays on your device, and can be viewed, cleared and downloaded in the
   Configuration tab. Downloading asks for your passphrase or passkey again. See
   [Privacy](../PRIVACY.md).
-- **Backup & recovery**: see [Backup and recovery](backup-and-recovery.md).
+- **Backup & recovery**: see [Backup and recovery](backup-and-recovery.md). **Undo last
+  merge** puts the vault back as it was before the latest import or resolution; whatever you
+  changed since is lost.

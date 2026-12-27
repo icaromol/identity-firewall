@@ -13,7 +13,7 @@ import {
   type PersonalDataPatch,
 } from '../../../shared/vault-schema';
 import { itemKey, stamp } from '../stamps';
-import { readPersonalDataBlob, updateTiers } from '../storage';
+import { discardUndoState, readPersonalDataBlob, updateTiers } from '../storage';
 import { conflictsWithout } from '../writes';
 
 export async function getPersonalData(): Promise<PersonalData> {
@@ -34,6 +34,7 @@ export async function setPersonalData(patch: PersonalDataPatch): Promise<Persona
   const cleanPatch = stripUndefinedValues(patch) as PersonalDataPatch;
 
   let saved: PersonalData = {};
+  let removed = false;
   await updateTiers(null, ({ index, personalData, conflicts }) => {
     saved = { ...personalData, ...cleanPatch };
     let next = index;
@@ -46,12 +47,14 @@ export async function setPersonalData(patch: PersonalDataPatch): Promise<Persona
       if (!value) cleared.push(key);
       next = stamp(next, key, value ? { replaced: previous !== '' } : { deleted: true });
     }
+    removed = cleared.length > 0;
     return {
       personalData: saved,
       ...(next !== index && { index: next }),
       ...(cleared.length > 0 && { conflicts: conflictsWithout(conflicts, cleared) }),
     };
   });
+  if (removed) await discardUndoState();
   return saved;
 }
 
@@ -105,5 +108,6 @@ export async function deleteCustomField(id: string): Promise<PersonalData> {
       conflicts: conflictsWithout(conflicts, [key]),
     };
   });
+  await discardUndoState();
   return saved;
 }

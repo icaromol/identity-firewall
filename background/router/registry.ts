@@ -52,12 +52,14 @@ import {
   handleCreateRootIdentity,
   handleExportVaultBackup,
   handleGetDivergences,
+  handleHasUndoMerge,
   handleImportBackup,
   handlePreviewBackupImport,
   handleRemovePasskey,
   handleResolveDivergences,
   handleRestoreVaultBackup,
   handleRevealDivergence,
+  handleUndoMerge,
   handleVaultLock,
   handleVaultStatus,
   handleVaultUnlock,
@@ -280,6 +282,14 @@ export const registry: Registry = {
   RESOLVE_DIVERGENCES: {
     capability: 'vault',
     handle: (message, ctx) => handleResolveDivergences(message, ctx),
+  },
+  HAS_UNDO_MERGE: {
+    capability: 'vault',
+    handle: (message, ctx) => handleHasUndoMerge(message, ctx),
+  },
+  UNDO_MERGE: {
+    capability: 'vault',
+    handle: (message, ctx) => handleUndoMerge(message, ctx),
   },
   GET_POLICIES: {
     capability: 'policy',

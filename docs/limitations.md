@@ -236,6 +236,10 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 ## Importing a backup
 
 - There is no automatic sync. A vault learns about the other only when you import its file.
+- Only the latest merge or resolution can be undone, and undoing restores the whole vault:
+  anything changed since, on this device, is lost. Deleting data discards the stored state, so
+  after a deletion there is nothing to undo. The stored state is a second encrypted copy of the
+  vault, within the browser's `storage.local` quota.
 - Accounts with different usernames on the same site are all kept. Where two vaults have the
   same username with different passwords, you keep one of the passwords when resolving.
   Changing a username is a new account: the old one stays until you delete it.
