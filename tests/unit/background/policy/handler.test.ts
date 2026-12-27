@@ -54,10 +54,9 @@ describe('policy handlers', () => {
     const { availableResponses } = await handleGetPolicies({ type: 'GET_POLICIES' });
 
     // No PersonalData set and no alias provider configured in this test --
-    // 'real' is excluded; nationalId (highlySensitive)
-    // never offers synthetic at all.
+    // 'real' is excluded.
     expect(availableResponses.email).toEqual(['synthetic', 'deny', 'alias']);
-    expect(availableResponses.nationalId).toEqual(['deny']);
+    expect(availableResponses.nationalId).toEqual(['synthetic', 'deny']);
   });
 
   it('handleSetHighTrustOrigin round-trips through the message handler', async () => {

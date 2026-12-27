@@ -69,7 +69,7 @@ import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
-import { fieldLabel, RESPONSE_LABELS, SENSITIVITY_LABELS } from '../../shared/plainLabels';
+import { fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
 import { useFirewallStore } from '../../stores/firewall.store';
@@ -256,13 +256,7 @@ const fieldCount = computed(() =>
 function fieldHint(field: ClassifiedField): string {
   const kind = fieldKind(field);
   const said = !field.label || field.label.toLowerCase().includes(kind.toLowerCase());
-  return [
-    said ? '' : kind,
-    field.sensitivity === 'highlySensitive' ? SENSITIVITY_LABELS.highlySensitive : '',
-    field.apparentlyRequired ? '' : 'optional',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  return [said ? '' : kind, field.apparentlyRequired ? '' : 'optional'].filter(Boolean).join(' · ');
 }
 
 // Preserves each field's true index within form.fields (needed for

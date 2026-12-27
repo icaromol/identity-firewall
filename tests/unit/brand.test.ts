@@ -9,7 +9,6 @@ import {
   lettering,
   NOT_FILLED_TEXT,
   report,
-  USE_ICON_TEXT,
 } from '../../content/inPageButtons';
 import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
 
@@ -39,7 +38,6 @@ it('draws every fixed text of the in-page menu in Gabarito, with its words still
     FORM_BUTTON_TEXT,
     LOCKED_TEXT,
     NOT_FILLED_TEXT,
-    USE_ICON_TEXT,
     labels.join(', '),
     ...Object.values(CHOICE_TEXT).flatMap((c) => [c.name, c.about]),
     ...report({ filled: labels, failed: labels, useIcon: labels, byHand: labels }),

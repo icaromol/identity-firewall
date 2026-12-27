@@ -101,10 +101,11 @@ describe('defaultAction', () => {
     expect(defaultAction('real', ORIGIN, name, [], false, ['synthetic', 'deny'])).toBe('deny');
   });
 
-  it('never preselects anything for a highly sensitive field', () => {
-    for (const behaviour of ['aliasAndFake', 'real', 'ask', 'deny'] as const) {
-      expect(defaultAction(behaviour, ORIGIN, id, [], false, ['real', 'deny'])).toBeNull();
-    }
+  it('starts a national ID on a fake value, and never preselects its real one', () => {
+    expect(defaultAction('aliasAndFake', ORIGIN, id, [], false, all)).toBe('synthetic');
+    expect(defaultAction('real', ORIGIN, id, [], false, all)).toBeNull();
+    expect(defaultAction('ask', ORIGIN, id, [], false, all)).toBe('ask');
+    expect(defaultAction('deny', ORIGIN, id, [], false, all)).toBe('deny');
   });
 
   it('never preselects anything on a safe-mode site', () => {
@@ -173,12 +174,12 @@ describe('what the popup is told to preselect', () => {
     await detectForm(ORIGIN);
   });
 
-  it('defaults to an alias for e-mail and a fake value for the rest, never for the national ID', async () => {
+  it('defaults to an alias for e-mail and a fake value for the rest, national ID included', async () => {
     const { defaultActions, resolvedActions } = await pending();
     expect(defaultActions).toEqual({
       '0:0:email': 'alias',
       '0:1:first_name': 'synthetic',
-      '0:2:cpf': 'ask',
+      '0:2:cpf': 'synthetic',
     });
     expect(resolvedActions['0:2:cpf']).toBe('ask');
   });
@@ -200,7 +201,7 @@ describe('what the popup is told to preselect', () => {
     expect((await pending()).defaultActions).toEqual({
       '0:0:email': 'alias',
       '0:1:first_name': 'synthetic',
-      '0:2:cpf': 'ask',
+      '0:2:cpf': 'synthetic',
     });
   });
 
@@ -212,7 +213,7 @@ describe('what the popup is told to preselect', () => {
       action: 'ask',
     });
     const { defaultActions, resolvedActions } = await pending();
-    expect(defaultActions).toEqual({ '0:0:email': 'ask', '0:2:cpf': 'ask' });
+    expect(defaultActions).toEqual({ '0:0:email': 'ask', '0:2:cpf': 'synthetic' });
     expect(resolvedActions['0:1:first_name']).toBe('deny');
   });
 

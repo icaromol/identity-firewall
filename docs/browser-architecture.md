@@ -71,7 +71,7 @@ Walking the pipeline:
 2. **Field Classifier** — each detected input is mapped to a semantic type (`email`, `national_identifier`, `birth_date`, etc.) and tagged with its apparent required/optional status — see [data-model.md](data-model.md) for why "optional" is treated as a hint, not ground truth.
 3. **Identity Firewall** — the classified request is intercepted before anything is filled in or submitted.
 4. **Policy Engine** — applies the sensitivity-based default rules (allow / alias / ask / ask+biometric) from [data-model.md](data-model.md); most requests are resolved automatically here without interrupting the user.
-5. **User Consent** — the user is only prompted for the fields the Policy Engine didn't already have a rule for, or that are flagged sensitive/highly sensitive.
+5. **User Consent** — the user is only prompted for the fields the Policy Engine didn't already have a rule for, or that are flagged sensitive.
 6. **Credential/Alias generation** — the Alias Manager, Credential Manager, and Identity Manager (see [architecture.md](architecture.md)) produce whatever the site actually needs: a generated email alias, a random password or passkey, a synthetic value, or nothing.
 7. **Autofill** — the resulting values are written into the form fields exactly as if the user had typed them.
 

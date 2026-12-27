@@ -103,8 +103,13 @@ describe('GET_IN_PAGE_FIELDS', () => {
           data: 'firstName',
           name: 'First name',
         },
-        // Highly sensitive: always listed, with no choice.
-        { formIndex: 0, key: '2:nationalId', choices: [], data: 'nationalId', name: 'National ID' },
+        {
+          formIndex: 0,
+          key: '2:nationalId',
+          choices: ['synthetic'],
+          data: 'nationalId',
+          name: 'National ID',
+        },
       ],
     });
   });
@@ -185,6 +190,14 @@ describe('IN_PAGE_FILL', () => {
     });
   });
 
+  it('fills a fake national ID, never the saved one', async () => {
+    const relay = contentWritesAll();
+    await handleInPageFill(fillMessage('2:nationalId', 'synthetic', 'nationalId'), ctx);
+    const sent = relay.mock.calls[0]?.[1] as { payload: { values: Record<string, string> } };
+    expect(sent.payload.values['2:nationalId']).toMatch(/^000\./);
+    expect(JSON.stringify(relay.mock.calls)).not.toContain('52998224725');
+  });
+
   it('marks the site as holding fake data for any field, not just e-mail', async () => {
     contentWritesAll();
     await handleInPageFill(fillMessage('1:first-name', 'synthetic'), ctx);
@@ -227,7 +240,6 @@ describe('IN_PAGE_FILL', () => {
   });
 
   it.each([
-    ['2:nationalId', 'synthetic'],
     ['0:email', 'alias'],
     ['3:favourite-colour', 'synthetic'],
     ['9:missing', 'synthetic'],

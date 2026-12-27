@@ -159,7 +159,7 @@ test('on load, visible fields get fake values while the real one waits for a cli
   expect((await ledger(popup))[0]?.disclosedFields).not.toHaveProperty('firstName');
 });
 
-test('the opt-in toggle fills real data on load, but never hidden or highly sensitive fields', async ({
+test('the opt-in toggle fills real data on load, but never hidden fields or the national ID', async ({
   context,
   extensionId,
 }) => {

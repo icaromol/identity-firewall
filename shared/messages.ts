@@ -182,7 +182,7 @@ export type GetInPageFieldsMessage = z.infer<typeof GetInPageFieldsMessageSchema
 export interface InPageField {
   formIndex: number;
   key: string; // shared/fieldKey.ts's getFieldKey
-  // Empty while the vault is locked, and for a highly sensitive field.
+  // Empty while the vault is locked.
   choices: InPageChoice[];
   // Which data this is, and its name for the menu. Never a value.
   data: string;
@@ -890,7 +890,7 @@ export interface PendingRequest {
   // the rules."
   resolvedActions: Record<string, PolicyAction>;
   // What to preselect for a field left at 'ask' with no rule, from the default
-  // behaviour. Absent for highly sensitive fields, safe-mode sites and ruled
+  // behaviour. Absent for safe-mode sites and ruled
   // fields. Only a preselection: the user still clicks Submit.
   defaultActions: Record<string, PolicyAction>;
   // Phase 4 M6 -- government/financial safe mode. True when the user has

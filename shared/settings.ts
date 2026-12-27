@@ -55,7 +55,7 @@ export const AppSettingsSchema = z.object({
   // browser.storage.local.
   logLevel: LogThresholdSchema,
   // Lets a 'real' policy fill visible fields on page load, without a click.
-  // highlySensitive fields still resolve to 'ask' regardless.
+  // A real national ID is never filled automatically regardless.
   autoFillReal: z.boolean(),
   // Records which fields were sent to a filled site, by label (ADR-021).
   recordSubmissions: z.boolean(),

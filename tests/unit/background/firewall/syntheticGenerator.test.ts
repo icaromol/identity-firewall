@@ -16,15 +16,29 @@ describe('generateSyntheticValue', () => {
 
   it('generates a non-empty, non-real-looking value for every other field type', async () => {
     for (const fieldType of PersonalDataFieldNameSchema.options) {
-      if (fieldType === 'email' || fieldType === 'nationalId') continue;
+      if (fieldType === 'email') continue;
       const value = await generateSyntheticValue(fieldType, originA, rootSecret);
       expect(typeof value).toBe('string');
       expect(value.length).toBeGreaterThan(0);
     }
   });
 
-  it('throws for nationalId -- Synthetic must never be offered for a highly sensitive field', async () => {
-    await expect(generateSyntheticValue('nationalId', originA, rootSecret)).rejects.toThrow();
+  it('makes a test national ID whose check digits never validate', async () => {
+    const valid = (digits: string) =>
+      [9, 10].every((length) => {
+        const sum = [...digits.slice(0, length)].reduce(
+          (total, d, i) => total + Number(d) * (length + 1 - i),
+          0,
+        );
+        return ((sum * 10) % 11) % 10 === Number(digits[length]);
+      });
+    expect(valid('52998224725')).toBe(true);
+    for (let i = 0; i < 50; i++) {
+      const origin = normalizeOrigin(`https://site-${i}.example`);
+      const value = await generateSyntheticValue('nationalId', origin, rootSecret);
+      expect(value).toMatch(/^000\.\d{3}\.\d{3}-\d{2}$/);
+      expect(valid(value.replace(/\D/g, ''))).toBe(false);
+    }
   });
 
   // ADR-016 (Phase 5 M6) -- the actual bug this milestone fixes: the same

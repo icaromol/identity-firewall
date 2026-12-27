@@ -29,8 +29,8 @@ so one click on the form can use it.
    report with a note to use the toolbar button (ADR-029 decision 5). Real counts as that answer
    whether or not a value is saved, so what the button writes and lists does not tell the page what
    is saved; unlike the popup, a required field whose default is Real and has nothing stored does
-   not fall back to a fake value. A highly sensitive field (national ID) is never filled, whatever
-   a rule says. On a safe-mode site the engine answers Ask for every field and nothing is filled.
+   not fall back to a fake value. A national ID is filled with a fake value like any other field,
+   never with its real one ([ADR-032](ADR-032-fake-national-id.md)). On a safe-mode site the engine answers Ask for every field and nothing is filled.
    An optional field keeps the built-in Deny. The other values are worked out and relayed with
    the same code as the popup's Submit, as a fill the user asked for. Custom fields are not looked
    at (ADR-029 decision 2).

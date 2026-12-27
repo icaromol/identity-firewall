@@ -56,19 +56,23 @@ describe('resolvePolicy', () => {
     expect(resolvePolicy('https://gov.example', 'nationalId', policies, true, false)).toBe('ask');
   });
 
-  it('clamps a highly-sensitive field to "ask" even when a stored rule says otherwise', () => {
-    // nationalId can never auto-resolve to a real or fabricated value via
-    // policy -- Phase 5's biometric gate (the other half of data-model.md's
-    // "Ask + biometric" default) doesn't exist yet, so a stored 'real'
-    // rule would otherwise silently disclose the user's CPF with zero
-    // friction on every visit.
+  it('never resolves a national ID to its real value, even when a stored rule says so', () => {
     const policies: PolicyRule[] = [
       { scope: { kind: 'global' }, fieldType: 'nationalId', action: 'real' },
     ];
     expect(resolvePolicy('https://example.com', 'nationalId', policies, false, false)).toBe('ask');
   });
 
-  it('still honors a stored "deny" rule for a highly-sensitive field', () => {
+  it('honors a stored "synthetic" rule for a national ID', () => {
+    const policies: PolicyRule[] = [
+      { scope: { kind: 'global' }, fieldType: 'nationalId', action: 'synthetic' },
+    ];
+    expect(resolvePolicy('https://example.com', 'nationalId', policies, false, false)).toBe(
+      'synthetic',
+    );
+  });
+
+  it('still honors a stored "deny" rule for a national ID', () => {
     const policies: PolicyRule[] = [
       { scope: { kind: 'global' }, fieldType: 'nationalId', action: 'deny' },
     ];

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHOICE_TEXT } from '../../content/inPageButtons';
-import { fieldLabel, RESPONSE_LABELS, SENSITIVITY_LABELS } from '../../shared/plainLabels';
-import {
-  PersonalDataFieldNameSchema,
-  ResponseTypeSchema,
-  SensitivityLevelSchema,
-} from '../../shared/vault-schema';
+import { fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
+import { PersonalDataFieldNameSchema, ResponseTypeSchema } from '../../shared/vault-schema';
 
 describe('plain labels', () => {
   it('names every answer in words, never by its stored value', () => {
@@ -19,14 +15,6 @@ describe('plain labels', () => {
       deny: 'Nothing',
       ask: 'Ask',
     });
-  });
-
-  it('names every sensitivity level in words', () => {
-    expect(Object.keys(SENSITIVITY_LABELS).sort()).toEqual(
-      [...SensitivityLevelSchema.options].sort(),
-    );
-    expect(SENSITIVITY_LABELS.sensitive).toBe('Sensitive');
-    expect(SENSITIVITY_LABELS.highlySensitive).toBe('Highly sensitive');
   });
 
   it('names every field in words, never by its key', () => {

@@ -31,7 +31,6 @@ interface LedgerEntry {
 const REAL_EMAIL = 'fulana@example.com';
 const REAL_NAME = 'Fulana Real';
 const BUTTON_NAME = 'Identity Firewall: choose what to fill';
-const USE_ICON = 'To fill real data, use the Identity Firewall toolbar button.';
 // Longer than the 500 ms a button or menu must stay still before a click counts.
 const SETTLE_MS = 700;
 
@@ -544,23 +543,25 @@ test('the menu names the data it would fill, whatever the page calls the field',
 
   const names = await accessibleNames(page);
   expect(names).toContain('National ID');
-  expect(names).toContain(USE_ICON);
+  expect(names).toContain('Fake');
   expect(names).not.toContain('529.982.247-25');
 });
 
-test('a national ID field has its button and menu with nothing saved', async ({
+test('a national ID field offers a fake value, and never the real one', async ({
   context,
   extensionId,
 }) => {
-  await setUpVault(context, extensionId);
+  const popup = await setUpVault(context, extensionId);
+  await send(popup, 'SET_PERSONAL_DATA', { nationalId: '529.982.247-25' });
   const page = await openPage(context, oneField('CPF', 'cpf'));
-  await expect.poll(() => buttonCount(page)).toBe(1);
-  await openMenuOf(page, 'input');
+  const { item } = await openMenuOf(page, 'input');
 
   const names = await accessibleNames(page);
   expect(names).toContain('National ID');
-  expect(names).toContain(USE_ICON);
   expect(names).not.toContain('Real');
+  await page.waitForTimeout(SETTLE_MS);
+  await page.mouse.click(...center(item(0)));
+  await expect(page.locator('input')).toHaveValue(/^000\.\d{3}\.\d{3}-\d{2}$/);
 });
 
 test("a form's fields cannot stop the buttons by taking the names of its methods", async ({

@@ -17,10 +17,7 @@ import type {
   InPageFillResponse,
 } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
-import {
-  PERSONAL_DATA_FIELD_LABELS,
-  PERSONAL_DATA_FIELD_SENSITIVITY,
-} from '../../shared/vault-schema';
+import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
 import { addyStatus } from '../alias/handler';
 import { findSiteAlias } from '../alias/storage';
 import { siteSecret } from '../identity/siteRoot';
@@ -100,10 +97,7 @@ export async function handleGetInPageFields(
     classifyForm(form).fields.flatMap((field, index): InPageField[] => {
       const data = dataOf(field);
       const choices = choicesFor(field, aliasReady);
-      // A highly sensitive field has no choice here: its menu says where to go.
-      const always =
-        !!field.fieldType && PERSONAL_DATA_FIELD_SENSITIVITY[field.fieldType] === 'highlySensitive';
-      return data && (always || choices.length > 0)
+      return data
         ? [{ formIndex: form.formIndex, key: getFieldKey(field, index), choices, ...data }]
         : [];
     }),

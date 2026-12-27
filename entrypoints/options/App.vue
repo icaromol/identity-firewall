@@ -681,7 +681,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                 </select>
               </div>
               <p v-if="fieldType === 'nationalId'" class="mt-1 text-xs text-if-faint">
-                Highly sensitive: Real or Nothing only.
+                Your real number is never filled automatically, even with a Real rule.
               </p>
             </div>
           </div>
@@ -882,8 +882,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </UiToggle>
             <p class="mt-1 text-xs text-if-faint">
               Off (default): your real data is only filled after you click the fill button. On:
-              fields with a "Real" policy are filled when the page loads, without a click; highly sensitive
-              fields always ask. A malicious site can capture your real data without you seeing it. Leave this
+              fields with a "Real" policy are filled when the page loads, without a click, except your
+              national ID. A malicious site can capture your real data without you seeing it. Leave this
               off unless you trust the sites you visit.
             </p>
           </div>

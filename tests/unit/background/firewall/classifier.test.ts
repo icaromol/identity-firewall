@@ -45,10 +45,10 @@ describe('classifyField', () => {
     expect(result.parts).toBeUndefined();
   });
 
-  it('falls back to a name/id regex when type and autocomplete give no signal: id="cpf" -> nationalId, highlySensitive', () => {
+  it('falls back to a name/id regex when type and autocomplete give no signal: id="cpf" -> nationalId, sensitive', () => {
     const result = classifyField(field({ id: 'cpf' }));
     expect(result.fieldType).toBe('nationalId');
-    expect(result.sensitivity).toBe('highlySensitive');
+    expect(result.sensitivity).toBe('sensitive');
   });
 
   it('matches Portuguese synonyms with diacritics: name="endereço" -> the whole address, joined', () => {

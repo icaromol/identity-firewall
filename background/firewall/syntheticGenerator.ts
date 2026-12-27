@@ -1,8 +1,5 @@
 // Generates the Synthetic ("plausible but fabricated") values
 // data-model.md/privacy-model.md define.
-// Never called for 'nationalId' -- responseAvailability.ts never offers
-// Synthetic for a highlySensitive field, so reaching the guard below is a
-// real caller bug, not a case to silently paper over.
 
 import type { SelectOption } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
@@ -90,13 +87,23 @@ const pick = <T>(list: T[], n: number): T => list[n % list.length] as T;
 const digits = (n: number, length: number) => String(n % 10 ** length).padStart(length, '0');
 const two = (n: number) => String(n).padStart(2, '0');
 
+const cpfDigit = (base: string) =>
+  (([...base].reduce((sum, d, i) => sum + Number(d) * (base.length + 1 - i), 0) * 10) % 11) % 10;
+
+// CPF-shaped test number: it starts with 000 and its last check digit is always
+// wrong, so it can never be anyone's real CPF (ADR-032).
+const testNationalId = (n: number) => {
+  const base = `000${digits(n, 6)}`;
+  const first = cpfDigit(base);
+  const wrong = (cpfDigit(`${base}${first}`) + 1) % 10;
+  return `000.${base.slice(3, 6)}.${base.slice(6)}-${first}${wrong}`;
+};
+
 // Each generator gets 32 bits that are stable for this (site, field).
-const GENERATORS: Record<
-  Exclude<PersonalDataFieldName, 'email' | 'nationalId'>,
-  (n: number) => string
-> = {
+const GENERATORS: Record<Exclude<PersonalDataFieldName, 'email'>, (n: number) => string> = {
   firstName: (n) => pick(FIRST_NAMES, n),
   lastName: (n) => pick(LAST_NAMES, n),
+  nationalId: testNationalId,
   birthDate: (n) =>
     `${1960 + (n % 41)}-${two(1 + (Math.floor(n / 41) % 12))}-${two(1 + (Math.floor(n / 492) % 28))}`,
   gender: (n) => pick(GENDERS, n),
@@ -122,11 +129,6 @@ export async function generateSyntheticValue(
   salt?: Uint8Array,
   options?: SelectOption[],
 ): Promise<string> {
-  if (fieldType === 'nationalId') {
-    throw new Error(
-      'generateSyntheticValue called for nationalId -- responseAvailability.ts should never offer Synthetic for a highlySensitive field',
-    );
-  }
   const token = await deriveSyntheticToken(rootSecret, origin, fieldType, salt);
   if (fieldType === 'email') {
     // .invalid is the RFC 2606 reserved TLD -- guaranteed

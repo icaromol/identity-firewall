@@ -35,8 +35,8 @@ only leave the vault after the user's own click on a choice they could see
    - No vault: nothing is drawn.
    - Locked: every field recognised without the vault gets a button; its menu asks the user to
      unlock from the toolbar button.
-   - A highly sensitive field (national ID) has no choice, and keeps its button: its menu says to
-     fill real data from the toolbar button. Any other field with no choice gets no button.
+   - Every recognised profile field has at least the Fake choice, national ID included
+     ([ADR-032](ADR-032-fake-national-id.md)).
    - Nothing here depends on what is saved: the buttons, the choices and the menu are the same
      with an empty vault and a full one.
    - Above the choices the menu names the data they would fill (the profile field, or the parts
@@ -81,8 +81,8 @@ only leave the vault after the user's own click on a choice they could see
    been unlocked meanwhile). The popup and the automatic fill still use the scan at load only.
 8. **Rules.** A choice here is the user's explicit click, like Submit in the popup, so stored
    rules and the default behaviour do not change what it offers. Nothing is filled automatically
-   by this path: the automatic fill, the "Fill real data automatically" toggle, Safe Mode and the
-   handling of national ID are unchanged.
+   by this path: the automatic fill, the "Fill real data automatically" toggle and Safe Mode are
+   unchanged.
 
 9. **Fill the whole form.** The button at the top of a form is [ADR-030](ADR-030-fill-all-button.md).
 

@@ -148,7 +148,7 @@ page loads.
 
 It also draws a "Fill with ID Firewall" button above each such form. One click on it writes, into
 the form's visible fields, the fake values and aliases your rules and your default behaviour would
-preselect in the popup. A field whose answer is real data, and a national ID, are left empty. The
+preselect in the popup. A field whose answer is real data is left empty. The
 extension then lists in the page which field labels it filled, which failed, which were left for
 you to fill from the toolbar button and which required fields you must fill by hand. No value is
 in that list, and the Privacy Ledger records the fill like any other.
