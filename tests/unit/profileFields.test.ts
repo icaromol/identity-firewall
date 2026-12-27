@@ -13,6 +13,7 @@ import { codeKeyOf, itemKey } from '../../background/vault/stamps';
 import type { DetectedField, SelectOption } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import {
+  NEVER_AUTO_REAL_FIELDS,
   PERSONAL_DATA_FIELD_DEFAULT_ACTION,
   PERSONAL_DATA_FIELD_LABELS,
   PERSONAL_DATA_FIELD_SENSITIVITY,
@@ -88,7 +89,7 @@ describe('the full profile', () => {
       expect(PERSONAL_DATA_FIELD_SENSITIVITY[key]).toBeTruthy();
       expect(PERSONAL_DATA_FIELD_DEFAULT_ACTION[key]).toBeTruthy();
     }
-    expect(PERSONAL_DATA_FIELD_SENSITIVITY.nationalId).toBe('highlySensitive');
+    expect(PERSONAL_DATA_FIELD_SENSITIVITY.nationalId).toBe('sensitive');
   });
 });
 
@@ -177,8 +178,9 @@ describe('classifying the profile', () => {
     ]);
   });
 
-  it('keeps national ID highly sensitive', () => {
-    expect(classifyField(field({ name: 'cpf' })).sensitivity).toBe('highlySensitive');
+  it('keeps the real national ID out of automatic fills', () => {
+    expect(classifyField(field({ name: 'cpf' })).fieldType).toBe('nationalId');
+    expect(NEVER_AUTO_REAL_FIELDS.has('nationalId')).toBe(true);
   });
 });
 
@@ -292,14 +294,12 @@ describe('a <select>', () => {
 });
 
 describe('synthetic values', () => {
-  it('exist for every field but national ID, stable per site', async () => {
+  it('exist for every field, stable per site', async () => {
     for (const fieldType of PersonalDataFieldNameSchema.options) {
-      if (fieldType === 'nationalId') continue;
       const value = await generateSyntheticValue(fieldType, origin, rootSecret, salt);
       expect(value).not.toBe('');
       expect(await generateSyntheticValue(fieldType, origin, rootSecret, salt)).toBe(value);
     }
-    await expect(generateSyntheticValue('nationalId', origin, rootSecret, salt)).rejects.toThrow();
   });
 
   it('differ between sites', async () => {

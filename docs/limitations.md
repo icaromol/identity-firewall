@@ -50,7 +50,7 @@ accepted. What you can do:
   written after you click, and the automatic fills are fake values.
 - Prefer synthetic or deny for sites you do not trust.
 - Be aware that with the toggle on, real values can be captured this way without a click.
-  National ID still asks.
+  Your real National ID is never filled this way.
 
 ## The buttons beside the fields
 
@@ -87,8 +87,9 @@ button, the choice and the field pass the visibility check
   check the name the menu shows. With "Fill real data automatically" on, a page may notice that
   a field a custom field claims was left empty.
 - **While the vault is locked**, the menu only asks you to unlock from the toolbar button.
-- **Nothing is not in the menu.** To send nothing, do not choose anything. A field with nothing to offer has
-  no button, except national ID, whose menu only sends you to the toolbar button.
+- **Nothing is not in the menu.** To send nothing, do not choose anything.
+- **The fake National ID does not validate.** It is CPF-shaped test data with wrong check digits
+  ([ADR-032](adr/ADR-032-fake-national-id.md)), so a form that checks the digits rejects it.
 
 ## The button above a form
 
@@ -102,7 +103,7 @@ buttons beside the fields, with these differences:
   even if you have saved no value for it, so the page cannot tell which you have saved.
 - **You do not see the answers first.** The panel under the button, the fields themselves and
   "What this site knows about you" show afterwards what happened.
-- **A required field it leaves for you.** A field the extension does not recognise, a national ID,
+- **A required field it leaves for you.** A field the extension does not recognise
   and any required field your rules or default behaviour answer with Nothing or Ask (all of them on a
   safe-mode site) are listed as "fill by hand". An optional field is blocked as it is everywhere.
 - **Layout.** The button sits above the form's top left corner, or in its top right corner when
@@ -188,9 +189,9 @@ frame.
   keeps their labels only.
 - **The default behaviour only preselects.** "Default for every field" on the
   Personal data tab (Alias and fake, Real, Ask or Nothing) sets what the popup starts on for a
-  field no rule answers. It never fills by itself: you still press the fill button. It does not
-  apply to national ID or to sites in Safe Mode, which start on Nothing, or blank when the
-  form requires the field, nor to optional fields, whose built-in answer is Nothing. A
+  field no rule answers. It never fills by itself: you still press the fill button. It never
+  preselects a real National ID, and does not apply to sites in Safe Mode, which start on
+  Nothing, or blank when the form requires the field, nor to optional fields, whose built-in answer is Nothing. A
   required field never starts on Nothing: where the setting would give Nothing it starts on a
   fake value. A rule you set always wins, a Nothing rule included. When a backup is imported
   into an existing vault, this device keeps its own default.

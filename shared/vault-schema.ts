@@ -26,7 +26,7 @@ export const Bytes32B64Schema = z.string().refine((value) => {
 }, 'must be base64 of exactly 32 bytes');
 
 // --- Sensitivity classification (data-model.md) ---
-export const SensitivityLevelSchema = z.enum(['public', 'private', 'sensitive', 'highlySensitive']);
+export const SensitivityLevelSchema = z.enum(['public', 'private', 'sensitive']);
 export type SensitivityLevel = z.infer<typeof SensitivityLevelSchema>;
 
 // --- Response types per field (data-model.md) ---
@@ -184,7 +184,7 @@ export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<PersonalDataFieldName, Sens
   firstName: 'sensitive',
   lastName: 'sensitive',
   birthDate: 'sensitive',
-  nationalId: 'highlySensitive',
+  nationalId: 'sensitive',
   gender: 'sensitive',
   email: 'private',
   phone: 'sensitive',
@@ -200,12 +200,16 @@ export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<PersonalDataFieldName, Sens
   jobTitle: 'private',
 };
 
+// The real value of these is never filled without the user choosing it, whatever
+// a rule, the default behaviour or "Fill real data automatically" says (ADR-032).
+export const NEVER_AUTO_REAL_FIELDS: ReadonlySet<PersonalDataFieldName> = new Set(['nationalId']);
+
 // --- Policy actions (Phase 4) ---
-// A policy needs to express more than the five ResponseTypes: Sensitive/
-// Highly-sensitive fields are meant to keep prompting even under a
+// A policy needs to express more than the five ResponseTypes: Sensitive
+// fields are meant to keep prompting even under a
 // "policy" (browser-architecture.md's own pipeline: "the user is only
 // prompted for fields the Policy Engine didn't already have a rule for,
-// OR that are flagged sensitive/highly sensitive") -- their own default
+// OR that are flagged sensitive") -- their own default
 // policy action IS "ask", not a sixth kind of disclosed value. 'ask' is
 // therefore a PolicyAction, never a ResponseType.
 export const PolicyActionSchema = z.union([ResponseTypeSchema, z.literal('ask')]);

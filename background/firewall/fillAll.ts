@@ -1,7 +1,7 @@
 // The "Fill with ID Firewall" button at the top of a form (ADR-030). It writes
 // what the popup would have preselected for each field -- the Policy Engine's
-// answer, then the default behaviour -- except real data and highly sensitive
-// fields, which it never writes. Custom fields stay in the popup.
+// answer, then the default behaviour -- except real data, which it never
+// writes. Custom fields stay in the popup.
 
 import type { Browser } from 'wxt/browser';
 import { getFieldKey } from '../../shared/fieldKey';
@@ -12,7 +12,6 @@ import type {
 } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import type { ResponseType } from '../../shared/vault-schema';
-import { PERSONAL_DATA_FIELD_SENSITIVITY } from '../../shared/vault-schema';
 import { siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
 import { defaultAction } from '../policy/defaultBehaviour';
@@ -21,7 +20,7 @@ import { relayAutofill } from '../policy/relayAutofill';
 import { resolveFieldPolicy } from '../policy/resolve';
 import { getPersonalData } from '../vault/personalData/storage';
 import { readVaultIndex } from '../vault/storage';
-import { classifyForm, partsOf } from './classifier';
+import { classifyForm } from './classifier';
 import { loadPolicyContext, planFills } from './handler';
 import { senderTab } from './inPage';
 import { availableResponses } from './responseAvailability';
@@ -47,11 +46,6 @@ function preselected(
 ): ResponseType | null {
   if (!field.fieldType) return null;
   const recognized = { ...field, fieldType: field.fieldType };
-  if (
-    partsOf(recognized).some((part) => PERSONAL_DATA_FIELD_SENSITIVITY[part] === 'highlySensitive')
-  ) {
-    return null;
-  }
   const available = availableResponses(field.fieldType, true);
   const isHighTrust = policy.isHighTrustOrigin(origin);
   let action = resolveFieldPolicy(

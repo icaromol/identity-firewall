@@ -10,7 +10,7 @@ import type {
   PolicyRule,
   ResponseType,
 } from '../../shared/vault-schema';
-import { PERSONAL_DATA_FIELD_SENSITIVITY } from '../../shared/vault-schema';
+import { NEVER_AUTO_REAL_FIELDS } from '../../shared/vault-schema';
 import { type FieldShape, partsOf } from '../firewall/classifier';
 
 // A required field never starts on Deny: where nothing may be preselected it
@@ -35,14 +35,13 @@ export function defaultAction(
       parts.includes(p.fieldType) &&
       (p.scope.kind === 'global' || normalizeOrigin(p.scope.origin) === normalized),
   );
-  const highlySensitive = parts.some(
-    (p) => PERSONAL_DATA_FIELD_SENSITIVITY[p] === 'highlySensitive',
-  );
-  if (ruled || highlySensitive) return nothing;
+  if (ruled) return nothing;
 
   if (behaviour === 'ask') return 'ask';
   const fake = field.fieldType === 'email' ? 'alias' : 'synthetic';
   const wanted = behaviour === 'aliasAndFake' ? fake : behaviour;
+  // A real national ID is never preselected: the user picks it (ADR-032).
+  if (wanted === 'real' && parts.some((p) => NEVER_AUTO_REAL_FIELDS.has(p))) return nothing;
   if (available.includes(wanted) && !(required && wanted === 'deny')) return wanted;
   if (!required) return 'deny';
   return available.includes(fake) ? fake : 'ask';

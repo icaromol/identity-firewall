@@ -247,7 +247,18 @@ describe('computeAutoApply', () => {
     expect(result.fills.map((f) => f.fieldTypes)).toEqual([['firstName'], ['email'], ['phone']]);
   });
 
-  it('keeps a highly sensitive field on "ask" even with the real opt-in', async () => {
+  it('fills a fake national ID under a "synthetic" rule, never the saved one', async () => {
+    const result = await computeAutoApply('https://example.com', form([field('nationalId')]), {
+      ...baseContext,
+      autoFillReal: true,
+      policies: [{ scope: { kind: 'global' }, fieldType: 'nationalId', action: 'synthetic' }],
+      personalData: { nationalId: '52998224725' } as PersonalData,
+    });
+
+    expect(result.fills.map((f) => f.value)).toEqual([expect.stringMatching(/^000\./)]);
+  });
+
+  it('keeps a real national ID on "ask" even with the real opt-in', async () => {
     const result = await computeAutoApply('https://example.com', form([field('nationalId')]), {
       ...baseContext,
       autoFillReal: true,

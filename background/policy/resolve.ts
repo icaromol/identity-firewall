@@ -8,8 +8,8 @@
 import { normalizeOrigin } from '../../shared/origin';
 import type { PersonalDataFieldName, PolicyAction, PolicyRule } from '../../shared/vault-schema';
 import {
+  NEVER_AUTO_REAL_FIELDS,
   PERSONAL_DATA_FIELD_DEFAULT_ACTION,
-  PERSONAL_DATA_FIELD_SENSITIVITY,
 } from '../../shared/vault-schema';
 import { type FieldShape, partsOf } from '../firewall/classifier';
 
@@ -90,15 +90,9 @@ export function resolvePolicy(
       fieldType === 'email' && baseline === 'ask' && aliasProviderConfigured ? 'alias' : baseline;
   }
 
-  // A highly-sensitive field (nationalId) can NEVER auto-resolve to a
-  // real or fabricated value via a stored policy, no matter what that
-  // rule says -- clamped to 'ask' here, not left to responseAvailability.ts
-  // downstream to catch. A PolicyRule could otherwise let this project's
-  // most consequential field be silently disclosed on every visit with
-  // zero friction, since Phase 5's biometric gate (the OTHER half of
-  // data-model.md's "Ask + biometric" default) doesn't exist yet -- a
-  // stored 'deny' rule is still honored, since denying is never unsafe.
-  if (PERSONAL_DATA_FIELD_SENSITIVITY[fieldType] === 'highlySensitive' && action !== 'deny') {
+  // The real value of a national ID is never an automatic answer, even with a
+  // stored rule that says so (ADR-032). A fake value or nothing may be.
+  if (NEVER_AUTO_REAL_FIELDS.has(fieldType) && action !== 'synthetic' && action !== 'deny') {
     return 'ask';
   }
 

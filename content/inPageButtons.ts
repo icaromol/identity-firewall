@@ -59,8 +59,6 @@ export const CHOICE_TEXT: Record<InPageChoice, { name: string; about: string }> 
 export const LOCKED_TEXT =
   'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.';
 export const FORM_BUTTON_TEXT = 'Fill with ID Firewall';
-// The menu of a field with no choice here, whether or not a value is saved.
-export const USE_ICON_TEXT = 'To fill real data, use the Identity Firewall toolbar button.';
 export const NOT_FILLED_TEXT =
   'Nothing was filled: the field is hidden or covered, or the page changed.';
 const NAVY = '#141f4d';
@@ -536,7 +534,7 @@ export function installInPageButtons(
       return;
     }
     const field = state.fields.find((f) => f.formIndex === at.formIndex && f.key === at.key);
-    if (field) openMenu(t, field, ...(field.choices.length > 0 ? [] : [USE_ICON_TEXT]));
+    if (field) openMenu(t, field);
     else void refresh();
   }
 

@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 438ed3aba0e140847cd8521b77c5560cebbd162cd5da091714689370c5531c7f
+source: 8491e9aefc4e06780d0299268bf61a89282ddeb193a8b4aced015d7337a73ee3
 ---
 
 # Privacidade
@@ -159,8 +159,8 @@ automatically" ligado (vem desligado), ele escreve valores reais quando a págin
 
 Ele também desenha um botão "Fill with ID Firewall" acima de cada formulário desses. Um clique nele
 escreve, nos campos visíveis do formulário, os valores falsos e aliases que suas regras e seu
-comportamento padrão pré-selecionariam no popup. Um campo cuja resposta é dado real, e um documento
-de identificação, ficam vazios. A extensão então lista na página quais rótulos de campo preencheu,
+comportamento padrão pré-selecionariam no popup. Um campo cuja resposta é dado real fica
+vazio. A extensão então lista na página quais rótulos de campo preencheu,
 quais falharam, quais ficaram para você preencher pelo botão da barra de ferramentas e quais campos
 obrigatórios você precisa preencher à mão. Nenhum valor está nessa lista, e o Privacy Ledger registra
 o preenchimento como qualquer outro.

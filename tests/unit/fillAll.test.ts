@@ -103,8 +103,8 @@ describe('IN_PAGE_FILL_ALL', () => {
 
     const reply = await fillAll();
 
-    expect(Object.keys(sentValues(relay))).toEqual(['1:last-name']);
-    expect(reply.filled).toEqual(['Last name']);
+    expect(Object.keys(sentValues(relay))).toEqual(['1:last-name', '2:nationalId']);
+    expect(reply.filled).toEqual(['Last name', 'National ID']);
     expect(reply.useIcon).toEqual(['First name']);
     expect(reply.failed).toEqual([]);
     expect(JSON.stringify(relay.mock.calls)).not.toContain('Ada');
@@ -137,13 +137,14 @@ describe('IN_PAGE_FILL_ALL', () => {
     const relay = contentWritesAll();
     const reply = await fillAll();
     const values = sentValues(relay);
-    expect(Object.keys(values)).toEqual(['0:first-name', '1:last-name']);
+    expect(Object.keys(values)).toEqual(['0:first-name', '1:last-name', '2:nationalId']);
     expect(values['0:first-name']).not.toBe('Ada');
     expect(values['1:last-name']).not.toBe('Lovelace');
-    expect(reply.filled).toEqual(['First name', 'Last name']);
+    expect(values['2:nationalId']).toMatch(/^000\./);
+    expect(reply.filled).toEqual(['First name', 'Last name', 'National ID']);
   });
 
-  it('never fills a highly sensitive field, not even through a rule that says Real', async () => {
+  it('never writes a real national ID, not even through a rule that says Real', async () => {
     await setPolicy({ scope: { kind: 'global' }, fieldType: 'nationalId', action: 'real' });
     const relay = contentWritesAll();
 
@@ -210,7 +211,7 @@ describe('IN_PAGE_FILL_ALL', () => {
     const reply = await fillAll();
 
     expect(reply.filled).toEqual(['First name']);
-    expect(reply.failed).toEqual(['Last name']);
+    expect(reply.failed).toEqual(['Last name', 'National ID']);
     expect(reply.byHand).not.toContain('Last name');
     const entry = (await readVaultIndex()).privacyLedger[0];
     expect(entry?.disclosedFields).toEqual({ firstName: 'synthetic' });

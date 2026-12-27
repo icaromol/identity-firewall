@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { availableResponses } from '../../../../background/firewall/responseAvailability';
 
 describe('availableResponses', () => {
-  it('offers only Real and Deny for nationalId (highly sensitive), never fabricated values', () => {
-    expect(availableResponses('nationalId', true)).toEqual(['real', 'deny']);
+  it('offers a fake value for nationalId, like any other profile field, and no alias', () => {
+    expect(availableResponses('nationalId', true)).toEqual(['real', 'synthetic', 'deny']);
   });
 
   it('offers Real/Synthetic/Deny for sensitive fields (first name, phone, street, birthDate)', () => {
@@ -22,6 +22,6 @@ describe('availableResponses', () => {
 
   it('omits Real when there is no real value to disclose', () => {
     expect(availableResponses('firstName', false)).toEqual(['synthetic', 'deny']);
-    expect(availableResponses('nationalId', false)).toEqual(['deny']);
+    expect(availableResponses('nationalId', false)).toEqual(['synthetic', 'deny']);
   });
 });

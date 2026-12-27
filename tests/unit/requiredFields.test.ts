@@ -276,16 +276,20 @@ describe('a required field with a known type never starts on Deny', () => {
     expect(decisions).toEqual([...Array(6).fill(undefined), 'deny', undefined]);
   });
 
-  it('asks visibly for a required national ID', () => {
+  it('starts a required national ID on a fake value, and blank under Real', () => {
     const form = classifyForm({
       formIndex: 0,
       action: null,
       method: null,
       fields: [{ ...plain, name: 'cpf', required: true }],
     });
-    for (const behaviour of ['aliasAndFake', 'real', 'deny'] as const) {
+    for (const [behaviour, expected] of [
+      ['aliasAndFake', 'synthetic'],
+      ['real', undefined],
+      ['deny', 'synthetic'],
+    ] as const) {
       setActivePinia(createPinia());
-      expect(openPopup(form, behaviour, { nationalId: '123' }).decisions).toEqual([undefined]);
+      expect(openPopup(form, behaviour, { nationalId: '123' }).decisions).toEqual([expected]);
     }
   });
 
@@ -301,23 +305,18 @@ describe('Fill by hand', () => {
     expect(store.fillByHand(store.forms[0] as ClassifiedForm)).toEqual(['Annual volume *']);
   });
 
-  it('lists a required field that has no value to give, and not an optional one', () => {
+  it('does not list a national ID with nothing saved: a fake value answers it', () => {
     const form = classifyForm({
       formIndex: 0,
       action: null,
       method: null,
       fields: [
         { ...plain, name: 'cpf', required: true, label: 'CPF' },
-        { ...plain, name: 'documento', label: 'Documento' },
         { ...plain, name: 'notes', label: 'Notes' },
       ],
     });
     const { store } = openPopup(form, 'aliasAndFake', {});
-    expect(store.fillByHand(form)).toEqual(['CPF']);
-    setActivePinia(createPinia());
-    expect(openPopup(form, 'aliasAndFake', { nationalId: '123' }).store.fillByHand(form)).toEqual(
-      [],
-    );
+    expect(store.fillByHand(form)).toEqual([]);
   });
 
   it('lists a radio group once, and never a button or a hidden input', () => {

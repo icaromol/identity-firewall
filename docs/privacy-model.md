@@ -50,8 +50,7 @@ A site requesting seven fields might surface like this:
 │                                    │
 │ ✓ Email             private        │
 │ ✓ Name              sensitive      │
-│ ⚠ National ID (CPF) highly         │
-│   sensitive                        │
+│ ⚠ National ID (CPF) sensitive      │
 │ ? Phone             optional       │
 │ ? Birth date        optional       │
 │ ? Gender            optional       │
@@ -87,7 +86,7 @@ Both are expressions of the same rule: **required fields get reviewed and consci
 
 ## The four response types
 
-For each field the user chooses to act on, the Firewall supports four distinct response types — not just yes/no. Real, Synthetic, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is only ever offered as Real or Deny, never Synthetic.
+For each field the user chooses to act on, the Firewall supports four distinct response types — not just yes/no. Real, Synthetic, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is offered as Real, Synthetic or Deny, never Alias ([ADR-032](adr/ADR-032-fake-national-id.md)).
 
 ### 🟢 Real
 
@@ -146,7 +145,7 @@ Certain sites are meant to be treated as **high trust / sensitive**. Examples: `
 **Planned:** automatic detection of such sites via domain, TLS certificate, or community-maintained lists. None of that exists. The warning above appears only because the user turned safe mode on, and it does not claim any detection happened. Detection would need an external data source, which this project does not have and, per [ADR-001](adr/ADR-001-local-first.md) and [ADR-007](adr/ADR-007-no-server-dependency.md), should not depend on.
 
 ```text
-⚠️ Highly sensitive service
+⚠️ Sensitive service
 
 Requesting:
 National ID (CPF)
@@ -225,7 +224,7 @@ This turns the product from "where are my passwords?" into something considerabl
 
 Re-authorizing every field on every site would make the Firewall unusable. The **Policy Engine** holds user-defined default rules per field type so the user is interrupted only when a request falls **outside** their standing policy.
 
-Resolution order, per field: safe mode (always Ask) → a rule scoped to that origin → a global rule for that field type → the baseline below. A field that looks optional and has no stored rule resolves to Deny. A field that looks required (the `required` attribute, `aria-required` or an asterisk in its label) and has no stored rule never starts on Deny: the baseline asks, and the popup starts it on the default behaviour's answer, a fake one where that would be Deny, or a blank picker for National ID and on a safe-mode site ([ADR-027](adr/ADR-027-default-behaviour.md)). A stored rule for National ID can only be Deny; anything else is clamped to Ask. Global rules are editable per field in the Dashboard's Personal Data tab. Per-origin rules exist in the engine and the messages (`SET_POLICY`), but no UI creates them yet.
+Resolution order, per field: safe mode (always Ask) → a rule scoped to that origin → a global rule for that field type → the baseline below. A field that looks optional and has no stored rule resolves to Deny. A field that looks required (the `required` attribute, `aria-required` or an asterisk in its label) and has no stored rule never starts on Deny: the baseline asks, and the popup starts it on the default behaviour's answer, a fake one where that would be Deny, or a blank picker on a safe-mode site, or for National ID when the default is Real ([ADR-027](adr/ADR-027-default-behaviour.md)). A stored rule for National ID can be Fake or Nothing; a Real rule is clamped to Ask ([ADR-032](adr/ADR-032-fake-national-id.md)). Global rules are editable per field in the Dashboard's Personal Data tab. Per-origin rules exist in the engine and the messages (`SET_POLICY`), but no UI creates them yet.
 
 The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.ts`:
 
@@ -237,7 +236,7 @@ The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.
 | Street, number, complement, postal code | Sensitive | Ask |
 | Website, city, company, job title | Private | Ask |
 | State, country | Public | Ask |
-| National ID (CPF) | Highly sensitive | Ask (the planned "+ biometric" gate does not exist) |
+| National ID (CPF) | Sensitive | Ask (the planned "+ biometric" gate does not exist) |
 
 Language and official-document fields appeared in the original design table. None of them is a stored field today.
 
@@ -253,11 +252,11 @@ Policies
 Automatic decision — only asks what falls outside the rules
 ```
 
-Field sensitivity classification itself (what makes a field Public vs. Private vs. Sensitive vs. Highly Sensitive) is owned by [data-model.md](data-model.md); the Policy Engine consumes that classification to decide default behavior.
+Field sensitivity classification itself (what makes a field Public vs. Private vs. Sensitive) is owned by [data-model.md](data-model.md); the Policy Engine consumes that classification to decide default behavior.
 
 ## Sensitivity-based authorization levels (planned)
 
-**Planned, not implemented.** The code classifies each field by sensitivity (public / private / sensitive / highlySensitive) and the sensitivity drives the Policy Engine's defaults, but no authorization gate exists: no PIN, no biometric prompt, and no scope bundles. Biometric authorization is Part B of Phase 7 in [roadmap.md](roadmap.md). The only access control on the vault today is unlocking it with a passkey or passphrase, plus auto-lock.
+**Planned, not implemented.** The code classifies each field by sensitivity (public / private / sensitive) and the sensitivity drives the Policy Engine's defaults, but no authorization gate exists: no PIN, no biometric prompt, and no scope bundles. Biometric authorization is Part B of Phase 7 in [roadmap.md](roadmap.md). The only access control on the vault today is unlocking it with a passkey or passphrase, plus auto-lock.
 
 The design ties every disclosure decision to an authorization level (classification table itself lives in [data-model.md](data-model.md)):
 

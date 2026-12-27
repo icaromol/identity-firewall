@@ -67,15 +67,15 @@ extension recognized. It recognizes the fields of your profile, from the field's
 `autocomplete`, name and id, and otherwise from its visible label, in English and
 Portuguese. Other fields on the form are left alone. Each row has an icon for the kind of data and the page's label. Under it, when
 they apply: the type in plain words ("First name", "E-mail", left out when the label already
-says it), "Highly sensitive" and "optional" if the form does not seem to require it. The same words are
+says it) and "optional" if the form does not seem to require it. The same words are
 used for the answers everywhere in the popup and the Dashboard: Real, Alias, Fake, Nothing and Ask. A field counts
 as required when it has the `required` attribute, `aria-required` or an asterisk in its
 label.
 
 **Fill by hand** lists, by their label, the required fields the extension has nothing to
 fill with: ones it does not recognize (an "Annual volume" dropdown, a terms checkbox) and
-ones that can only be denied (a national ID you have not saved). Type or pick those
-yourself.
+ones that can only be denied (a custom field on a dropdown that does not offer your value).
+Type or pick those yourself.
 
 Some fields hold more than one thing. A single full-name field receives your first and
 last name joined with a space, and a single address field receives the address parts
@@ -96,7 +96,8 @@ For each field you pick one answer:
 | Nothing | Sends nothing. The field is left empty. |
 | Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
 
-National ID is highly sensitive: it only offers Real or Nothing, never a fake.
+For National ID, Fake is test data in the shape of a CPF (`000.123.456-XX`) with wrong check
+digits, so it can never be anyone's real number; a site that validates the digits rejects it.
 
 **E-mail aliases.** Choosing Alias before you have connected shows a box in the popup:
 create a free addy.io account and an API key there, press **Authorise access to
@@ -119,9 +120,9 @@ for fields without a rule):
 **Alias and fake** (the default: an alias for e-mail, a Fake value for everything
 else), **Real**, **Ask** (the picker is left blank) or **Nothing**. This only pre-selects:
 nothing is filled until you press the fill button, and a Real value still needs that press.
-Your own rules always win. National ID and sites in safe mode are never pre-selected with
-a value: a required field there starts blank, so you choose, and an optional one starts on
-Nothing, as do other optional fields. A required field never starts on Nothing without a rule
+Your own rules always win. A real National ID is never pre-selected, and sites in safe mode are
+never pre-selected with a value: a required field there starts blank, so you choose, and an
+optional one starts on Nothing, as do other optional fields. A required field never starts on Nothing without a rule
 of yours: if your default is Nothing, or the Real answer is not offered, it starts on the
 alias or the Fake value instead. An optional field whose Real answer is not offered
 starts on Nothing. The setting is kept in your vault, so a backup carries it.
@@ -153,15 +154,14 @@ extension recognizes (when there is no room there, above the field's right end, 
 top of the window). It also appears
 on forms the page adds after it loaded, which the popup does not list. Click it, then pick
 **Alias** or **Fake** in the menu that opens. Alias is listed only for
-e-mail, once addy.io is connected or the site already has an alias; national ID has neither.
+e-mail, once addy.io is connected or the site already has an alias.
 **Real is not offered in the page**: to send real data, open the popup from the toolbar button.
 The buttons do not look at your custom fields: a field that is one of yours but looks like a
 profile field (a custom "Mother name" looks like a full name) may get a button that offers a fake
 profile value. Answer your custom fields in the popup. Above the choices the menu names the data
 that would be filled (for example **First name**), whatever the page calls the field: check it.
-A national ID field keeps its button, and its menu only sends you to the toolbar button. The
-buttons and menus look the same whatever you have saved. To send nothing, close the menu (click
-elsewhere or press Escape).
+The buttons and menus look the same whatever you have saved. To send nothing, close the menu
+(click elsewhere or press Escape).
 
 Only the field you chose is filled, with that one value, and it is recorded in "What this
 site knows about you" like a fill from the popup. Your rules and default behaviour do
@@ -181,7 +181,7 @@ Above each form with recognized fields (in its top right corner when the form st
 of the page) there is a **Fill with ID Firewall** button. One click fills every recognized
 field with what the popup would have preselected for it: your rule for that field if there is
 one, otherwise your default behaviour (section 4). That means a field set to Ask or Nothing is
-left empty, an optional field stays blocked, a national ID is never filled, and on a site in
+left empty, an optional field stays blocked, and on a site in
 safe mode nothing is filled. **A Real value is never written by this button**: a field your rule
 or default behaviour sets to Real stays empty, whether or not you saved a value, and is listed for
 you to fill from the toolbar button. The popup lists only the forms found when the page loaded.
@@ -216,8 +216,8 @@ How an answer is chosen for a field, in order:
 4. If the field looks optional: Nothing.
 5. The built-in default above.
 
-National ID never resolves automatically to a real value. Unless the rule is Nothing, it
-still asks.
+National ID never resolves automatically to a real value: with a Real rule it still asks. A
+Fake or Nothing rule applies to it like to any other field.
 
 If every recognized field on a form has an answer other than Ask, the form is handled
 without the popup. If even one field still needs an answer, nothing is filled
@@ -259,7 +259,7 @@ off screen. A field that needs scrolling is not filled automatically, but pressi
 
 Dashboard, **Settings** tab, **Fill real data automatically**. It is off by default.
 When on, fields whose rule is Real are filled when the page loads, without a click.
-National ID still asks.
+Your real National ID is never filled this way.
 
 The risk: a malicious page can contain a field that is invisible to you but looks
 visible to the extension's check, and read what is written into it. With this toggle on,

@@ -53,8 +53,7 @@ const join = (parts: PersonalDataFieldName[], values: string[]): string | null =
 // Resolves one field's chosen ResponseType into the concrete value to
 // autofill, or null meaning "fill/send nothing." Only ever called with a
 // ResponseType responseAvailability.ts actually offered for that field --
-// callers are expected to gate on availableResponses() first, same
-// invariant syntheticGenerator.ts's own nationalId guard relies on.
+// callers are expected to gate on availableResponses() first.
 //
 // async since ADR-016 (Phase 5 M6): the 'synthetic' branch derives its
 // value deterministically per (origin, fieldType) via Web Crypto's HKDF,
