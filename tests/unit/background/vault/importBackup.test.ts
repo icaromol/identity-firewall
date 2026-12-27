@@ -112,7 +112,9 @@ describe('importing a backup into an existing vault', () => {
     // A site both sent a fake value to: this device's stays until the user picks.
     expect(await fakeEmail(BOTH)).toBe(myBoth);
     const [difference] = await vault.listDivergences();
-    expect(difference).toMatchObject({ local: myBoth, other: theirBoth, hasPassword: false });
+    expect(difference?.local).toContain(myBoth);
+    expect(difference?.other).toContain(theirBoth);
+    expect(difference?.hasPassword).toBe(false);
 
     await vault.resolveDivergences([difference?.id as string], 'other');
     expect(await fakeEmail(BOTH)).toBe(theirBoth);
@@ -491,7 +493,7 @@ describe('every other version is its own difference', () => {
 
     expect(await vault.previewBackupImport(fa, FILE_PASS)).toContainEqual({
       kind: 'conflict',
-      label: `Fake e-mail for ${BOTH}`,
+      label: `Fake values for ${BOTH}`,
     });
     await importFile(fa);
 
@@ -875,5 +877,89 @@ describe('a kept value survives the other device keeping its own', () => {
 
     expect((await vault.getPersonalData()).phone).toBe('1');
     expect(await vault.listDivergences()).toHaveLength(1);
+  });
+});
+
+describe('fake values other than the e-mail', () => {
+  async function fake(field: 'phone' | 'street'): Promise<string> {
+    const { index } = await vault.readSnapshot();
+    const { rootSecret, salt } = vault.siteSecret(index, BOTH);
+    return vault.generateSyntheticValue(field, BOTH, rootSecret, salt);
+  }
+
+  for (const sent of ['phone', 'street'] as const) {
+    it(`keeps the fake ${sent} the site was given, on a new vault`, async () => {
+      await vault.recordDisclosure(BOTH, [sent], { [sent]: 'synthetic' }, []);
+      const before = await fake(sent);
+      const file = await exportFile();
+
+      await newVault();
+      await importFile(file);
+
+      expect(await fake(sent)).toBe(before);
+    });
+  }
+
+  it('lists a site both vaults sent a fake phone, showing both sides', async () => {
+    const send = () => vault.recordDisclosure(BOTH, ['phone'], { phone: 'synthetic' }, []);
+    await send();
+    const theirs = await fake('phone');
+    const file = await exportFile();
+
+    await newVault();
+    await send();
+    const mine = await fake('phone');
+    await importFile(file);
+
+    expect(await fake('phone')).toBe(mine);
+    const [difference] = await vault.listDivergences();
+    expect(difference?.label).toBe(`Fake values for ${BOTH}`);
+    expect(difference?.local).toContain(mine);
+    expect(difference?.other).toContain(theirs);
+  });
+});
+
+describe('custom fields after a join', () => {
+  const add = async (prefix: string, amount: number) => {
+    for (let i = 0; i < amount; i++) {
+      await vault.saveCustomField({ label: `${prefix}${i}`, value: 'x' });
+    }
+  };
+
+  it('keeps every custom field of both vaults, past the limit for adding one', async () => {
+    await add('a', 60);
+    const file = await exportFile();
+    await newVault();
+    await add('b', 60);
+
+    expect(await vault.previewBackupImport(file, FILE_PASS)).toHaveLength(60);
+    await importFile(file);
+
+    const fields = (await vault.getPersonalData()).customFields ?? [];
+    expect(fields).toHaveLength(120);
+    await expect(vault.saveCustomField({ label: 'one more', value: 'x' })).rejects.toThrow(
+      /At most 100/,
+    );
+    const first = fields[0];
+    if (!first) throw new Error('no field');
+    await expect(vault.saveCustomField({ ...first, value: 'y' })).resolves.toBeTruthy();
+  }, 60_000);
+
+  it('can still edit the value of two fields that arrived with one label', async () => {
+    await vault.saveCustomField({ label: 'Passport', value: 'A' });
+    const file = await exportFile();
+    await newVault();
+    await vault.saveCustomField({ label: 'Passport', value: 'B' });
+    await importFile(file);
+
+    const fields = (await vault.getPersonalData()).customFields ?? [];
+    expect(fields).toHaveLength(2);
+    for (const field of fields) {
+      await expect(vault.saveCustomField({ ...field, value: 'NEW' })).resolves.toBeTruthy();
+    }
+    const [first] = fields;
+    if (!first) throw new Error('no field');
+    await vault.saveCustomField({ ...first, label: 'Old passport', value: 'NEW' });
+    await expect(vault.saveCustomField({ ...first, label: 'passport' })).rejects.toThrow(/already/);
   });
 });

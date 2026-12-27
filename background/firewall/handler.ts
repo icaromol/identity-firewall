@@ -1,19 +1,15 @@
 import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
-import { getFieldKey } from '../../shared/fieldKey';
+import { getFieldKey, getPendingKey } from '../../shared/fieldKey';
 import type {
   ClassifiedForm,
   GetPendingRequestMessage,
   GetPendingRequestResponse,
+  PendingRequest,
   SubmitFieldDecisionsMessage,
   SubmitFieldDecisionsResponse,
 } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
-import type {
-  PersonalData,
-  PersonalDataFieldName,
-  PolicyAction,
-  ResponseType,
-} from '../../shared/vault-schema';
+import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
 import { addyStatus } from '../alias/handler';
 import { findSiteAlias, getOrCreateSiteAlias } from '../alias/storage';
 import { siteSecret } from '../identity/siteRoot';
@@ -45,23 +41,57 @@ async function loadPolicyContext() {
   };
 }
 
-// One entry per distinct fieldType actually present in `forms` -- two
-// fields sharing a fieldType always share the same availability, so this
-// avoids recomputing (and re-sending) the identical array once per field.
-function computeAvailableResponses(
+// Each field is answered on its own: two of one type can differ in being
+// required, in the parts they hold and in what is on file for those parts.
+function computeFieldAnswers(
+  origin: string,
   forms: ClassifiedForm[],
   personalData: PersonalData,
-): Partial<Record<PersonalDataFieldName, ResponseType[]>> {
-  const result: Partial<Record<PersonalDataFieldName, ResponseType[]>> = {};
+  policyContext: Awaited<ReturnType<typeof loadPolicyContext>>,
+): Pick<PendingRequest, 'availableResponses' | 'resolvedActions' | 'defaultActions'> {
+  const availableResponsesByKey: PendingRequest['availableResponses'] = {};
+  const resolvedActions: PendingRequest['resolvedActions'] = {};
+  const defaultActions: PendingRequest['defaultActions'] = {};
+  const isHighTrust = policyContext.isHighTrustOrigin(origin);
   for (const form of forms) {
-    for (const field of form.fields) {
-      if (!field.fieldType || result[field.fieldType]) continue;
+    for (const [index, field] of form.fields.entries()) {
+      if (!field.fieldType) continue;
+      const key = getPendingKey(form.formIndex, getFieldKey(field, index));
       const recognized = { ...field, fieldType: field.fieldType };
       const hasRealValue = disclosedParts(recognized, 'real', personalData).length > 0;
-      result[field.fieldType] = availableResponses(field.fieldType, hasRealValue);
+      const available = availableResponses(field.fieldType, hasRealValue);
+      availableResponsesByKey[key] = available;
+      const resolved = resolveFieldPolicy(
+        origin,
+        recognized,
+        policyContext.policies,
+        isHighTrust,
+        policyContext.aliasProviderConfigured,
+        field.apparentlyRequired,
+      );
+      resolvedActions[key] = resolved;
+      // 'debug', not 'info' -- same reasoning as autoApply.ts's own
+      // per-field policy log: this is the popup-preview path's equivalent
+      // of that same resolvePolicy call site, kept out of resolvePolicy
+      // itself for the same purity reason.
+      log('debug', 'Identity Firewall: policy resolved a field (popup path)', {
+        origin,
+        fieldType: field.fieldType,
+        action: resolved,
+      });
+      if (resolved !== 'ask') continue;
+      const preselected = defaultAction(
+        policyContext.defaultBehaviour,
+        origin,
+        recognized,
+        policyContext.policies,
+        isHighTrust,
+        available,
+      );
+      if (preselected) defaultActions[key] = preselected;
     }
   }
-  return result;
+  return { availableResponses: availableResponsesByKey, resolvedActions, defaultActions };
 }
 
 function computeAvailableCustomResponses(
@@ -73,70 +103,6 @@ function computeAvailableCustomResponses(
     result[id] = availableCustomResponses(
       personalData.customFields?.some((f) => f.id === id) ?? false,
     );
-  }
-  return result;
-}
-
-// Same one-entry-per-distinct-fieldType convention as
-// computeAvailableResponses above -- a known simplification: two fields
-// sharing a fieldType but differing apparentlyRequired within the SAME
-// form would share whichever's resolution came first. Rare in practice
-// (two recognized fields of the same type on one form), and the
-// AUTOMATIC path (background/policy/autoApply.ts) resolves each field
-// instance independently, so this only affects the popup's pre-fill
-// display, never an actual disclosure decision.
-function computeResolvedActions(
-  origin: string,
-  forms: ClassifiedForm[],
-  policyContext: Awaited<ReturnType<typeof loadPolicyContext>>,
-): Partial<Record<PersonalDataFieldName, PolicyAction>> {
-  const result: Partial<Record<PersonalDataFieldName, PolicyAction>> = {};
-  for (const form of forms) {
-    for (const field of form.fields) {
-      if (!field.fieldType || result[field.fieldType]) continue;
-      result[field.fieldType] = resolveFieldPolicy(
-        origin,
-        { ...field, fieldType: field.fieldType },
-        policyContext.policies,
-        policyContext.isHighTrustOrigin(origin),
-        policyContext.aliasProviderConfigured,
-        field.apparentlyRequired,
-      );
-      // 'debug', not 'info' -- same reasoning as autoApply.ts's own
-      // per-field policy log: this is the popup-preview path's equivalent
-      // of that same resolvePolicy call site, kept out of resolvePolicy
-      // itself for the same purity reason.
-      log('debug', 'Identity Firewall: policy resolved a field (popup path)', {
-        origin,
-        fieldType: field.fieldType,
-        action: result[field.fieldType],
-      });
-    }
-  }
-  return result;
-}
-
-function computeDefaultActions(
-  origin: string,
-  forms: ClassifiedForm[],
-  resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>,
-  availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>,
-  policyContext: Awaited<ReturnType<typeof loadPolicyContext>>,
-): Partial<Record<PersonalDataFieldName, PolicyAction>> {
-  const result: Partial<Record<PersonalDataFieldName, PolicyAction>> = {};
-  for (const field of forms.flatMap((form) => form.fields)) {
-    if (!field.fieldType || result[field.fieldType] || resolvedActions[field.fieldType] !== 'ask') {
-      continue;
-    }
-    const action = defaultAction(
-      policyContext.defaultBehaviour,
-      origin,
-      { ...field, fieldType: field.fieldType },
-      policyContext.policies,
-      policyContext.isHighTrustOrigin(origin),
-      availableResponses[field.fieldType] ?? [],
-    );
-    if (action) result[field.fieldType] = action;
   }
   return result;
 }
@@ -168,21 +134,11 @@ export async function handleGetPendingRequest(
   // same as the previous `null` response did -- no caller distinguished
   // the two.
   const { origin } = message.payload;
-  const availableResponses = computeAvailableResponses(forms, personalData);
-  const resolvedActions = computeResolvedActions(origin, forms, policyContext);
   return {
     forms,
     autoFilled: record?.autoFilled ?? [],
-    availableResponses,
     availableCustomResponses: computeAvailableCustomResponses(forms, personalData),
-    resolvedActions,
-    defaultActions: computeDefaultActions(
-      origin,
-      forms,
-      resolvedActions,
-      availableResponses,
-      policyContext,
-    ),
+    ...computeFieldAnswers(origin, forms, personalData, policyContext),
     isHighTrustOrigin: policyContext.isHighTrustOrigin(message.payload.origin),
     aliasReady:
       (await addyStatus(policyContext.aliasProviderConfig)).connected ||

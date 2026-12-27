@@ -10,8 +10,7 @@
 // is a new capability for the popup, used both to know which origin's
 // pending request to show and which tab to relay AUTOFILL_FIELDS to.
 //
-// Decisions are keyed by `${formIndex}:${fieldKey}` internally (fieldKey
-// from shared/fieldKey.ts) rather than fieldKey alone -- two different
+// Decisions are keyed by getPendingKey (shared/fieldKey.ts) rather than fieldKey alone -- two different
 // forms on the same page could otherwise both have, say, an "email" field
 // and silently share one decision. The formIndex prefix is stripped again
 // before a single form's decisions are sent in SUBMIT_FIELD_DECISIONS,
@@ -19,8 +18,9 @@
 
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
-import { getFieldKey } from '../shared/fieldKey';
+import { getFieldKey, getPendingKey } from '../shared/fieldKey';
 import type {
+  ClassifiedField,
   ClassifiedForm,
   FilledField,
   GetPendingRequestMessage,
@@ -31,12 +31,8 @@ import type {
   SubmitFieldDecisionsMessage,
   SubmitFieldDecisionsResponse,
 } from '../shared/messages';
-import type { PersonalDataFieldName, PolicyAction, ResponseType } from '../shared/vault-schema';
+import type { PolicyAction, ResponseType } from '../shared/vault-schema';
 import { resolveActiveTab } from './shared/activeTab';
-
-function compoundKey(formIndex: number, fieldKey: string): string {
-  return `${formIndex}:${fieldKey}`;
-}
 
 // Inputs nobody types into, so there is nothing to fill by hand.
 const NOT_TYPED_IN = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
@@ -46,17 +42,18 @@ export interface FirewallStoreState {
   tabId: number | null;
   forms: ClassifiedForm[];
   autoFilled: FilledField[];
-  availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>;
+  // Keyed by getPendingKey, like resolvedActions and defaultActions.
+  availableResponses: Record<string, ResponseType[]>;
   availableCustomResponses: Record<string, ResponseType[]>;
-  // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
+  // Phase 4 -- the Policy Engine's resolved action per field, computed
   // server-side by background/firewall/handler.ts's handleGetPendingRequest
   // using the exact same resolvePolicy logic the automatic path uses.
-  resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
-  defaultActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
+  resolvedActions: Record<string, PolicyAction>;
+  defaultActions: Record<string, PolicyAction>;
   // Phase 4 M6 -- government/financial safe mode for THIS origin.
   isHighTrustOrigin: boolean;
   aliasReady: boolean;
-  decisions: Record<string, ResponseType>; // keyed by compoundKey()
+  decisions: Record<string, ResponseType>; // keyed by getPendingKey()
   // Tracks which decisions THIS store auto-filled from resolvedActions,
   // as opposed to ones the user picked by hand -- a /code-review finding:
   // refreshing resolvedActions after an unrelated action (toggling safe
@@ -149,7 +146,7 @@ export const useFirewallStore = defineStore('firewall', {
       // this check.
       for (const form of this.forms) {
         form.fields.forEach((field, index) => {
-          const key = compoundKey(form.formIndex, getFieldKey(field, index));
+          const key = getPendingKey(form.formIndex, getFieldKey(field, index));
           if (field.customField) {
             // Never resolved by a rule: it starts at Deny until the user
             // picks, or blank when the form requires it.
@@ -160,7 +157,7 @@ export const useFirewallStore = defineStore('firewall', {
             return;
           }
           if (!field.fieldType) return;
-          const resolved = this.resolvedActions[field.fieldType];
+          const resolved = this.resolvedActions[key];
 
           if (resolved && resolved !== 'ask') {
             this.decisions[key] = resolved;
@@ -170,9 +167,9 @@ export const useFirewallStore = defineStore('firewall', {
 
           if (this.decisions[key] === undefined) {
             // The default behaviour only preselects; 'ask' leaves the picker blank.
-            const preselected = this.defaultActions[field.fieldType];
+            const preselected = this.defaultActions[key];
             if (preselected === 'ask') return;
-            const options = this.availableResponses[field.fieldType] ?? [];
+            const options = this.availableResponses[key] ?? [];
             const choice = preselected && options.includes(preselected) ? preselected : 'deny';
             if (options.includes(choice)) {
               this.decisions[key] = choice;
@@ -266,6 +263,12 @@ export const useFirewallStore = defineStore('firewall', {
       }
     },
 
+    // What the picker of one field offers; nothing for an unrecognised one.
+    responsesFor(formIndex: number, field: ClassifiedField, index: number): ResponseType[] {
+      if (field.customField) return this.availableCustomResponses[field.customField.id] ?? [];
+      return this.availableResponses[getPendingKey(formIndex, getFieldKey(field, index))] ?? [];
+    },
+
     // The labels of the required fields Submit can never fill: ones not
     // recognised, and ones with nothing but Deny to answer with. A radio
     // group is listed once.
@@ -278,20 +281,18 @@ export const useFirewallStore = defineStore('firewall', {
           if (radioGroups.has(group)) return [];
           radioGroups.add(group);
         }
-        const options = field.customField
-          ? this.availableCustomResponses[field.customField.id]
-          : field.fieldType && this.availableResponses[field.fieldType];
-        if (options?.some((response) => response !== 'deny')) return [];
+        const options = this.responsesFor(form.formIndex, field, index);
+        if (options.some((response) => response !== 'deny')) return [];
         return [field.label || field.name || field.id || '(no label)'];
       });
     },
 
     getDecision(formIndex: number, fieldKey: string): ResponseType | undefined {
-      return this.decisions[compoundKey(formIndex, fieldKey)];
+      return this.decisions[getPendingKey(formIndex, fieldKey)];
     },
 
     setDecision(formIndex: number, fieldKey: string, responseType: ResponseType): void {
-      const key = compoundKey(formIndex, fieldKey);
+      const key = getPendingKey(formIndex, fieldKey);
       this.decisions[key] = responseType;
       // A manual choice (including re-picking the same value a default
       // already selected) is no longer this store's own default -- without
@@ -322,7 +323,7 @@ export const useFirewallStore = defineStore('firewall', {
       for (const form of this.forms) {
         form.fields.forEach((field, index) => {
           if ((!field.fieldType && !field.customField) || field.apparentlyRequired) return;
-          const key = compoundKey(form.formIndex, getFieldKey(field, index));
+          const key = getPendingKey(form.formIndex, getFieldKey(field, index));
           if (this.decisions[key] !== 'deny') {
             this.setDecision(form.formIndex, getFieldKey(field, index), 'deny');
             count++;

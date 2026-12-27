@@ -141,9 +141,6 @@ frame.
   recognised or has nothing but Deny to answer with. A field Submit leaves empty for
   another reason (hidden, a Deny you chose, a dropdown with no option matching your
   value) is not listed.
-- **Two fields of one type share an answer.** When a page has the same kind of field
-  twice (an optional e-mail in a newsletter form and a required one in a signup form), the
-  popup starts both on the answer worked out for the first one.
 - **One field holding several things.** A single full-name field gets first and last name
   joined, and a single address field gets the address parts joined. It is answered
   automatically only when every part would be answered the same way; otherwise it asks.
@@ -238,7 +235,7 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 - There is no automatic sync. A vault learns about the other only when you import its file.
 - A site holds one login. Where two vaults have different accounts for the same site, you keep
   one of them when resolving.
-- A site that both vaults had sent a fake e-mail knows two. Only one is used from then on:
+- A site that both vaults had sent fake values knows two sets. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older
   deletion or change win.

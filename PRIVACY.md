@@ -145,7 +145,7 @@ correctly, the encrypted vault keeps:
 
 - when each item was last changed or deleted, with the site or field it belongs to, never the
   value;
-- the list of sites that were given a fake e-mail, so each keeps receiving the same one. **It
+- the list of sites that were given fake values, so each keeps receiving the same ones. **It
   stays after you delete the records of a site or of all sites**;
 - until you resolve them, both values of anything that differed, passwords included.
 

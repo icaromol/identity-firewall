@@ -76,6 +76,8 @@ interface Rule extends Match {
   // synonym has to be written as its words ("e-mail" is not a token).
   phrases: string[];
   blockers?: string[];
+  // A blocker that depends on word order, matched against the normalized words.
+  except?: RegExp;
 }
 
 // First match wins, so the specific comes before the general: "company_name"
@@ -85,6 +87,7 @@ const RULES: Rule[] = [
   {
     fieldType: 'phone',
     phrases: ['phone', 'tel', 'telephone', 'telefone', 'celular', 'mobile', 'whatsapp', 'fone'],
+    blockers: ['app', 'aplicativo'],
   },
   { fieldType: 'nationalId', phrases: ['cpf', 'documento', 'nationalid', 'national id', 'ssn'] },
   {
@@ -92,7 +95,12 @@ const RULES: Rule[] = [
     phrases: ['birthdate', 'birthday', 'bday', 'birth date', 'date of birth', 'nascimento', 'dob'],
   },
   { fieldType: 'gender', phrases: ['gender', 'sex', 'sexo', 'genero'] },
-  { fieldType: 'website', phrases: ['website', 'webpage', 'homepage', 'site'] },
+  {
+    fieldType: 'website',
+    phrases: ['website', 'webpage', 'homepage', 'site'],
+    // A question about this site asks for something else than the user's own.
+    blockers: ['hear', 'conheceu', 'this', 'our', 'este', 'esse', 'nosso'],
+  },
   { ...joined(STREET_LINE), phrases: ['streetaddress', 'street address'] },
   {
     fieldType: 'complement',
@@ -111,6 +119,8 @@ const RULES: Rule[] = [
     fieldType: 'number',
     phrases: ['housenumber', 'house number', 'streetnumber', 'street number', 'numero', 'nro'],
     blockers: ['card', 'cartao', 'credit', 'cvv', 'conta', 'account', 'pedido', 'order'],
+    // "Número de funcionários" counts something; "Número da casa" is an address.
+    except: /\bnumero d[aeo]s? (?!casa|rua|residencia|endereco|imovel|predio)/,
   },
   {
     fieldType: 'street',
@@ -121,9 +131,14 @@ const RULES: Rule[] = [
     phrases: ['zip', 'zipcode', 'postal', 'postcode', 'postalcode', 'cep'],
   },
   { fieldType: 'city', phrases: ['city', 'cidade', 'town', 'municipio'] },
-  { fieldType: 'state', phrases: ['state', 'estado', 'province', 'provincia', 'uf'] },
+  {
+    fieldType: 'state',
+    phrases: ['state', 'estado', 'province', 'provincia', 'uf'],
+    blockers: ['civil'],
+    except: /\bstate (your|the|why|how|what)\b/,
+  },
   { fieldType: 'country', phrases: ['country', 'pais'] },
-  { ...joined(FULL_ADDRESS), phrases: ['address', 'endereco'] },
+  { ...joined(FULL_ADDRESS), phrases: ['address', 'endereco'], blockers: ['ip', 'mac'] },
   {
     fieldType: 'company',
     phrases: ['company', 'empresa', 'organization', 'organisation', 'employer', 'organizacao'],
@@ -228,23 +243,27 @@ function classifyByAutocomplete(field: DetectedField): Match | null {
 }
 
 // The name, id and autocomplete hint come first; the visible label only names a
-// field they leave unrecognised. A blocker in either one rules a phrase out. A
-// checkbox's or a radio's label describes the choice, not the data: "Send me
-// e-mail offers" is no e-mail field.
+// field they leave unrecognised. A blocker in either one rules a phrase out.
 function classifyByTokens(field: DetectedField): Match | null {
   const identifiers = tokenize(
     [field.autocomplete, field.name, field.id].filter(Boolean).join(' '),
   );
-  const choice = field.type === 'checkbox' || field.type === 'radio';
-  const label = tokenize(choice ? '' : (field.label ?? ''));
+  const label = tokenize(field.label ?? '');
+  const texts = [identifiers, label].map((tokens) => [...tokens].join(' '));
   const usable = RULES.filter(
-    (r) => !r.blockers?.some((word) => identifiers.has(word) || label.has(word)),
+    (r) =>
+      !r.blockers?.some((word) => identifiers.has(word) || label.has(word)) &&
+      !texts.some((text) => r.except?.test(text)),
   );
   const named = (tokens: Set<string>) =>
     usable.find((r) =>
       r.phrases.some((phrase) => phrase.split(' ').every((word) => tokens.has(word))),
     );
-  return named(identifiers) ?? named(label) ?? null;
+  const byName = named(identifiers);
+  const byLabel = named(label);
+  // A bare "numero" does not say which number: a national ID label decides.
+  if (byName?.fieldType === 'number' && byLabel?.fieldType === 'nationalId') return byLabel;
+  return byName ?? byLabel ?? null;
 }
 
 // Input types that can never hold a meaningful PersonalData string value,
@@ -280,9 +299,13 @@ export function classifyField(field: DetectedField): ClassifiedField {
   // genuine email, say) into a <input type="password"> element, or into a
   // hidden field the user never even saw. This is the actual enforcement
   // background/firewall/loginDetector.ts's own header comment refers to.
+  // A radio or a checkbox is a choice the user makes: filling it would rewrite
+  // the value the site gave that choice.
   let match: Match | null;
   if (
     field.type === 'password' ||
+    field.type === 'radio' ||
+    field.type === 'checkbox' ||
     (field.type !== null && NON_SIGNAL_FIELD_TYPES.has(field.type))
   ) {
     match = null;

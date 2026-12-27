@@ -69,8 +69,13 @@ export async function saveCustomField(
     if (!previous && fields.length >= MAX_CUSTOM_FIELDS) {
       throw new Error(`At most ${MAX_CUSTOM_FIELDS} custom fields are allowed.`);
     }
+    // Only a new label is checked: a join can bring in two fields with one label,
+    // and their values must stay editable.
     const label = field.label.toLowerCase();
-    if (fields.some((f) => f.id !== field.id && f.label.toLowerCase() === label)) {
+    if (
+      previous?.label.toLowerCase() !== label &&
+      fields.some((f) => f.id !== field.id && f.label.toLowerCase() === label)
+    ) {
       throw new Error('A custom field with this label already exists.');
     }
     if (previous?.label === field.label && previous.value === field.value) return {};

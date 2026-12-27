@@ -59,12 +59,12 @@ const versionOf = (item: Item, stamp: Stamp | undefined) =>
 export const conflictId = (conflict: Conflict) =>
   versionId(keyOf(conflict.item), conflict.versions[0] as string);
 
-/** The sites that have been handed a synthetic e-mail: its value must not move. */
+/** The sites that have been handed a synthetic value: none of them may move. */
 function syntheticSites(index: VaultIndex): Set<string> {
   return new Set([
     ...(index.syntheticSites ?? []),
     ...index.privacyLedger
-      .filter((entry) => entry.disclosedFields.email === 'synthetic')
+      .filter((entry) => Object.values(entry.disclosedFields).includes('synthetic'))
       .map((entry) => entry.origin),
   ]);
 }
@@ -396,7 +396,7 @@ export function describeItem(item: Item): string {
     case 'rule':
       return `Rule for ${PERSONAL_DATA_FIELD_LABELS[item.field]} on ${site(item.origin)}`;
     case 'identity':
-      return `Fake e-mail for ${item.origin}`;
+      return `Fake values for ${item.origin}`;
     case 'addy':
       return 'addy.io account';
   }

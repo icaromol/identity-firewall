@@ -788,21 +788,23 @@ export interface FilledField {
 export interface PendingRequest {
   forms: ClassifiedForm[];
   autoFilled: FilledField[];
-  availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>;
+  // These three are per field, keyed by getPendingKey (shared/fieldKey.ts): two
+  // fields of one type can differ in being required and in the parts they hold.
+  availableResponses: Record<string, ResponseType[]>;
   // The same, per custom field id: a custom value is never synthetic or an alias.
   availableCustomResponses: Record<string, ResponseType[]>;
   // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
   // server-side the same way background/policy/autoApply.ts's own
   // automatic path resolves each field, so the popup can pre-fill a
   // decision without re-implementing resolvePolicy's logic itself. A
-  // fieldType resolving to 'ask' here is intentionally left out of
+  // field resolving to 'ask' here is intentionally left out of
   // decisions -- that's the whole point of "only asks what falls outside
   // the rules."
-  resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
+  resolvedActions: Record<string, PolicyAction>;
   // What to preselect for a field left at 'ask' with no rule, from the default
   // behaviour. Absent for highly sensitive fields, safe-mode sites and ruled
   // fields. Only a preselection: the user still clicks Submit.
-  defaultActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
+  defaultActions: Record<string, PolicyAction>;
   // Phase 4 M6 -- government/financial safe mode. True when the user has
   // marked this exact origin high-trust; the popup uses this to show the
   // "safe mode" warning banner, and it's also the reason every field

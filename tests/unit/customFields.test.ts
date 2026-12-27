@@ -317,7 +317,7 @@ describe('answering a custom field', () => {
       payload: { origin },
     });
     expect(pending.forms[0]?.fields[0]?.fieldType).toBeNull();
-    expect(pending.resolvedActions.firstName).toBeUndefined();
+    expect(pending.resolvedActions['0:0:mother_name']).toBeUndefined();
   });
 });
 

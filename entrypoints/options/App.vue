@@ -144,7 +144,7 @@ function fetchLedgerTab(): void {
 const LOCAL_ONLY =
   'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
 const KEPT =
-  'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept, and which sites got a fake e-mail, so it stays the same.';
+  'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept, and which sites got fake values, so they stay the same.';
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
