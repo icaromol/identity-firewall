@@ -199,3 +199,20 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
   [threat model](threat-model.md) and the [security model](security-model.md).
 - With auto-lock set to Never, the vault stays unlocked until the operating system's screen
   locks or the browser closes.
+
+## Importing a backup
+
+- There is no automatic sync. A vault learns about the other only when you import its file.
+- A site holds one login. Where two vaults have different accounts for the same site, you keep
+  one of them when resolving.
+- A site that both vaults had sent a fake e-mail knows two. Only one is used from then on:
+  this device's, until you choose.
+- Deletions and changes are ordered by each device's clock. A wrong clock can make an older
+  deletion or change win.
+- A backup with a change dated more than 24 hours ahead of this device's clock is refused, for
+  import and for restore. A device whose clock was ever that far ahead keeps those dates, so its
+  backups are refused until real time catches up.
+- Vaults last saved by a version without import support carry no change times: every difference
+  is listed, and a deletion made before this version is not known.
+- An alias created under another addy.io account than the connected one cannot be disabled from
+  the Dashboard.

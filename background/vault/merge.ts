@@ -1,0 +1,445 @@
+// Joining two vaults and resolving what differs (ADR-024). No storage. The join
+// itself has no clock or randomness: mergeVaults(mergeVaults(a, b), b) equals
+// mergeVaults(a, b).
+
+import type { MergeChange } from '../../shared/messages';
+import {
+  type AliasProviderConfig,
+  type AliasRecord,
+  type Conflict,
+  type CredentialRecord,
+  type PersonalData,
+  PersonalDataFieldNameSchema,
+  type PolicyRule,
+  type PrivacyLedgerEntry,
+  type SitePayload,
+  type SiteRoot,
+  type Stamp,
+  type SubmissionEntry,
+  type VaultIndex,
+} from '../../shared/vault-schema';
+import { itemKey, stamp, versionId } from './stamps';
+
+export interface VaultSnapshot {
+  index: VaultIndex;
+  personalData: PersonalData;
+  sitePayloads: Record<string, SitePayload>;
+  conflicts: Conflict[];
+  fixedAppSaltB64: string;
+}
+
+type Item = Conflict['item'];
+
+export function keyOf(item: Item): string {
+  switch (item.type) {
+    case 'login':
+      return itemKey.login(item.origin, item.value.kind);
+    case 'alias':
+      return itemKey.alias(item.origin, item.value.field);
+    case 'personal':
+      return itemKey.personal(item.field);
+    case 'rule':
+      return itemKey.rule(item.origin, item.field);
+    case 'identity':
+      return itemKey.identity(item.origin);
+    case 'addy':
+      return itemKey.addy();
+  }
+}
+
+// Items carry a random name in their stamp. A site's root that was never chosen
+// has none and is told apart by its salt, which is random and not secret.
+const versionOf = (item: Item, stamp: Stamp | undefined) =>
+  stamp?.id ?? (item.type === 'identity' ? item.value.saltB64 : '');
+
+export const conflictId = (conflict: Conflict) =>
+  versionId(keyOf(conflict.item), conflict.versions[0] as string);
+
+/** The sites that have been handed a synthetic e-mail: its value must not move. */
+function syntheticSites(index: VaultIndex): Set<string> {
+  return new Set([
+    ...(index.syntheticSites ?? []),
+    ...index.privacyLedger
+      .filter((entry) => entry.disclosedFields.email === 'synthetic')
+      .map((entry) => entry.origin),
+  ]);
+}
+
+export function defaultRoot({ index, fixedAppSaltB64 }: VaultSnapshot): SiteRoot {
+  return { rootSecretB64: index.rootIdentity.rootSecretB64, saltB64: fixedAppSaltB64 };
+}
+
+const sameRoot = (a: SiteRoot, b: SiteRoot) =>
+  a.rootSecretB64 === b.rootSecretB64 && a.saltB64 === b.saltB64;
+
+/** Every single-valued thing of a vault, by key. */
+function itemsOf(snapshot: VaultSnapshot): Map<string, Item> {
+  const { index, personalData, sitePayloads } = snapshot;
+  const items: Item[] = [];
+  for (const [origin, payload] of Object.entries(sitePayloads)) {
+    for (const value of payload.credentials) items.push({ type: 'login', origin, value });
+    for (const value of payload.aliases) items.push({ type: 'alias', origin, value });
+  }
+  for (const field of PersonalDataFieldNameSchema.options) {
+    const value = personalData[field];
+    // An emptied field is a deleted one.
+    if (value) items.push({ type: 'personal', field, value });
+  }
+  for (const rule of index.policies) {
+    const origin = rule.scope.kind === 'origin' ? rule.scope.origin : null;
+    items.push({ type: 'rule', origin, field: rule.fieldType, value: rule.action });
+  }
+  if (index.aliasProviderConfig.provider !== 'none') {
+    items.push({ type: 'addy', value: index.aliasProviderConfig });
+  }
+  const known = new Set([
+    ...Object.keys(index.serviceIdentities),
+    ...Object.keys(index.siteRoots ?? {}),
+    ...syntheticSites(index),
+  ]);
+  for (const origin of known) {
+    const value = index.siteRoots?.[origin] ?? defaultRoot(snapshot);
+    items.push({ type: 'identity', origin, value });
+  }
+  return new Map(items.map((item) => [keyOf(item), item]));
+}
+
+function sameValue(a: Item, b: Item): boolean {
+  if (a.type === 'login' && b.type === 'login') {
+    const x = a.value;
+    const y = b.value;
+    if (x.kind === 'password') {
+      return y.kind === 'password' && x.username === y.username && x.password === y.password;
+    }
+    return y.kind === 'passkey' && x.rpId === y.rpId && x.credentialId === y.credentialId;
+  }
+  if (a.type === 'alias' && b.type === 'alias') {
+    return a.value.value === b.value.value && a.value.providerAliasId === b.value.providerAliasId;
+  }
+  if (a.type === 'identity' && b.type === 'identity') return sameRoot(a.value, b.value);
+  if (a.type === 'addy' && b.type === 'addy') {
+    const x = a.value;
+    const y = b.value;
+    return x.apiKey === y.apiKey && x.domain === y.domain && x.baseUrl === y.baseUrl;
+  }
+  return a.value === b.value;
+}
+
+/** Names every item written before versions had names. */
+export function addVersions(snapshot: VaultSnapshot, newId: () => string): VaultSnapshot {
+  const stamps = { ...snapshot.index.stamps };
+  let added = false;
+  for (const [key, item] of itemsOf(snapshot)) {
+    if (item.type === 'identity' || stamps[key]?.id) continue;
+    stamps[key] = { ...(stamps[key] ?? { at: 0 }), id: newId() };
+    added = true;
+  }
+  return added ? { ...snapshot, index: { ...snapshot.index, stamps } } : snapshot;
+}
+
+/** The latest deletion of each key, on either side. */
+function deletions(a: VaultIndex, b: VaultIndex): Map<string, number> {
+  const deletedAt = new Map<string, number>();
+  for (const stamps of [a.stamps ?? {}, b.stamps ?? {}]) {
+    for (const [key, { at, deleted }] of Object.entries(stamps)) {
+      if (deleted) deletedAt.set(key, Math.max(at, deletedAt.get(key) ?? 0));
+    }
+  }
+  return deletedAt;
+}
+
+// Union that keeps as many copies as the side with more of them.
+function union<T>(local: T[], incoming: T[]): T[] {
+  const left = new Map<string, number>();
+  for (const entry of local) {
+    const text = JSON.stringify(entry);
+    left.set(text, (left.get(text) ?? 0) + 1);
+  }
+  const extra = incoming.filter((entry) => {
+    const text = JSON.stringify(entry);
+    const count = left.get(text) ?? 0;
+    left.set(text, count - 1);
+    return count <= 0;
+  });
+  return [...local, ...extra];
+}
+
+const unionSet = (local: string[] = [], incoming: string[] = []) => [
+  ...new Set([...local, ...incoming]),
+];
+
+/** Writes the winning items back into the three tiers. */
+function build(
+  base: VaultSnapshot,
+  index: VaultIndex,
+  items: Map<string, Item>,
+  conflicts: Conflict[],
+): VaultSnapshot {
+  const personalData: PersonalData = {};
+  const policies: PolicyRule[] = [];
+  let aliasProviderConfig: AliasProviderConfig = { provider: 'none' };
+  const siteRoots: Record<string, SiteRoot> = {};
+  const credentials = new Map<string, CredentialRecord[]>();
+  const aliases = new Map<string, AliasRecord[]>();
+  const add = <T>(map: Map<string, T[]>, origin: string, value: T) =>
+    map.set(origin, [...(map.get(origin) ?? []), value]);
+
+  for (const item of items.values()) {
+    if (item.type === 'login') add(credentials, item.origin, item.value);
+    else if (item.type === 'alias') add(aliases, item.origin, item.value);
+    else if (item.type === 'personal') personalData[item.field] = item.value;
+    else if (item.type === 'addy') aliasProviderConfig = item.value;
+    else if (item.type === 'rule') {
+      const scope = item.origin
+        ? ({ kind: 'origin', origin: item.origin } as const)
+        : ({ kind: 'global' } as const);
+      policies.push({ scope, fieldType: item.field, action: item.value });
+    } else if (!sameRoot(item.value, defaultRoot(base))) {
+      siteRoots[item.origin] = item.value;
+    }
+  }
+
+  const sitePayloads: Record<string, SitePayload> = {};
+  const serviceIdentities: VaultIndex['serviceIdentities'] = {};
+  for (const [origin, meta] of Object.entries(index.serviceIdentities)) {
+    const siteAliases = aliases.get(origin) ?? [];
+    sitePayloads[origin] = {
+      origin,
+      credentials: credentials.get(origin) ?? [],
+      aliases: siteAliases,
+    };
+    serviceIdentities[origin] = { ...meta, aliasCount: siteAliases.length };
+  }
+
+  return {
+    ...base,
+    index: { ...index, serviceIdentities, policies, aliasProviderConfig, siteRoots },
+    personalData,
+    sitePayloads,
+    conflicts,
+  };
+}
+
+export function mergeVaults(local: VaultSnapshot, incoming: VaultSnapshot): VaultSnapshot {
+  const a = local.index;
+  const b = incoming.index;
+  const localItems = itemsOf(local);
+  const incomingItems = itemsOf(incoming);
+  const localSynthetic = syntheticSites(a);
+  const incomingSynthetic = syntheticSites(b);
+  const dismissed = new Set([...(a.dismissed ?? []), ...(b.dismissed ?? [])]);
+  const deletedAt = deletions(a, b);
+
+  const items = new Map<string, Item>();
+  const stamps: Record<string, Stamp> = {};
+  const found: Conflict[] = [];
+
+  for (const key of new Set([...localItems.keys(), ...incomingItems.keys()])) {
+    const alive = (item: Item | undefined, index: VaultIndex) => {
+      const written = index.stamps?.[key];
+      const at = written?.at ?? 0;
+      const gone = deletedAt.get(key);
+      return item && (gone === undefined || at > gone)
+        ? { item, at, id: written?.id, version: versionOf(item, written) }
+        : undefined;
+    };
+    const mine = alive(localItems.get(key), a);
+    const theirs = alive(incomingItems.get(key), b);
+    let winner = mine ?? theirs;
+    if (!winner) continue;
+
+    if (mine && theirs) {
+      let settled = false;
+      if (mine.item.type === 'identity') {
+        // A site that was only ever handed one side's value keeps that one.
+        const sentMine = localSynthetic.has(mine.item.origin);
+        const sentTheirs = incomingSynthetic.has(mine.item.origin);
+        if (!sentMine && sentTheirs) winner = theirs;
+        settled = !sentMine || !sentTheirs;
+      }
+      if (sameValue(mine.item, theirs.item)) {
+        // Same alias, newer on/off state.
+        winner = theirs.at > mine.at ? theirs : mine;
+      } else if (!settled) {
+        const mineOut = dismissed.has(versionId(key, mine.version));
+        const theirsOut = dismissed.has(versionId(key, theirs.version));
+        if (mineOut && !theirsOut) winner = theirs;
+        else if (mineOut === theirsOut) {
+          found.push({ at: theirs.at, versions: [theirs.version], item: theirs.item });
+        }
+      }
+    }
+    items.set(key, winner.item);
+    if (winner.at > 0 || winner.id) {
+      stamps[key] = winner.id ? { at: winner.at, id: winner.id } : { at: winner.at };
+    }
+  }
+
+  for (const [key, at] of deletedAt) {
+    if (!items.has(key)) stamps[key] = { at, deleted: true };
+  }
+
+  const kept = (entry: PrivacyLedgerEntry | SubmissionEntry) =>
+    entry.at >
+    Math.max(
+      deletedAt.get(itemKey.records(null)) ?? -1,
+      deletedAt.get(itemKey.records(entry.origin)) ?? -1,
+    );
+  const records = <T extends PrivacyLedgerEntry | SubmissionEntry>(mine: T[], theirs: T[]) =>
+    union(mine.filter(kept), theirs.filter(kept)).sort((x, y) => x.at - y.at);
+
+  const serviceIdentities = { ...a.serviceIdentities };
+  for (const [origin, meta] of Object.entries(b.serviceIdentities)) {
+    // A new site gets its storage key from whoever writes it.
+    serviceIdentities[origin] ??= { ...meta, payloadStorageKey: '' };
+  }
+
+  // Rejecting a version drops that version only; copies of one value are one entry.
+  const conflicts: Conflict[] = [];
+  for (const conflict of [...local.conflicts, ...incoming.conflicts, ...found]) {
+    const key = keyOf(conflict.item);
+    const current = items.get(key);
+    if (!current || sameValue(current, conflict.item)) continue;
+    const versions = conflict.versions.filter((v) => !dismissed.has(versionId(key, v)));
+    if (versions.length === 0) continue;
+    const same = conflicts.find(
+      (other) => keyOf(other.item) === key && sameValue(other.item, conflict.item),
+    );
+    if (same) same.versions = unionSet(same.versions, versions);
+    else conflicts.push({ ...conflict, versions });
+  }
+
+  const index: VaultIndex = {
+    ...a,
+    serviceIdentities,
+    privacyLedger: records(a.privacyLedger, b.privacyLedger),
+    submissionHistory: records(a.submissionHistory, b.submissionHistory),
+    highTrustOrigins: unionSet(a.highTrustOrigins, b.highTrustOrigins).filter((origin) => {
+      const gone = deletedAt.get(itemKey.trust(origin));
+      if (gone === undefined) return true;
+      return [a, b].some(
+        (side) =>
+          side.highTrustOrigins.includes(origin) &&
+          (side.stamps?.[itemKey.trust(origin)]?.at ?? 0) > gone,
+      );
+    }),
+    syntheticSites: unionSet([...localSynthetic], [...incomingSynthetic]),
+    stamps,
+    dismissed: [...dismissed],
+  };
+  for (const origin of index.highTrustOrigins) {
+    const key = itemKey.trust(origin);
+    const at = Math.max(a.stamps?.[key]?.at ?? 0, b.stamps?.[key]?.at ?? 0);
+    if (at > 0) index.stamps = { ...index.stamps, [key]: { at } };
+  }
+
+  return build(local, index, items, conflicts);
+}
+
+/** Settles the listed differences for this device's value or the other one. */
+export function resolveConflicts(
+  snapshot: VaultSnapshot,
+  ids: string[],
+  use: 'local' | 'other',
+): VaultSnapshot {
+  const wanted = new Set(ids);
+  const items = itemsOf(snapshot);
+  let index = snapshot.index;
+  const remaining: Conflict[] = [];
+  const taken = new Set<string>();
+
+  for (const conflict of snapshot.conflicts) {
+    const key = keyOf(conflict.item);
+    const current = items.get(key);
+    // Two other values for one thing: taking them all keeps the second one listed.
+    if (!wanted.has(conflictId(conflict)) || !current || taken.has(key)) {
+      remaining.push(conflict);
+      continue;
+    }
+    const version = versionOf(current, index.stamps?.[key]);
+    // The versions left out: this device's own, or the other one.
+    const out = (use === 'local' ? conflict.versions : [version]).map((v) => versionId(key, v));
+    if (use === 'other') {
+      items.set(key, conflict.item);
+      taken.add(key);
+    }
+    // A new name: the other device may have rejected the old one, and a chosen
+    // value must not count as rejected when the two meet again.
+    index = stamp(index, key, { id: crypto.randomUUID() });
+    index = { ...index, dismissed: unionSet(index.dismissed, out) };
+  }
+  return build(snapshot, index, items, remaining);
+}
+
+const site = (origin: string | null) => origin ?? 'all sites';
+
+export function describeItem(item: Item): string {
+  switch (item.type) {
+    case 'login':
+      return `${item.value.kind === 'passkey' ? 'Passkey' : 'Login'} for ${item.origin}`;
+    case 'alias':
+      return `E-mail alias for ${item.origin}`;
+    case 'personal':
+      return `Personal data: ${item.field}`;
+    case 'rule':
+      return `Rule for ${item.field} on ${site(item.origin)}`;
+    case 'identity':
+      return `Fake e-mail for ${item.origin}`;
+    case 'addy':
+      return 'addy.io account';
+  }
+}
+
+/** What a merge would change, without any secret or personal value. */
+export function describeChanges(before: VaultSnapshot, after: VaultSnapshot): MergeChange[] {
+  const changes: MergeChange[] = [];
+  const old = itemsOf(before);
+  const next = itemsOf(after);
+  for (const [key, item] of next) {
+    const previous = old.get(key);
+    // A site identity on its own is plumbing: only a moved one is a change.
+    if (!previous) {
+      if (item.type !== 'identity') changes.push({ kind: 'add', label: describeItem(item) });
+    } else if (!sameValue(previous, item) || aliasState(previous) !== aliasState(item)) {
+      changes.push({ kind: 'update', label: describeItem(item) });
+    }
+  }
+  for (const [key, item] of old) {
+    if (!next.has(key) && item.type !== 'identity') {
+      changes.push({ kind: 'remove', label: describeItem(item) });
+    }
+  }
+
+  const known = new Set(before.conflicts.map(conflictId));
+  for (const conflict of after.conflicts) {
+    if (!known.has(conflictId(conflict))) {
+      changes.push({ kind: 'conflict', label: describeItem(conflict.item) });
+    }
+  }
+
+  for (const origin of after.index.highTrustOrigins) {
+    if (!before.index.highTrustOrigins.includes(origin)) {
+      changes.push({ kind: 'add', label: `Safe Mode for ${origin}` });
+    }
+  }
+  for (const origin of before.index.highTrustOrigins) {
+    if (!after.index.highTrustOrigins.includes(origin)) {
+      changes.push({ kind: 'remove', label: `Safe Mode for ${origin}` });
+    }
+  }
+
+  const count = (kind: 'add' | 'remove', from: unknown[], to: unknown[], label: string) => {
+    const amount = union(from, to).length - from.length;
+    if (amount > 0) changes.push({ kind, label: `${amount} ${label}` });
+  };
+  const { index: a } = before;
+  const { index: b } = after;
+  count('add', a.privacyLedger, b.privacyLedger, 'ledger record(s)');
+  count('remove', b.privacyLedger, a.privacyLedger, 'ledger record(s)');
+  count('add', a.submissionHistory, b.submissionHistory, 'sent form record(s)');
+  count('remove', b.submissionHistory, a.submissionHistory, 'sent form record(s)');
+  return changes;
+}
+
+const aliasState = (item: Item) =>
+  item.type === 'alias' ? `${item.value.active} ${item.value.pendingDisable ?? false}` : '';

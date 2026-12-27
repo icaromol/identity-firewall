@@ -4,17 +4,20 @@ import {
   handleGetPendingRequest,
   handleSubmitFieldDecisions,
 } from '../../../../background/firewall/handler';
+import { generateSyntheticValue } from '../../../../background/firewall/syntheticGenerator';
 import { handleFormDetected } from '../../../../background/formDetection/handler';
 import { setHighTrustOrigin, setPolicy } from '../../../../background/policy/storage';
 import { setPersonalData } from '../../../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../../../background/vault/setup';
-import { readVaultIndex } from '../../../../background/vault/storage';
+import { readVaultIndex, updateVaultIndex } from '../../../../background/vault/storage';
+import { bytesToBase64 } from '../../../../shared/bytes';
 import type {
   FormDetectedMessage,
   GetPendingRequestMessage,
   SubmitFieldDecisionsMessage,
   UnlockInput,
 } from '../../../../shared/messages';
+import { normalizeOrigin } from '../../../../shared/origin';
 
 const passphraseInput: Extract<UnlockInput, { unlockMethod: 'passphrase' }> = {
   unlockMethod: 'passphrase',
@@ -393,6 +396,36 @@ describe('handleSubmitFieldDecisions', () => {
       requestedFields: ['email'],
       disclosedFields: {},
       deniedFields: ['email'],
+    });
+  });
+
+  it("derives a fake value from an imported site's own root and salt", async () => {
+    const origin = 'https://example.com';
+    const root = new Uint8Array(32).fill(1);
+    const salt = new Uint8Array(32).fill(2);
+    await updateVaultIndex((draft) => ({
+      ...draft,
+      siteRoots: {
+        [origin]: { rootSecretB64: bytesToBase64(root), saltB64: bytesToBase64(salt) },
+      },
+    }));
+    await detectEmailForm(origin);
+    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async (_tabId, message) =>
+      Object.keys((message as { payload: { values: object } }).payload.values),
+    );
+
+    const result = await handleSubmitFieldDecisions({
+      type: 'SUBMIT_FIELD_DECISIONS',
+      payload: {
+        origin,
+        tabId: 1,
+        formIndex: 0,
+        decisions: { [EMAIL_FIELD_KEY]: 'synthetic' },
+      },
+    });
+
+    expect(result.resolvedValues).toEqual({
+      [EMAIL_FIELD_KEY]: await generateSyntheticValue('email', normalizeOrigin(origin), root, salt),
     });
   });
 });

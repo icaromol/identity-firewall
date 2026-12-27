@@ -14,6 +14,16 @@
 // conceptual, not a literal storage layout.
 
 import { z } from 'zod';
+import { base64ToBytes } from './bytes';
+
+/** Base64 of exactly 32 bytes: the size of every root secret and salt. */
+export const Bytes32B64Schema = z.string().refine((value) => {
+  try {
+    return base64ToBytes(value).length === 32;
+  } catch {
+    return false;
+  }
+}, 'must be base64 of exactly 32 bytes');
 
 // --- Sensitivity classification (data-model.md) ---
 export const SensitivityLevelSchema = z.enum(['public', 'private', 'sensitive', 'highlySensitive']);
@@ -317,6 +327,48 @@ export const SubmissionEntrySchema = z.object({
 });
 export type SubmissionEntry = z.infer<typeof SubmissionEntrySchema>;
 
+// --- Merging (ADR-024) ---
+// When an item was last written or deleted, and a random name for the version
+// written. No value, ever, and nothing derived from one.
+export const StampSchema = z.object({
+  at: z.number(),
+  deleted: z.boolean().optional(),
+  id: z.string().optional(),
+});
+export type Stamp = z.infer<typeof StampSchema>;
+
+// What a site's fake values and key derive from, when it is not this vault's own.
+export const SiteRootSchema = z.object({
+  rootSecretB64: Bytes32B64Schema,
+  saltB64: Bytes32B64Schema,
+});
+export type SiteRoot = z.infer<typeof SiteRootSchema>;
+
+// The other value of something that differs, kept until the user picks one.
+export const ConflictSchema = z.object({
+  at: z.number(),
+  /** The names of the version, several when copies of one value met. */
+  versions: z.array(z.string()).min(1),
+  item: z.discriminatedUnion('type', [
+    z.object({ type: z.literal('login'), origin: z.string(), value: CredentialRecordSchema }),
+    z.object({ type: z.literal('alias'), origin: z.string(), value: AliasRecordSchema }),
+    z.object({
+      type: z.literal('personal'),
+      field: PersonalDataFieldNameSchema,
+      value: z.string(),
+    }),
+    z.object({
+      type: z.literal('rule'),
+      origin: z.string().nullable(),
+      field: PersonalDataFieldNameSchema,
+      value: PolicyActionSchema,
+    }),
+    z.object({ type: z.literal('identity'), origin: z.string(), value: SiteRootSchema }),
+    z.object({ type: z.literal('addy'), value: AliasProviderConfigSchema }),
+  ]),
+});
+export type Conflict = z.infer<typeof ConflictSchema>;
+
 // --- Vault Index (Tier 1, ADR-015) ---
 // Supersedes the pre-tiering-refactor VaultDataSchema, which held
 // RootIdentity, PersonalData, and every origin's full credential/alias
@@ -347,6 +399,13 @@ export const VaultIndexSchema = z.object({
   // array rather than folded into PolicyRule, since "always ask
   // regardless of field type" doesn't fit a per-field-type rule shape.
   highTrustOrigins: z.array(z.string()),
+  // ADR-024. Absent until something is written or imported.
+  stamps: z.record(z.string(), StampSchema).optional(),
+  /** Versions that were replaced or rejected: they lose every later merge. */
+  dismissed: z.array(z.string()).optional(),
+  /** Sites handed a synthetic e-mail. Kept when their records are deleted. */
+  syntheticSites: z.array(z.string()).optional(),
+  siteRoots: z.record(z.string(), SiteRootSchema).optional(),
 });
 export type VaultIndex = z.infer<typeof VaultIndexSchema>;
 

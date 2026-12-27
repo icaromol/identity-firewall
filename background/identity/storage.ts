@@ -18,6 +18,7 @@ import {
   updateVaultIndexWithResult,
 } from '../vault/storage';
 import { deriveServiceIdentityKeypair } from './derive';
+import { siteSecret } from './siteRoot';
 
 export async function getServiceIdentity(
   origin: CanonicalOrigin,
@@ -40,7 +41,8 @@ export async function createServiceIdentity(origin: CanonicalOrigin): Promise<Se
 
   const index = await readVaultIndex();
   const rootSecret = base64ToBytes(index.rootIdentity.rootSecretB64);
-  const { identifierB64 } = await deriveServiceIdentityKeypair(rootSecret, origin);
+  const own = siteSecret(index, origin);
+  const { identifierB64 } = await deriveServiceIdentityKeypair(own.rootSecret, origin, own.salt);
 
   // A fresh random UUID, never derived from `origin` (ADR-015). Minted even
   // though a concurrent call for the same brand-new origin might mint its

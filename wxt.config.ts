@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 import { ADDY_PERMISSION } from './shared/addy';
@@ -29,6 +30,12 @@ import { ADDY_PERMISSION } from './shared/addy';
 // Doesn't trigger a Chrome permission warning at all.
 export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
+  // AGPL: every copy of the built extension carries the license.
+  hooks: {
+    'build:publicAssets': (wxt, files) => {
+      files.push({ absoluteSrc: resolve(wxt.config.root, 'LICENSE'), relativeDest: 'LICENSE.txt' });
+    },
+  },
   // app.addy.io is optional: asked for only when the user connects an alias
   // account (ADR-023). Manifest V2 (the Firefox build) lists it with the
   // optional permissions.

@@ -67,7 +67,7 @@ export async function handleFormDetected(
       isHighTrustOrigin: autoApplyInputs.isHighTrustOrigin(origin),
       aliasProviderConfigured: autoApplyInputs.aliasProviderConfigured,
       autoFillReal,
-      rootSecret: autoApplyInputs.rootSecret,
+      ...autoApplyInputs.siteSecret(origin),
       siteAlias,
     });
     log('info', 'Identity Firewall: resolved auto-apply for a form', {

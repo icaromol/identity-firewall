@@ -33,7 +33,7 @@ is a personal project, not a company.
 - **Fills an e-mail alias** from your own [addy.io](https://addy.io) account, one per site,
   created only when you click. This is optional and the only time the extension uses the
   network. See [Privacy](PRIVACY.md).
-- **Exports an encrypted backup** and restores it into an empty vault.
+- **Exports an encrypted backup**, restores it into an empty vault, and merges it into an existing one after a preview.
 
 ## What it does not do
 
