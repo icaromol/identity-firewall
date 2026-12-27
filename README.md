@@ -1,4 +1,9 @@
-# Identity Firewall
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/icaromol/identity-firewall/main/brand/horizontal-2lines/identity-firewall-horizontal-2lines-color-dark.svg">
+    <img alt="Identity Firewall" src="https://raw.githubusercontent.com/icaromol/identity-firewall/main/brand/horizontal-2lines/identity-firewall-horizontal-2lines-color-light.svg" width="360">
+  </picture>
+</h1>
 
 A browser extension that decides what each website gets to know about you. Instead of
 handing every site your real name, e-mail, phone and the same password, you answer per

@@ -19,7 +19,7 @@ Declared in [`assets/theme.css`](assets/theme.css), stored in `assets/fonts/` an
 | Item | Verified source | License |
 | --- | --- | --- |
 | In-app icons, from the [`@lucide/vue`](https://lucide.dev) package | Lucide | ISC. Some Lucide icons derive from Feather and are MIT, Copyright (c) 2013-present Cole Bemis |
-| Extension icon: `public/icon/16.png`, `32.png`, `48.png`, `96.png`, `128.png` | Byte-identical to the icons of the [WXT starter template](https://github.com/wxt-dev/wxt/tree/main/templates/vue/public/icon) | [MIT](https://github.com/wxt-dev/wxt/blob/main/LICENSE), Copyright (c) 2023 Aaron |
+| Extension icon: `public/icon/16.png`, `32.png`, `48.png`, `96.png`, `128.png` | Made for this project, with the rest of the artwork in [`brand/`](brand/) | [AGPL-3.0](LICENSE), as the project |
 
 ## Code included in the built extension
 
@@ -45,5 +45,6 @@ The other `devDependencies` (Vitest, Playwright, Biome, TypeScript and so on) bu
 | --- | --- | --- |
 | [`.claude/skills/brandkit`](.claude/skills/brandkit/SKILL.md) | Identical to [`Leonxlnx/taste-skill`, `skills/brandkit/SKILL.md`](https://github.com/Leonxlnx/taste-skill/blob/d1a14056699c77cf98dbb29212eb46f6f35b5629/skills/brandkit/SKILL.md) | [MIT](.claude/skills/brandkit/LICENSE), Copyright (c) 2026 Leonxlnx |
 | [`.claude/skills/design-taste-frontend`](.claude/skills/design-taste-frontend/SKILL.md) | Identical to [`Leonxlnx/taste-skill`, `skills/taste-skill/SKILL.md`](https://github.com/Leonxlnx/taste-skill/blob/eaf4067581e6098837f5ca08ee535670b8a9a0b9/skills/taste-skill/SKILL.md) | [MIT](.claude/skills/design-taste-frontend/LICENSE), Copyright (c) 2026 Leonxlnx |
+| Lettering of the logos in [`brand/`](brand/) | Outlines converted from [Gabarito](https://github.com/google/fonts/tree/main/ofl/gabarito) at weight 800; the font file itself is not in the repository. Copyright 2023 The Gabarito Project Authors (<https://github.com/naipefoundry/gabarito>) | [SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/gabarito/OFL.txt) |
 | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | [Contributor Covenant 3.0](https://www.contributor-covenant.org/version/3/0/), adapted (changes listed in the file) | CC BY-SA 4.0 |
 | [`LICENSE`](LICENSE) | [GNU AGPL 3.0](https://www.gnu.org/licenses/agpl-3.0.html), Copyright (C) 2007 Free Software Foundation | Verbatim copies permitted, as the text itself states |

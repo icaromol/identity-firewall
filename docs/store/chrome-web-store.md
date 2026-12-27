@@ -65,7 +65,7 @@ Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
 | Homepage URL | <https://github.com/icaromol/identity-firewall> |
 | Support URL | <https://github.com/icaromol/identity-firewall/issues> |
 | Mature content | No |
-| Store icon | 128x128 PNG, with the artwork at 96x96 and transparent padding. To be designed (see [pending.md](pending.md)) |
+| Store icon | 128x128 PNG, with the artwork at 96x96 and transparent padding. [`public/icon/128.png`](../../public/icon/128.png) has the artwork at 110x102 |
 
 ## Privacy practices tab
 
