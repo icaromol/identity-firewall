@@ -60,6 +60,9 @@ export const DetectedFieldSchema = z.object({
   label: LabelSchema.optional(),
   // A <select>'s choices, only reported at detection: a fill picks one of them.
   options: z.array(SelectOptionSchema).max(MAX_SELECT_OPTIONS).optional(),
+  // Disabled, ticked, chosen or typed into: nothing is left for the user to do.
+  // Only the fill-all button reports it, and never the value itself.
+  settled: z.boolean().optional(),
 });
 export type DetectedField = z.infer<typeof DetectedFieldSchema>;
 

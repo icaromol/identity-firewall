@@ -71,6 +71,33 @@ describe('authorising addy.io before the key is pasted', () => {
     expect(store.status).toEqual(connected);
   });
 
+  it('follows the permission being granted or removed elsewhere, until told to stop', async () => {
+    let granted = true;
+    vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(async () => granted);
+    const listeners = new Set<() => void>();
+    for (const event of [fakeBrowser.permissions.onAdded, fakeBrowser.permissions.onRemoved]) {
+      vi.spyOn(event, 'addListener').mockImplementation((l) => void listeners.add(l as () => void));
+      vi.spyOn(event, 'removeListener').mockImplementation(
+        (l) => void listeners.delete(l as () => void),
+      );
+    }
+    const store = useAliasStore();
+    const changed = () => {
+      for (const listener of listeners) listener();
+    };
+
+    const stop = store.watchPermission();
+    changed();
+    await vi.waitFor(() => expect(store.permitted).toBe(true));
+
+    granted = false;
+    changed();
+    await vi.waitFor(() => expect(store.permitted).toBe(false));
+
+    stop();
+    expect(listeners.size).toBe(0);
+  });
+
   it('is no longer authorised after disconnecting', async () => {
     vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(async () => false);
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockImplementation((async () => ({

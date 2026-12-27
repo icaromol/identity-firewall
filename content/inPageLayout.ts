@@ -16,13 +16,18 @@ export interface Box {
   height: number;
 }
 
-/** Right of the field; above its right end when the right side is off screen. */
+/**
+ * Right of the field. With the right side off screen, above its right end, or
+ * below it when the window has no room above.
+ */
 export function buttonBox(field: Box, viewportWidth: number): Box {
   const right = field.left + field.width;
   const fitsRight = right + GAP + BUTTON_SIZE <= viewportWidth;
+  const above = field.top - BUTTON_SIZE - GAP;
+  const offRight = above >= 0 ? above : field.top + field.height + GAP;
   return {
     left: fitsRight ? right + GAP : right - BUTTON_SIZE,
-    top: fitsRight ? field.top + (field.height - BUTTON_SIZE) / 2 : field.top - BUTTON_SIZE - GAP,
+    top: fitsRight ? field.top + (field.height - BUTTON_SIZE) / 2 : offRight,
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
   };
@@ -43,11 +48,20 @@ export function formButtonBox(form: Box, viewportWidth: number): Box {
   };
 }
 
-/** Under the button, kept inside the viewport's width. */
-export function menuOrigin(button: Box, viewportWidth: number): { left: number; top: number } {
+/**
+ * Under the button, or above it when a menu that tall would pass the bottom of
+ * the window; kept inside the viewport's width.
+ */
+export function menuOrigin(
+  button: Box,
+  viewportWidth: number,
+  viewportHeight = Number.POSITIVE_INFINITY,
+  menuHeight = 0,
+): { left: number; top: number } {
+  const below = button.top + button.height + GAP;
   return {
     left: Math.max(0, Math.min(button.left, viewportWidth - MENU_WIDTH)),
-    top: button.top + button.height + GAP,
+    top: below + menuHeight <= viewportHeight ? below : Math.max(0, button.top - GAP - menuHeight),
   };
 }
 

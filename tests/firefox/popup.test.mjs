@@ -218,6 +218,37 @@ const chooseAliasAndSubmit = async () => {
   );
 };
 
+test('Configuration follows the addy.io permission being granted and removed elsewhere', async () => {
+  await driver.get(extensionUrl);
+  const shown = (text) =>
+    driver.wait(
+      () => driver.executeScript('return document.body.innerText.includes(arguments[0])', text),
+      15_000,
+    );
+  await driver.wait(
+    () =>
+      driver.executeScript(`const tab = [...document.querySelectorAll('button')].find(
+        (button) => button.textContent.trim() === 'Configuration');
+      tab?.click();
+      return !!tab;`),
+    15_000,
+  );
+  await shown('Authorise access to app.addy.io');
+
+  const change = (method) =>
+    inBrowser(
+      `const [id, method, done] = arguments;
+      const { ExtensionPermissions } = ChromeUtils.importESModule('resource://gre/modules/ExtensionPermissions.sys.mjs');
+      ExtensionPermissions[method](id, { permissions: [], origins: ['https://app.addy.io/*'] }, WebExtensionPolicy.getByID(id).extension).then(() => done());`,
+      addonId,
+      method,
+    );
+  await change('add');
+  await shown('The extension may reach app.addy.io.');
+  await change('remove');
+  await shown('Authorise access to app.addy.io');
+});
+
 test('with addy.io connected, a refused alias leaves only the e-mail empty', async () => {
   // The permission prompt cannot be answered by automation: granted directly.
   await inBrowser(

@@ -72,6 +72,20 @@ export function extractField(el: DetectableFieldElement): DetectedField {
   };
 }
 
+/** Disabled, ticked, chosen or typed into. Never says what the value is. */
+export function isSettled(el: DetectableFieldElement): boolean {
+  if (el.matches(':disabled')) return true;
+  if (el instanceof HTMLInputElement && el.type === 'checkbox') return el.checked;
+  if (el instanceof HTMLInputElement && el.type === 'radio') {
+    const group =
+      el.name && el.form
+        ? getDetectableFields(el.form).filter((o) => o.type === 'radio' && o.name === el.name)
+        : [el];
+    return group.some((o) => (o as HTMLInputElement).checked);
+  }
+  return el.value !== '';
+}
+
 function selectOptions(el: HTMLSelectElement): SelectOption[] {
   return Array.from(el.options)
     .filter((option) => {

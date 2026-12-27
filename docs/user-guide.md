@@ -147,12 +147,15 @@ The extension skips a field that is not visible and records only what it really 
 ### The button beside a field
 
 Once your vault exists, a small shield button appears to the right of each field the
-extension recognizes (above the field's right end when there is no room). It also appears
+extension recognizes (when there is no room there, above the field's right end, or below it at the
+top of the window). It also appears
 on forms the page adds after it loaded, which the popup does not list. Click it, then pick
 **Alias** or **Fake** (a Synthetic value) in the menu that opens. Alias is listed only for
 e-mail, once addy.io is connected or the site already has an alias; national ID has neither.
 **Real is not offered in the page**: to send real data, open the popup from the toolbar button.
-Custom fields have no button: answer them in the popup. Above the choices the menu names the data
+The buttons do not look at your custom fields: a field that is one of yours but looks like a
+profile field (a custom "Mother name" looks like a full name) may get a button that offers a fake
+profile value. Answer your custom fields in the popup. Above the choices the menu names the data
 that would be filled (for example **First name**), whatever the page calls the field: check it.
 A national ID field keeps its button, and its menu only sends you to the toolbar button. The
 buttons and menus look the same whatever you have saved. To send nothing, close the menu (click
@@ -184,7 +187,8 @@ you to fill from the toolbar button. The popup lists only the forms found when t
 A panel under the button then says what was **filled**, what **failed** (the field was hidden
 or covered, the page changed, or the alias could not be obtained, with the reason), which fields
 were **left empty because they are real data**, and which **required fields you must fill by
-hand**. It lists field labels only, never values. Each fill is recorded in "What this site knows
+hand**. A field that is disabled, or already ticked, chosen or typed into, is in neither of the
+last two lists. It lists field labels only, never values. Each fill is recorded in "What this site knows
 about you". The same protections as the button beside a field apply, except that there is no
 menu. While the vault is
 locked, the button asks you to unlock it. See

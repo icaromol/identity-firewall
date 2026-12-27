@@ -43,7 +43,9 @@ so one click on the form can use it.
    the panel that opens under the button: what was filled; what failed (chosen but not written
    because the field was hidden or covered, the page changed, or the alias could not be obtained,
    with the reason); the fields left empty because their answer is real data; and the other
-   required fields it did not fill, which the user must fill by hand.
+   required fields it did not fill, which the user must fill by hand. Neither of the last two
+   lists a field that is disabled, or already ticked, chosen or typed into: the content script
+   says which those are (`settled`), never what they hold.
 5. **Recorded like a popup fill.** The Privacy Ledger gets one entry for the form: every recognised
    field requested, and only what the page really took as disclosed with its answer. Logs hold
    counts, never labels or values.

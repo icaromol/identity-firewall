@@ -307,6 +307,18 @@ describe('layout', () => {
     expect(buttonBox(field, 310)).toEqual({ left: 278, top: 50 - 22 - GAP, width: 22, height: 22 });
   });
 
+  it('puts the button below a field at the very top with no room on its right', () => {
+    const top = { left: 0, top: 0, width: 1280, height: 30 };
+    expect(buttonBox(top, 1280)).toEqual({ left: 1258, top: 30 + GAP, width: 22, height: 22 });
+  });
+
+  it('opens the menu above the button when the window ends first', () => {
+    const button = { left: 304, top: 744, width: 22, height: 22 };
+    expect(menuOrigin(button, 1280, 800, 104)).toEqual({ left: 304, top: 744 - GAP - 104 });
+    expect(menuOrigin(button, 1280, 874, 104).top).toBe(744 + 22 + GAP);
+    expect(menuOrigin(button, 1280, 800, 790).top).toBe(0);
+  });
+
   it('stacks the menu choices under the button', () => {
     const menu = menuOrigin(buttonBox(field, 1280), 1280);
     expect(menu).toEqual({ left: 304, top: 54 + 22 + GAP });
