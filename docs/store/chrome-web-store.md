@@ -125,14 +125,16 @@ The first screen of the popup shows the data handling in plain words and needs a
 
 No account is needed. Open the toolbar popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard, then open a page with a signup form and answer per field in the popup. Aliases need an addy.io account (free) and its API key.
 
-## Screenshots to take
+## Screenshots
 
-1 to 5 images, 1280x800 (or 640x400), square corners, no padding. Use made-up data only.
+Five images in [screenshots/](screenshots/), 1280x800, light theme, made-up data only:
 
-1. Popup on a signup form, with a different answer chosen per field (real, synthetic, deny).
-2. The same form filled after Submit, showing the synthetic values.
-3. Dashboard: what each site received (Privacy Ledger and exposure summary).
-4. Dashboard: Personal Data with the default rule per field.
-5. Popup on a financial or government domain showing Safe Mode.
+1. [`01-in-page-menu.png`](screenshots/01-in-page-menu.png): the button beside a field and its menu, on a signup form.
+2. [`02-popup.png`](screenshots/02-popup.png): the popup on that form, with a different answer chosen per field (real, synthetic, deny), on a plain white page.
+3. [`03-dashboard-overview.png`](screenshots/03-dashboard-overview.png): Dashboard, what each site received.
+4. [`04-personal-data.png`](screenshots/04-personal-data.png): Dashboard, Personal data with the default rule per field.
+5. [`05-backup.png`](screenshots/05-backup.png): Dashboard, Backup & recovery.
 
-Optional promo images: 440x280 small tile, 1400x560 marquee.
+They come from the built extension in Chromium. After `pnpm build`, run `node scripts/store-screenshots.mjs` to take them again; the script uses a throwaway profile and local pages only. Look at every image after a run, as the script does not check them.
+
+Optional promo images, not made: 440x280 small tile, 1400x560 marquee.

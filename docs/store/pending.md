@@ -7,7 +7,6 @@ None of these was changed here. Each needs the maintainer's decision.
 | Item | Store | Detail |
 | --- | --- | --- |
 | Version is `0.0.0` | both | Chrome rejects a version made only of zeros (<https://developer.chrome.com/docs/extensions/reference/manifest/version>) |
-| Screenshots | both | Chrome needs at least one |
 
 ## Should be fixed
 

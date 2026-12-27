@@ -111,13 +111,6 @@ A build from the sources zip must match the uploaded one. Tailwind scans only `c
 
 State the operating system used for the upload build. The reviewers' default is Ubuntu 24.04 ARM64 with Node 24.14.0.
 
-## Screenshots to take
+## Screenshots
 
-1280x800 recommended (1.6:1). Use made-up data only, in Firefox.
-
-1. Popup on a signup form, with a different answer chosen per field.
-2. The same form filled after Submit.
-3. Dashboard: what each site received.
-4. Dashboard: Personal Data with the default rule per field.
-5. Popup showing Safe Mode on a financial or government domain.
-6. Connect addy.io and an alias created for a site.
+1280x800 recommended (1.6:1). The five images in [screenshots/](screenshots/) (listed in [chrome-web-store.md](chrome-web-store.md#screenshots)) can be used here. They were taken in Chromium, not Firefox.
