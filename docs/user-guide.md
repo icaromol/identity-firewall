@@ -96,8 +96,9 @@ For each field you pick one answer:
 | Nothing | Sends nothing. The field is left empty. |
 | Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
 
-For National ID, Fake is test data in the shape of a CPF (`000.123.456-XX`) with wrong check
-digits, so it can never be anyone's real number; a site that validates the digits rejects it.
+For National ID, Fake is test data: a CPF (`000.123.456-XX`) with valid check digits, so it
+passes validation. A valid number may coincide with a real person's CPF; use it only to test
+your own applications.
 
 **E-mail aliases.** Choosing Alias before you have connected shows a box in the popup:
 create a free addy.io account and an API key there, press **Authorise access to
