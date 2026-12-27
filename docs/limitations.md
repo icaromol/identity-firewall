@@ -79,6 +79,23 @@ button, the choice and the field pass the visibility check
 - **No Deny entry.** To send nothing, do not choose anything. A field with nothing to offer,
   such as a national ID you have not saved, has no button.
 
+## The button above a form
+
+"Fill with ID Firewall" ([ADR-030](adr/ADR-030-fill-all-button.md)) has the protections of the
+buttons beside the fields, with these differences:
+
+- **One click, no menu.** A page that moves the button under your pointer more than half a
+  second before you click gets it pressed. It then receives what your own rules and default
+  behaviour would have preselected: a fake value unless you chose Real, and never a national ID.
+- **You do not see the answers first.** Unlike the popup, the fill is not shown before it is
+  written. The panel under the button, the fields themselves and "What this site knows about
+  you" show afterwards what happened.
+- **A required field it leaves for you.** A field the extension does not recognise, a national ID,
+  and any required field your rules or default behaviour answer with Deny or Ask (all of them on a
+  safe-mode site) are listed as "fill by hand". An optional field is blocked as it is everywhere.
+- **Layout.** The button sits above the form's top left corner, or in its top right corner when
+  the form starts at the top of the page, where it can cover a little of the form.
+
 ## Some legitimate fields are not filled
 
 The visibility check rejects when in doubt, so you may have to type some fields yourself:
@@ -241,7 +258,7 @@ profile fields are answered; it does not affect capturing or filling a saved log
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
 - **More in-page interface.** Beside a field there is only the small button and its menu of
-  Real, Alias and Fake. Saved logins, masked previews and auto-login are still in the popup
+  Real, Alias and Fake, and above a form the button that fills it. Saved logins, masked previews and auto-login are still in the popup
   only, or not built.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
   create them. You can set rules per field type, for all sites.

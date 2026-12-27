@@ -31,7 +31,7 @@ import { partsOf, withCustomFields } from './classifier';
 import { availableCustomResponses, availableResponses } from './responseAvailability';
 import { customFieldValue, disclosedParts, generateResponseValue } from './responseGenerator';
 
-async function loadPolicyContext() {
+export async function loadPolicyContext() {
   const index = await readVaultIndex();
   const normalizedHighTrust = new Set(index.highTrustOrigins.map((o) => normalizeOrigin(o)));
   return {

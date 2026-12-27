@@ -202,6 +202,21 @@ export interface InPageFillResponse {
   aliasError?: string;
 }
 
+// The button at the top of a form (ADR-030): fills what the popup would preselect.
+export const InPageFillAllMessageSchema = z.object({
+  type: z.literal('IN_PAGE_FILL_ALL'),
+  payload: z.object({ origin: z.string(), form: DetectedFormSchema }),
+});
+export type InPageFillAllMessage = z.infer<typeof InPageFillAllMessageSchema>;
+
+// Field labels only, never a value.
+export interface InPageFillAllResponse {
+  filled: string[];
+  failed: string[];
+  byHand: string[];
+  aliasError?: string;
+}
+
 // --- Popup -> Background ---
 export const GetSessionStateMessageSchema = z.object({
   type: z.literal('GET_SESSION_STATE'),
@@ -757,6 +772,7 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   GetSubmissionHistoryMessageSchema,
   GetInPageFieldsMessageSchema,
   InPageFillMessageSchema,
+  InPageFillAllMessageSchema,
   GetSessionStateMessageSchema,
   GetOriginStateMessageSchema,
   GetPendingRequestMessageSchema,

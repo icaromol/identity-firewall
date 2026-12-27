@@ -26,6 +26,21 @@ export function buttonBox(field: Box, viewportWidth: number): Box {
   };
 }
 
+export const FORM_BUTTON_WIDTH = 176;
+export const FORM_BUTTON_HEIGHT = 26;
+
+/** Above the form's top left corner; in its top right corner when there is no room above. */
+export function formButtonBox(form: Box, viewportWidth: number): Box {
+  const above = form.top - FORM_BUTTON_HEIGHT - GAP;
+  const left = above >= 0 ? form.left : form.left + form.width - FORM_BUTTON_WIDTH;
+  return {
+    left: Math.max(0, Math.min(left, viewportWidth - FORM_BUTTON_WIDTH)),
+    top: above >= 0 ? above : GAP,
+    width: FORM_BUTTON_WIDTH,
+    height: FORM_BUTTON_HEIGHT,
+  };
+}
+
 /** Under the button, kept inside the viewport's width. */
 export function menuOrigin(button: Box, viewportWidth: number): { left: number; top: number } {
   return {

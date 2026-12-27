@@ -61,6 +61,8 @@ only leave the vault after the user's own click on a choice they could see
    by this path: the automatic fill, the "Fill real data automatically" toggle, Safe Mode and the
    handling of national ID are unchanged.
 
+8. **Fill the whole form.** The button at the top of a form is [ADR-030](ADR-030-fill-all-button.md).
+
 ## Consequences
 
 Residual risks, accepted:

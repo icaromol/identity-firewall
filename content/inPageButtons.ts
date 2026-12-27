@@ -10,6 +10,7 @@ import type {
   ExtensionMessage,
   GetInPageFieldsResponse,
   InPageChoice,
+  InPageFillAllResponse,
   InPageFillResponse,
   MessageResponse,
 } from '../shared/messages';
@@ -19,6 +20,10 @@ import {
   type Box,
   BUTTON_SIZE,
   buttonBox,
+  FORM_BUTTON_HEIGHT,
+  FORM_BUTTON_WIDTH,
+  formButtonBox,
+  GAP,
   ITEM_HEIGHT,
   MENU_PADDING,
   MENU_WIDTH,
@@ -34,6 +39,7 @@ const REFRESH_MS = 500;
 const LABELS: Record<InPageChoice, string> = { real: 'Real', alias: 'Alias', synthetic: 'Fake' };
 export const LOCKED_TEXT =
   'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.';
+export const FORM_BUTTON_TEXT = 'Fill with ID Firewall';
 const NOT_FILLED_TEXT = 'Nothing was filled: the field is hidden or covered, or the page changed.';
 // Lucide's shield-check.
 const ICON_PATHS = [
@@ -57,8 +63,10 @@ const TEXT = {
 
 type Send = (message: ExtensionMessage) => Promise<MessageResponse>;
 
+// A button beside a field (opens its menu) or at the top of a form (fills it).
 interface Tracked {
-  field: DetectableFieldElement;
+  anchor: HTMLElement;
+  kind: 'field' | 'form';
   button: HTMLButtonElement;
   // Where the button was put; null while its field is not rendered.
   box: Box | null;
@@ -83,6 +91,16 @@ function keyOf(el: DetectableFieldElement, index: number): string {
 function sameBox(a: Box | null, b: Box | null): boolean {
   if (!a || !b) return a === b;
   return Math.abs(a.left - b.left) < 0.5 && Math.abs(a.top - b.top) < 0.5;
+}
+
+export function report({ filled, failed, byHand, aliasError }: InPageFillAllResponse): string[] {
+  const lines = [filled.length > 0 ? `Filled: ${filled.join(', ')}.` : 'Nothing was filled.'];
+  if (failed.length > 0) {
+    lines.push(`Failed (hidden, covered or no alias): ${failed.join(', ')}.`);
+  }
+  if (aliasError) lines.push(`No alias: ${aliasError}`);
+  if (byHand.length > 0) lines.push(`Required, fill by hand: ${byHand.join(', ')}.`);
+  return lines;
 }
 
 function icon(doc: Document): SVGSVGElement {
@@ -122,7 +140,7 @@ export function installInPageButtons(
   const view = doc.defaultView;
   if (!view) return;
   const origin = () => normalizeOrigin(doc.location.href);
-  const tracked = new Map<DetectableFieldElement, Tracked>();
+  const tracked = new Map<HTMLElement, Tracked>();
   let host: HTMLElement | null = null;
   let shadow: ShadowRoot | null = null;
   let menu: OpenMenu | null = null;
@@ -160,7 +178,7 @@ export function installInPageButtons(
   function forget(t: Tracked): void {
     if (menu?.owner === t) closeMenu();
     t.button.remove();
-    tracked.delete(t.field);
+    tracked.delete(t.anchor);
     if (tracked.size === 0) host?.remove();
   }
 
@@ -187,55 +205,72 @@ export function installInPageButtons(
     const run = ++refreshes;
     const state = await ask();
     if (run !== refreshes || !state) return;
-    const wanted = new Set<DetectableFieldElement>();
+    const wanted = new Map<HTMLElement, Tracked['kind']>();
     for (const { formIndex, key } of state.fields) {
       const form = doc.forms[formIndex];
       const el = form && getDetectableFields(form).find((f, i) => keyOf(f, i) === key);
-      if (el) wanted.add(el);
+      if (el) wanted.set(el, 'field');
+      if (form) wanted.set(form, 'form');
     }
-    for (const t of [...tracked.values()]) if (!wanted.has(t.field)) forget(t);
-    for (const el of wanted) if (!tracked.has(el)) track(el);
+    for (const t of [...tracked.values()]) if (!wanted.has(t.anchor)) forget(t);
+    for (const [el, kind] of wanted) if (!tracked.has(el)) track(el, kind);
   }
 
-  function track(field: DetectableFieldElement): void {
+  function track(anchor: HTMLElement, kind: Tracked['kind']): void {
     const button = doc.createElement('button');
     button.type = 'button';
+    const wide = kind === 'form';
     button.title = 'Identity Firewall';
-    button.setAttribute('aria-label', 'Identity Firewall: choose what to fill');
-    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute(
+      'aria-label',
+      wide ? FORM_BUTTON_TEXT : 'Identity Firewall: choose what to fill',
+    );
+    if (!wide) button.setAttribute('aria-haspopup', 'menu');
     css(button, {
       ...TEXT,
       display: 'none',
       position: 'fixed',
-      width: `${BUTTON_SIZE}px`,
-      height: `${BUTTON_SIZE}px`,
+      width: `${wide ? FORM_BUTTON_WIDTH : BUTTON_SIZE}px`,
+      height: `${wide ? FORM_BUTTON_HEIGHT : BUTTON_SIZE}px`,
       margin: '0',
-      padding: '2px',
+      padding: wide ? '2px 8px' : '2px',
       border: '1px solid #a5b4fc',
       'border-radius': '6px',
       background: '#eef2ff',
       cursor: 'pointer',
       'align-items': 'center',
       'justify-content': 'center',
+      gap: '6px',
+      'white-space': 'nowrap',
     });
     button.append(icon(doc));
-    const t: Tracked = { field, button, box: null, movedAt: performance.now() };
-    button.addEventListener('click', (event) => void onButton(t, event));
+    if (wide) button.append(doc.createTextNode(FORM_BUTTON_TEXT));
+    const t: Tracked = { anchor, kind, button, box: null, movedAt: performance.now() };
+    button.addEventListener('click', (event) => void (wide ? onFormButton : onButton)(t, event));
     root().append(button);
-    tracked.set(field, t);
+    tracked.set(anchor, t);
     if (!frame) frame = view?.requestAnimationFrame(place) ?? 0;
   }
 
-  // Puts the button beside its field again; one that moves closes its menu.
+  // Puts the button beside its field, or above its form, again; one that moves
+  // closes its menu.
   function follow(t: Tracked): void {
-    if (!t.field.isConnected) {
+    if (!t.anchor.isConnected) {
       forget(t);
       return;
     }
-    const rect = t.field.getBoundingClientRect();
+    const rect = t.anchor.getBoundingClientRect();
     const rendered =
-      rect.width > 0 && rect.height > 0 && t.field.checkVisibility?.({ visibilityProperty: true });
-    const box = rendered ? buttonBox(rect, doc.documentElement.clientWidth) : null;
+      rect.width > 0 &&
+      rect.height > 0 &&
+      t.anchor.checkVisibility?.({ visibilityProperty: true }) &&
+      (t.kind === 'field' || rect.bottom > FORM_BUTTON_HEIGHT + GAP);
+    const width = doc.documentElement.clientWidth;
+    const box = rendered
+      ? t.kind === 'form'
+        ? formButtonBox(rect, width)
+        : buttonBox(rect, width)
+      : null;
     if (sameBox(box, t.box)) return;
     t.box = box;
     t.movedAt = performance.now();
@@ -260,7 +295,7 @@ export function installInPageButtons(
     return sameBox(actual, t.box) && isVisible(t.button) && isVisible(el);
   }
 
-  function openMenu(t: Tracked, choices: InPageChoice[], text?: string): void {
+  function openMenu(t: Tracked, choices: InPageChoice[], ...lines: string[]): void {
     closeMenu();
     if (!t.box) return;
     const at = menuOrigin(t.box, doc.documentElement.clientWidth);
@@ -303,7 +338,7 @@ export function installInPageButtons(
       item.addEventListener('click', (event) => void onChoice(t, choice, item, event));
       el.append(item);
     }
-    if (text) {
+    for (const text of lines) {
       const p = doc.createElement('p');
       p.setAttribute('role', 'status');
       p.textContent = text;
@@ -321,7 +356,7 @@ export function installInPageButtons(
       closeMenu();
       return;
     }
-    const at = locate(t.field);
+    const at = locate(t.anchor as DetectableFieldElement);
     const state = at && (await ask(at.formIndex));
     if (!at || !state) return;
     if (state.vault === 'locked') {
@@ -331,6 +366,38 @@ export function installInPageButtons(
     const field = state.fields.find((f) => f.formIndex === at.formIndex && f.key === at.key);
     if (field) openMenu(t, field.choices);
     else void refresh();
+  }
+
+  // One click fills the whole form, so the protections are the button's own:
+  // a real click, on a button that has stayed put and is on top. Each field is
+  // checked again by the page-side fill (ADR-020).
+  async function onFormButton(t: Tracked, event: MouseEvent): Promise<void> {
+    if (!event.isTrusted || !isSteady(t, t.button)) return;
+    if (menu?.owner === t) {
+      closeMenu();
+      return;
+    }
+    const formIndex = Array.from(doc.forms).indexOf(t.anchor as HTMLFormElement);
+    const state = formIndex === -1 ? null : await ask(formIndex);
+    if (!state) return;
+    if (state.vault === 'locked') {
+      openMenu(t, [], LOCKED_TEXT);
+      return;
+    }
+    const form = extractForms(doc).find((f) => f.formIndex === formIndex);
+    if (!form || !state.fields.some((f) => f.formIndex === formIndex)) {
+      void refresh();
+      return;
+    }
+    const reply = await send({
+      type: 'IN_PAGE_FILL_ALL',
+      payload: { origin: origin(), form },
+    }).catch(() => null);
+    if (!reply?.ok) {
+      openMenu(t, [], reply?.error === 'VAULT_LOCKED' ? LOCKED_TEXT : NOT_FILLED_TEXT);
+      return;
+    }
+    openMenu(t, [], ...report(reply.data as InPageFillAllResponse));
   }
 
   async function onChoice(
@@ -343,9 +410,9 @@ export function installInPageButtons(
     if (performance.now() - menu.openedAt < STABLE_MS || !isSteady(t, item)) return;
     closeMenu();
     // Checked with the menu gone, which may have covered it.
-    const at = locate(t.field);
+    const at = locate(t.anchor as DetectableFieldElement);
     const form = at && extractForms(doc)[at.formIndex];
-    if (!at || !form || !isVisible(t.field)) {
+    if (!at || !form || !isVisible(t.anchor)) {
       openMenu(t, [], NOT_FILLED_TEXT);
       return;
     }

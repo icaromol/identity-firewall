@@ -159,6 +159,24 @@ scroll, say), and fills nothing if the field is hidden or covered at that moment
 then says so. A page cannot click it or read the menu, but it can see that the button is
 there. See [Limitations](limitations.md#the-buttons-beside-the-fields).
 
+### The button above a form
+
+Above each form with recognized fields (in its top right corner when the form starts at the top
+of the page) there is a **Fill with ID Firewall** button. One click fills every recognized
+field with what the popup would have preselected for it: your rule for that field if there is
+one, otherwise your default behaviour (section 4). That means a field set to Ask or Deny is
+left empty, an optional field stays blocked, a national ID is never filled, and on a site in
+safe mode nothing is filled. The click is your approval, so a Real value is written only if
+Real is what your rule or default behaviour says.
+
+A panel under the button then says what was **filled**, what **failed** (the field was hidden
+or covered, the page changed, or the alias could not be obtained, with the reason) and which
+**required fields you must fill by hand**. It lists field labels only, never values. Each fill
+is recorded in "What this site knows about you". The same protections as the button beside a
+field apply, except that there is no menu between the click and the fill. While the vault is
+locked, the button asks you to unlock it. See
+[Limitations](limitations.md#the-button-above-a-form).
+
 ## 4. Rules (automatic answers)
 
 Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used

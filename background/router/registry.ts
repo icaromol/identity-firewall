@@ -17,6 +17,7 @@ import {
   handleDisableAlias,
   handleGetAliases,
 } from '../alias/handler';
+import { handleInPageFillAll } from '../firewall/fillAll';
 import { handleGetPendingRequest, handleSubmitFieldDecisions } from '../firewall/handler';
 import { handleGetInPageFields, handleInPageFill } from '../firewall/inPage';
 import { handleFormDetected, handleFormSubmitted } from '../formDetection/handler';
@@ -163,6 +164,10 @@ export const registry: Registry = {
   IN_PAGE_FILL: {
     capability: 'firewall',
     handle: (message, ctx) => handleInPageFill(message, ctx),
+  },
+  IN_PAGE_FILL_ALL: {
+    capability: 'firewall',
+    handle: (message, ctx) => handleInPageFillAll(message, ctx),
   },
   VAULT_STATUS: {
     capability: 'vault',

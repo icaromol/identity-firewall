@@ -109,7 +109,7 @@ A content script runs on every `http` and `https` page. It reads:
   happens for what you type by hand too. The values are not sent.
 - On submit of a form that has a password field: the typed values, to offer to save a login.
   They go to the extension's own background process, not to the page or the network.
-- When the page changes, and when you click the button beside a field: the same structure,
+- When the page changes, and when you click the button beside a field or above a form: the same structure,
   again, so forms added later get their buttons. No values.
 
 Once a vault exists, it also draws a small button beside each field it recognizes, inside a
@@ -117,6 +117,12 @@ closed shadow root the page cannot read. The page can see that the button is the
 that the extension is installed and which of its fields it recognized. The menu never holds a
 value: the one you choose is sent by the extension's background process to that tab only after
 it checks the tab's address, and written only into that field.
+
+It also draws a "Fill with ID Firewall" button above each such form. One click on it writes,
+into the form's visible fields, what your rules and your default behaviour would preselect in
+the popup, never a national ID. The extension then lists in the page which field labels it
+filled, which failed and which required fields you must fill by hand. No value is in that
+list, and the Privacy Ledger records the fill like any other.
 
 It writes into the form fields only the values you approved, or that your rules and
 settings allow.

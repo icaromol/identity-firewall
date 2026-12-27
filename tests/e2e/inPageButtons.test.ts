@@ -3,7 +3,13 @@
 // the page's own scripts, styles and moves get nothing (ADR-029).
 
 import type { BrowserContext, Page } from '@playwright/test';
-import { type Box, buttonBox, itemBox, menuOrigin } from '../../content/inPageLayout';
+import {
+  type Box,
+  buttonBox,
+  formButtonBox,
+  itemBox,
+  menuOrigin,
+} from '../../content/inPageLayout';
 import { expect, test } from './fixtures/extension';
 import { type FixtureServer, startFixtureServer } from './fixtures/server';
 
@@ -156,6 +162,60 @@ test('a form added after load gets a button, and Fake fills a fake value', async
   await expect(name).not.toHaveValue('');
   expect(await name.inputValue()).not.toBe(REAL_NAME);
   await expect.poll(() => disclosed(popup)).toEqual([{ firstName: 'synthetic' }]);
+});
+
+async function formButton(page: Page, formIndex: number): Promise<Box> {
+  const { rect, width } = await page
+    .locator('form')
+    .nth(formIndex)
+    .evaluate((el) => ({
+      rect: el.getBoundingClientRect().toJSON() as Box,
+      width: document.documentElement.clientWidth,
+    }));
+  return formButtonBox(rect, width);
+}
+
+test('the button at the top of a form fills what the popup would preselect and says what is left', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await setUpVault(context, extensionId);
+  await send(popup, 'SET_DEFAULT_BEHAVIOUR', { defaultBehaviour: 'real' });
+  const page = await openFixture(context, site.origin);
+  await expect.poll(() => buttonCount(page)).toBe(2);
+  await page.waitForTimeout(SETTLE_MS);
+
+  await page.mouse.click(...center(await formButton(page, 0)));
+
+  await expect(page.locator('input[name=email]')).toHaveValue(REAL_EMAIL);
+  await expect(page.locator('input[name=colour]')).toHaveValue('');
+  await expect.poll(() => accessibleNames(page)).toContain('Filled: E-mail.');
+  expect(await accessibleNames(page)).toContain('Required, fill by hand: Favourite colour.');
+  await expect.poll(() => disclosed(popup)).toEqual([{ email: 'real' }]);
+  await expectNothingLeaked(page);
+});
+
+test('a click on the form button right after the form moved is ignored', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await setUpVault(context, extensionId);
+  await send(popup, 'SET_DEFAULT_BEHAVIOUR', { defaultBehaviour: 'real' });
+  const page = await openFixture(context, site.origin);
+  await expect.poll(() => buttonCount(page)).toBe(2);
+  await page.waitForTimeout(SETTLE_MS);
+
+  const before = await formButton(page, 0);
+  await page
+    .locator('form')
+    .first()
+    .evaluate((el) => {
+      el.style.marginLeft = '30px';
+    });
+  await page.mouse.click(...center(before));
+  await page.mouse.click(...center(await formButton(page, 0)));
+  await expect(page.locator('input[name=email]')).toHaveValue('');
+  expect(await disclosed(popup)).toEqual([]);
 });
 
 test("the page's own clicks, styles and reads get nothing", async ({ context, extensionId }) => {
