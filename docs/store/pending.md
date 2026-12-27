@@ -27,15 +27,6 @@ None of these was changed here. Each needs the maintainer's decision.
 | `DANGEROUS_EVAL` (3) | `content-scripts/content.js`, `background.js`, interface chunk | `zod`: the probe in `v4/core/util.js` (`allowsEval`) that tests whether `Function` can be called |
 | `UNSAFE_VAR_ASSIGNMENT` (`innerHTML`) | interface chunk | `@vue/runtime-dom`: `insertStaticContent` |
 
-## Licenses that could not be verified
-
-| Item | What is missing |
-| --- | --- |
-| `.claude/skills/no-ai-slop` | No author or license in the file. It cites [Peter Yang's `/no-ai-slop` skill](https://creatoreconomy.so/p/use-my-no-ai-slop-skill-to-remove-20-ai-slop-patterns) (original pattern list; repository [`petergyang/no-ai-slop`](https://github.com/petergyang/no-ai-slop) (MIT, Copyright (c) 2026 Peter Yang)) and [a gist by archvalmiki](https://gist.github.com/archvalmiki/1aecb1b1be01f0ae77ce95e7a13aa449) (basis of the 3-phase process; license not checked). The text is not a literal copy of either. Confirm who wrote it and under which license |
-| `.claude/skills/phase-recap` | Added by the maintainer and specific to this repository, but states no author or license. Confirm |
-
-Neither is part of the extension.
-
 ## Decisions taken in the drafts
 
 - Data collection: forms filled at the user's direction are not counted as collection (see the open question in [firefox-amo.md](firefox-amo.md)).
