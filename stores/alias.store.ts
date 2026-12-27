@@ -58,6 +58,18 @@ export const useAliasStore = defineStore('alias', {
       this.permitted = await browser.permissions.contains(ADDY_PERMISSION);
     },
 
+    // The permission may be granted or removed in another page. Returns the
+    // unsubscribe function.
+    watchPermission(): () => void {
+      const check = () => void this.checkPermission();
+      browser.permissions.onAdded.addListener(check);
+      browser.permissions.onRemoved.addListener(check);
+      return () => {
+        browser.permissions.onAdded.removeListener(check);
+        browser.permissions.onRemoved.removeListener(check);
+      };
+    },
+
     // Call straight from a click: the browser only shows the permission
     // prompt while the user gesture is still live.
     async authorise(): Promise<boolean> {

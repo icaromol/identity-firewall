@@ -5,6 +5,7 @@ import {
   buildFormSubmittedMessage,
   extractForms,
   extractSubmittedFields,
+  isSettled,
 } from '../../../content/formDetection';
 
 // Shared by every describe block below -- each test sets its own fixture
@@ -286,5 +287,34 @@ describe('extractForms select options', () => {
       { value: 'a', label: 'Alpha' },
       { value: 'd', label: 'D' },
     ]);
+  });
+});
+
+describe('isSettled', () => {
+  const settled = (html: string) => {
+    document.body.innerHTML = `<form>${html}</form>`;
+    return Array.from((document.forms[0] as HTMLFormElement).elements)
+      .filter((el) => el.tagName !== 'FIELDSET')
+      .map((el) => isSettled(el as HTMLInputElement));
+  };
+
+  it('is true for what is typed, chosen or ticked, and false while empty', () => {
+    expect(
+      settled(`<input value="x"><input><textarea>x</textarea><textarea></textarea>
+        <select><option value="">Choose</option></select>
+        <select><option value="br">BR</option></select>
+        <input type="checkbox" checked><input type="checkbox">`),
+    ).toEqual([true, false, true, false, false, true, true, false]);
+  });
+
+  it('counts a radio group as one answer', () => {
+    expect(
+      settled(`<input type="radio" name="a"><input type="radio" name="a" checked>
+        <input type="radio" name="b"><input type="radio">`),
+    ).toEqual([true, true, false, false]);
+  });
+
+  it('is true for a disabled control, a disabled fieldset included', () => {
+    expect(settled('<input disabled><fieldset disabled><input></fieldset>')).toEqual([true, true]);
   });
 });

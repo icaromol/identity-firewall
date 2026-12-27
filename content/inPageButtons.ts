@@ -17,7 +17,12 @@ import type {
   MessageResponse,
 } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
-import { type DetectableFieldElement, extractForms, getDetectableFields } from './formDetection';
+import {
+  type DetectableFieldElement,
+  extractForms,
+  getDetectableFields,
+  isSettled,
+} from './formDetection';
 import {
   type Box,
   BUTTON_SIZE,
@@ -344,8 +349,7 @@ export function installInPageButtons(
   // `field` names the data and lists its choices; without it, only `lines`.
   function openMenu(t: Tracked, field: InPageField | null, ...lines: string[]): void {
     closeMenu();
-    if (!t.box) return;
-    const at = menuOrigin(t.box, doc.documentElement.clientWidth);
+    if (!t.box || !view) return;
     const el = doc.createElement('div');
     el.setAttribute('role', 'menu');
     el.setAttribute('aria-label', 'Identity Firewall');
@@ -353,8 +357,6 @@ export function installInPageButtons(
       ...TEXT,
       display: 'block',
       position: 'fixed',
-      left: `${at.left}px`,
-      top: `${at.top}px`,
       width: `${MENU_WIDTH}px`,
       margin: '0',
       padding: `${MENU_PADDING}px`,
@@ -364,6 +366,7 @@ export function installInPageButtons(
       background: '#ffffff',
       'box-shadow': '0 0 0 1px #d1d5db, 0 4px 12px rgba(0, 0, 0, 0.15)',
     });
+    // The heading, then the choices: their boxes are known once the menu is placed.
     const watched: Watched[] = [];
     if (field) {
       const heading = doc.createElement('p');
@@ -379,9 +382,9 @@ export function installInPageButtons(
         'font-weight': '600',
       });
       el.append(heading);
-      const named: Watched = { el: heading, box: headingBox(at), since: performance.now() };
+      const named: Watched = { el: heading, box: null, since: 0 };
       watched.push(named);
-      field.choices.forEach((choice, index) => {
+      field.choices.forEach((choice) => {
         const item = doc.createElement('button');
         item.type = 'button';
         item.setAttribute('role', 'menuitem');
@@ -400,7 +403,7 @@ export function installInPageButtons(
         });
         item.addEventListener('mouseenter', () => css(item, { background: '#eef2ff' }));
         item.addEventListener('mouseleave', () => css(item, { background: 'transparent' }));
-        const drawn: Watched = { el: item, box: itemBox(at, index), since: performance.now() };
+        const drawn: Watched = { el: item, box: null, since: 0 };
         watched.push(drawn);
         item.addEventListener(
           'click',
@@ -417,6 +420,15 @@ export function installInPageButtons(
       el.append(p);
     }
     root().append(el);
+    // In quirks mode the root element's height is the document's, not the window's.
+    const html = doc.documentElement;
+    const height = doc.compatMode === 'BackCompat' ? view.innerHeight : html.clientHeight;
+    const at = menuOrigin(t.box, html.clientWidth, height, el.offsetHeight);
+    css(el, { left: `${at.left}px`, top: `${at.top}px` });
+    watched.forEach((w, i) => {
+      w.box = i === 0 ? headingBox(at) : itemBox(at, i - 1);
+      w.since = performance.now();
+    });
     menu = { el, owner: t, watched };
     (el.querySelector('button') as HTMLButtonElement | null)?.focus();
   }
@@ -459,14 +471,21 @@ export function installInPageButtons(
       openMenu(t, null, LOCKED_TEXT);
       return;
     }
-    const form = extractForms(doc).find((f) => f.formIndex === formIndex);
-    if (!form || !state.fields.some((f) => f.formIndex === formIndex)) {
+    const form = extractForms(doc)[formIndex];
+    // The page may have put another form at this index while background answered.
+    if (
+      doc.forms[formIndex] !== t.anchor ||
+      !form ||
+      !state.fields.some((f) => f.formIndex === formIndex)
+    ) {
       void refresh();
       return;
     }
+    const settled = getDetectableFields(t.anchor as HTMLFormElement).map(isSettled);
+    const fields = form.fields.map((field, i) => ({ ...field, settled: settled[i] }));
     const reply = await send({
       type: 'IN_PAGE_FILL_ALL',
-      payload: { origin: origin(), form },
+      payload: { origin: origin(), form: { ...form, fields } },
     }).catch(() => null);
     if (!reply?.ok) {
       openMenu(t, null, reply?.error === 'VAULT_LOCKED' ? LOCKED_TEXT : NOT_FILLED_TEXT);

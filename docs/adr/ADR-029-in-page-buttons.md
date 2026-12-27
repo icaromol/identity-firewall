@@ -105,7 +105,7 @@ Residual risks, accepted:
   for a site is created on the user's addy.io account by that click.
 - **A custom field's name is not honoured here.** A field the popup would treat as a custom field
   is read by the buttons as whatever profile field it looks like (a custom "Mother name" field may
-  be offered a fake first name). The menu names the data.
+  be offered a fake full name). The menu names the data.
 - **The automatic fill still skips such a field.** With "Fill real data automatically" on, a page
   may notice that a field it expected to be filled was not, because a saved custom field claims
   it. This is not part of the buttons.

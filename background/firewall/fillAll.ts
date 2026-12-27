@@ -135,7 +135,7 @@ export async function handleInPageFillAll(
       return;
     }
     const left = realKeys.has(key) ? useIcon : field.apparentlyRequired ? byHand : null;
-    if (!left || (field.type && NOT_TYPED_IN.has(field.type))) return;
+    if (!left || field.settled || (field.type && NOT_TYPED_IN.has(field.type))) return;
     if (field.type === 'radio') {
       const group = field.name ?? field.label ?? String(i);
       if (radioGroups.has(group)) return;

@@ -119,7 +119,13 @@ describe('IN_PAGE_FILL_ALL', () => {
       const saved = await fillAll();
       const written = sentValues(relay);
 
-      await setPersonalData({});
+      const cleared = await setPersonalData({
+        firstName: '',
+        lastName: '',
+        nationalId: '',
+        phone: '',
+      });
+      expect(Object.values(cleared).join('')).toBe('');
       relay.mockClear();
 
       expect(await fillAll()).toEqual(saved);
@@ -153,6 +159,23 @@ describe('IN_PAGE_FILL_ALL', () => {
     const reply = await fillAll();
     expect(Object.keys(sentValues(relay))).not.toContain('4:phone');
     expect(reply.useIcon).toEqual([]);
+  });
+
+  it('does not list a field the page says is already dealt with', async () => {
+    await setDefaultBehaviour('real');
+    const settled = new Set(['first-name', 'favourite-colour']);
+    contentWritesAll();
+
+    const reply = await handleInPageFillAll(
+      message({
+        ...FORM,
+        fields: FORM.fields.map((f) => ({ ...f, settled: settled.has(f.name ?? '') })),
+      }),
+      ctx,
+    );
+
+    expect(reply.useIcon).toEqual(['Last name']);
+    expect(reply.byHand).toEqual(['National ID']);
   });
 
   it('lets a stored rule win over the default behaviour', async () => {

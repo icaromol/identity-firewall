@@ -30,6 +30,7 @@ async function submit(): Promise<void> {
   emit('connected');
 }
 
+onUnmounted(alias.watchPermission());
 onMounted(() => {
   alias.checkPermission();
   alias.fetchStatus();

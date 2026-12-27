@@ -8,7 +8,10 @@ import {
   type Box,
   buttonBox,
   formButtonBox,
+  HEADING_HEIGHT,
+  ITEM_HEIGHT,
   itemBox,
+  MENU_PADDING,
   menuOrigin,
 } from '../../content/inPageLayout';
 import { expect, test } from './fixtures/extension';
@@ -598,3 +601,82 @@ test('saved custom fields change nothing the page can see', async ({ context, ex
   );
   await expect.poll(() => buttonCount(page)).toBe(1);
 });
+
+test('a form put before the clicked one while the button asks is not filled', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await setUpVault(context, extensionId);
+  const page = await openPage(context, SIGNUP);
+  await page.evaluate(() => {
+    // Bubbling reaches the window after the button's own listener has asked
+    // background, and before the reply.
+    addEventListener(
+      'click',
+      () => {
+        const other = (document.forms[0] as HTMLFormElement).cloneNode(true) as HTMLFormElement;
+        // Clear of the first one, which would otherwise cover it.
+        other.style.top = '300px';
+        document.body.prepend(other);
+      },
+      { once: true },
+    );
+  });
+
+  await page.mouse.click(...center(await formButton(page, 0)));
+  await expect(page.locator('form')).toHaveCount(2);
+  await page.waitForTimeout(1500);
+  for (const input of await page.locator('input').all()) await expect(input).toHaveValue('');
+  expect(await disclosed(popup)).toEqual([]);
+});
+
+test('the report leaves out what is already ticked, typed or disabled', async ({
+  context,
+  extensionId,
+}) => {
+  await setUpVault(context, extensionId);
+  const page = await openPage(
+    context,
+    `<body style="margin:60px"><form>
+    <label>First name <input name="first-name"></label>
+    <label>Accept terms <input type="checkbox" name="terms" required checked></label>
+    <label>Favourite colour <input name="colour" required value="blue"></label>
+    <label>Referral code <input name="referral" required disabled></label>
+    <label>Favourite food <input name="food" required></label></form>`,
+  );
+  await page.mouse.click(...center(await formButton(page, 0)));
+  await expect
+    .poll(() => accessibleNames(page))
+    .toContain('Required, fill by hand: Favourite food.');
+});
+
+const MENU_OF_ONE = 2 * MENU_PADDING + HEADING_HEIGHT + ITEM_HEIGHT;
+
+for (const [where, edge] of [
+  ['top', 'top:0'],
+  ['bottom', 'bottom:0'],
+] as const) {
+  test(`a full-width field at the ${where} of the window can be filled`, async ({
+    context,
+    extensionId,
+  }) => {
+    await setUpVault(context, extensionId);
+    const page = await openPage(
+      context,
+      `<body style="margin:0"><form><input type="email" name="email" aria-label="E-mail"
+      style="position:fixed;left:0;${edge};width:100%;height:30px;box-sizing:border-box"></form>`,
+    );
+    await expect.poll(() => buttonCount(page)).toBe(1);
+    await page.waitForTimeout(SETTLE_MS);
+    const { field, width, height } = await page.locator('input').evaluate((el) => ({
+      field: el.getBoundingClientRect().toJSON() as Box,
+      width: document.documentElement.clientWidth,
+      height: innerHeight,
+    }));
+    const button = buttonBox(field, width);
+    await page.mouse.click(...center(button));
+    await page.waitForTimeout(SETTLE_MS);
+    await page.mouse.click(...center(itemBox(menuOrigin(button, width, height, MENU_OF_ONE), 0)));
+    await expect(page.locator('input')).not.toHaveValue('');
+  });
+}

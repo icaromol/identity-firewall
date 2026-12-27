@@ -81,8 +81,9 @@ button, the choice and the field pass the visibility check
   box still shows its button outside the box. Inside a modal `<dialog>` or a popover the page
   shows in the browser's top layer, the buttons are covered and do nothing. They come last in
   the keyboard tab order.
-- **Custom fields have no button.** Answer them in the popup. A button on such a field offers
-  the profile field it looks like (a custom "Mother name" field may be offered a fake first name):
+- **The buttons do not look at custom fields.** Answer them in the popup. A field of yours that
+  looks like a profile field still gets a button, which offers that profile field (a custom
+  "Mother name" field may be offered a fake full name):
   check the name the menu shows. With "Fill real data automatically" on, a page may notice that
   a field a custom field claims was left empty.
 - **While the vault is locked**, the menu only asks you to unlock from the toolbar button.
