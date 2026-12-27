@@ -122,7 +122,7 @@ The visibility check rejects when in doubt, so you may have to type some fields 
 - A custom control drawn over a transparent or tiny native input.
 
 The browser tests for this run in Chrome. The Firefox build has its own tests in a real Firefox
-(`pnpm test:firefox`), run by hand, not in CI.
+(`pnpm test:firefox`), which CI also runs.
 
 ## What the record of submitted fields can still contain
 

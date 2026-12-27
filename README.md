@@ -123,7 +123,7 @@ pnpm test:e2e                           # builds the extension, then runs tests/
 the toolbar popup, the buttons in the page, aliases, the Dashboard, saving a login, backup
 export and import, and auto-lock (Selenium downloads Firefox and geckodriver if needed; `openssl`
 makes the certificate of the fake addy.io, so nothing reaches the real one). The auto-lock
-test waits for the browser to be idle, so the run takes about a minute. CI does not run it.
+test waits for the browser to be idle, so the run takes about a minute. CI runs it too.
 
 To click through the extension by hand against test pages, see
 [`tests/manual/README.md`](tests/manual/README.md). Per-phase execution plans are under
