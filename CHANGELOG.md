@@ -32,3 +32,4 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 ### Fixed
 
 - Production dependencies updated to clear high-severity advisories.
+- Firefox: confirming "Import" of a backup failed with "Proxy object could not be cloned".

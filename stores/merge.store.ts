@@ -2,6 +2,7 @@
 // (ADR-024). Passwords are held only after the user asks to see one.
 
 import { defineStore } from 'pinia';
+import { toRaw } from 'vue';
 import { browser } from 'wxt/browser';
 import type {
   Divergence,
@@ -88,7 +89,7 @@ export const useMergeStore = defineStore('merge', {
     /** True once imported. */
     async confirm(): Promise<boolean> {
       if (!this.pending) return false;
-      const reply = await this.request({ type: 'IMPORT_BACKUP', payload: this.pending });
+      const reply = await this.request({ type: 'IMPORT_BACKUP', payload: toRaw(this.pending) });
       if (!reply) return false;
       this.cancel();
       await this.fetchDivergences();

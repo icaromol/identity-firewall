@@ -121,8 +121,8 @@ The visibility check rejects when in doubt, so you may have to type some fields 
   `mask-image` or a `-webkit-mask-box-image`.
 - A custom control drawn over a transparent or tiny native input.
 
-The browser tests for this cover Chrome only. The Firefox build is built, not tested in a
-browser.
+The browser tests for this run in Chrome. The Firefox build has its own tests in a real Firefox
+(`pnpm test:firefox`), run by hand, not in CI.
 
 ## What the record of submitted fields can still contain
 

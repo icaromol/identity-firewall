@@ -49,7 +49,7 @@ Load the built extension unpacked as described in the [README](README.md#develop
 | `pnpm build` | Production build for Chrome into `.output/` |
 | `pnpm build:firefox` | Production build for Firefox |
 | `pnpm test:e2e` | Build, then run the Playwright end-to-end tests in Chromium. Run `pnpm exec playwright install chromium` once first |
-| `pnpm test:firefox` | Build for Firefox, then test the toolbar popup in a real headless Firefox. CI does not run it |
+| `pnpm test:firefox` | Build for Firefox, then test the popup, the buttons in the page, aliases, the Dashboard, saving a login, backup and auto-lock in a real headless Firefox. CI does not run it |
 | `pnpm audit --prod` | Check production dependencies for known advisories |
 
 Run `pnpm check` before you push. The [CI workflow](.github/workflows/ci.yml) runs all of the commands above except `lint:fix` and `test:firefox`.

@@ -13,7 +13,7 @@ None of these was changed here. Each needs the maintainer's decision.
 
 | Item | Detail |
 | --- | --- |
-| Firefox build is only partly tested in a browser | `pnpm test:firefox` covers the popup, the buttons in the page and addy.io aliases. It does not exercise the Dashboard screens, saving a login, backup or auto-lock, and CI does not run it |
+| Firefox browser tests are not run in CI | `pnpm test:firefox` covers the popup, the buttons in the page, addy.io aliases, the Dashboard, saving a login, backup export and import, and auto-lock, with synthetic data. It is run by hand: CI does not run it |
 | Firefox build is Manifest V2 | Accepted by AMO today; decide whether to move to V3 before the first release |
 
 ## `web-ext lint` on the Firefox build
