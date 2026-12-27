@@ -112,7 +112,9 @@ describe('importing a backup into an existing vault', () => {
     // A site both sent a fake value to: this device's stays until the user picks.
     expect(await fakeEmail(BOTH)).toBe(myBoth);
     const [difference] = await vault.listDivergences();
-    expect(difference).toMatchObject({ local: myBoth, other: theirBoth, hasPassword: false });
+    expect(difference?.local).toContain(myBoth);
+    expect(difference?.other).toContain(theirBoth);
+    expect(difference?.hasPassword).toBe(false);
 
     await vault.resolveDivergences([difference?.id as string], 'other');
     expect(await fakeEmail(BOTH)).toBe(theirBoth);
@@ -173,7 +175,7 @@ describe('importing a backup into an existing vault', () => {
 
     expect(await storage()).toBe(before);
     expect(changes).toContainEqual({ kind: 'add', label: `Login for ${THEIRS}` });
-    expect(changes).toContainEqual({ kind: 'add', label: 'Personal data: nationalId' });
+    expect(changes).toContainEqual({ kind: 'add', label: 'Personal data: National ID' });
     expect(JSON.stringify(changes)).not.toMatch(/their-password|123\.456/);
   });
 
@@ -253,8 +255,8 @@ describe('importing a backup into an existing vault', () => {
 
   it('propagates deletions without storing what was deleted', async () => {
     await save(BOTH, 'doomed-password');
-    await vault.setPersonalData({ address: 'Doomed Street 1' });
-    await vault.setPolicy({ scope: { kind: 'global' }, fieldType: 'name', action: 'deny' });
+    await vault.setPersonalData({ street: 'Doomed Street 1' });
+    await vault.setPolicy({ scope: { kind: 'global' }, fieldType: 'firstName', action: 'deny' });
     await vault.setHighTrustOrigin(BOTH, true);
     await sendFake(BOTH);
     const old = await exportFile();
@@ -264,8 +266,8 @@ describe('importing a backup into an existing vault', () => {
     vault = await load();
     await vault.restoreVaultBackup(old, FILE_PASS, PASS);
     await vault.deleteCredential(BOTH, 'password');
-    await vault.setPersonalData({ address: '' });
-    await vault.deletePolicy({ kind: 'global' }, 'name');
+    await vault.setPersonalData({ street: '' });
+    await vault.deletePolicy({ kind: 'global' }, 'firstName');
     await vault.setHighTrustOrigin(BOTH, false);
     await vault.deleteRecords(BOTH);
     const afterDeleting = await exportFile();
@@ -277,7 +279,7 @@ describe('importing a backup into an existing vault', () => {
 
     const { index, personalData, sitePayloads, conflicts } = await contents();
     expect(sitePayloads[BOTH]?.credentials).toEqual([]);
-    expect(personalData.address).toBeUndefined();
+    expect(personalData.street).toBeUndefined();
     expect(index.policies).toEqual([]);
     expect(index.highTrustOrigins).toEqual([]);
     expect(index.privacyLedger).toEqual([]);
@@ -288,7 +290,7 @@ describe('importing a backup into an existing vault', () => {
     // The older file cannot bring them back.
     await importFile(old);
     expect(await logins(BOTH)).toEqual([]);
-    expect((await vault.getPersonalData()).address).toBeUndefined();
+    expect((await vault.getPersonalData()).street).toBeUndefined();
     expect(await vault.getPolicies()).toEqual([]);
   });
 
@@ -338,13 +340,13 @@ describe('differences', () => {
 
   async function twoDifferingVaults(): Promise<VaultBackupBundle> {
     await save(BOTH, 'their-secret');
-    await vault.setPersonalData({ name: 'Their Name' });
-    await vault.setPolicy({ scope: { kind: 'global' }, fieldType: 'phone', action: 'nonsense' });
+    await vault.setPersonalData({ firstName: 'Their Name' });
+    await vault.setPolicy({ scope: { kind: 'global' }, fieldType: 'phone', action: 'synthetic' });
     await seedAlias('their@alias.example', 'b');
     const file = await exportFile();
     await newVault();
     await save(BOTH, 'my-secret');
-    await vault.setPersonalData({ name: 'My Name' });
+    await vault.setPersonalData({ firstName: 'My Name' });
     await vault.setPolicy({ scope: { kind: 'global' }, fieldType: 'phone', action: 'deny' });
     await seedAlias('my@alias.example', 'a');
     await importFile(file);
@@ -353,7 +355,7 @@ describe('differences', () => {
 
   const current = async () => ({
     password: (await logins(BOTH))[0],
-    name: (await vault.getPersonalData()).name,
+    name: (await vault.getPersonalData()).firstName,
     rule: (await vault.getPolicies())[0]?.action,
     alias: (await vault.readSnapshot()).sitePayloads[BOTH]?.aliases[0]?.value,
   });
@@ -361,7 +363,7 @@ describe('differences', () => {
   const theirs = {
     password: 'their-secret',
     name: 'Their Name',
-    rule: 'nonsense',
+    rule: 'synthetic',
     alias: 'their@alias.example',
   };
 
@@ -373,8 +375,8 @@ describe('differences', () => {
     expect(list.map((d) => d.label)).toEqual([
       `E-mail alias for ${BOTH}`,
       `Login for ${BOTH}`,
-      'Personal data: name',
-      'Rule for phone on all sites',
+      'Personal data: First name',
+      'Rule for Phone on all sites',
     ]);
     expect(JSON.stringify(list)).not.toMatch(/their-secret|my-secret/);
     const login = list.find((d) => d.hasPassword);
@@ -491,7 +493,7 @@ describe('every other version is its own difference', () => {
 
     expect(await vault.previewBackupImport(fa, FILE_PASS)).toContainEqual({
       kind: 'conflict',
-      label: `Fake e-mail for ${BOTH}`,
+      label: `Fake values for ${BOTH}`,
     });
     await importFile(fa);
 
@@ -741,12 +743,12 @@ describe('a value and its change time are written together', () => {
     ['login', () => vault.deleteCredential(BOTH, 'password'), () => logins(BOTH)],
     [
       'personal data',
-      () => vault.setPersonalData({ address: '' }),
-      async () => [(await vault.getPersonalData()).address].filter(Boolean),
+      () => vault.setPersonalData({ street: '' }),
+      async () => [(await vault.getPersonalData()).street].filter(Boolean),
     ],
   ])('a waiting import does not bring a deleted %s back', async (_, remove, left) => {
     await save(BOTH, 'p');
-    await vault.setPersonalData({ address: 'Street' });
+    await vault.setPersonalData({ street: 'Street' });
     const file = await exportFile();
     await restore(file);
     let importing: Promise<void> | undefined;
@@ -875,5 +877,89 @@ describe('a kept value survives the other device keeping its own', () => {
 
     expect((await vault.getPersonalData()).phone).toBe('1');
     expect(await vault.listDivergences()).toHaveLength(1);
+  });
+});
+
+describe('fake values other than the e-mail', () => {
+  async function fake(field: 'phone' | 'street'): Promise<string> {
+    const { index } = await vault.readSnapshot();
+    const { rootSecret, salt } = vault.siteSecret(index, BOTH);
+    return vault.generateSyntheticValue(field, BOTH, rootSecret, salt);
+  }
+
+  for (const sent of ['phone', 'street'] as const) {
+    it(`keeps the fake ${sent} the site was given, on a new vault`, async () => {
+      await vault.recordDisclosure(BOTH, [sent], { [sent]: 'synthetic' }, []);
+      const before = await fake(sent);
+      const file = await exportFile();
+
+      await newVault();
+      await importFile(file);
+
+      expect(await fake(sent)).toBe(before);
+    });
+  }
+
+  it('lists a site both vaults sent a fake phone, showing both sides', async () => {
+    const send = () => vault.recordDisclosure(BOTH, ['phone'], { phone: 'synthetic' }, []);
+    await send();
+    const theirs = await fake('phone');
+    const file = await exportFile();
+
+    await newVault();
+    await send();
+    const mine = await fake('phone');
+    await importFile(file);
+
+    expect(await fake('phone')).toBe(mine);
+    const [difference] = await vault.listDivergences();
+    expect(difference?.label).toBe(`Fake values for ${BOTH}`);
+    expect(difference?.local).toContain(mine);
+    expect(difference?.other).toContain(theirs);
+  });
+});
+
+describe('custom fields after a join', () => {
+  const add = async (prefix: string, amount: number) => {
+    for (let i = 0; i < amount; i++) {
+      await vault.saveCustomField({ label: `${prefix}${i}`, value: 'x' });
+    }
+  };
+
+  it('keeps every custom field of both vaults, past the limit for adding one', async () => {
+    await add('a', 60);
+    const file = await exportFile();
+    await newVault();
+    await add('b', 60);
+
+    expect(await vault.previewBackupImport(file, FILE_PASS)).toHaveLength(60);
+    await importFile(file);
+
+    const fields = (await vault.getPersonalData()).customFields ?? [];
+    expect(fields).toHaveLength(120);
+    await expect(vault.saveCustomField({ label: 'one more', value: 'x' })).rejects.toThrow(
+      /At most 100/,
+    );
+    const first = fields[0];
+    if (!first) throw new Error('no field');
+    await expect(vault.saveCustomField({ ...first, value: 'y' })).resolves.toBeTruthy();
+  }, 60_000);
+
+  it('can still edit the value of two fields that arrived with one label', async () => {
+    await vault.saveCustomField({ label: 'Passport', value: 'A' });
+    const file = await exportFile();
+    await newVault();
+    await vault.saveCustomField({ label: 'Passport', value: 'B' });
+    await importFile(file);
+
+    const fields = (await vault.getPersonalData()).customFields ?? [];
+    expect(fields).toHaveLength(2);
+    for (const field of fields) {
+      await expect(vault.saveCustomField({ ...field, value: 'NEW' })).resolves.toBeTruthy();
+    }
+    const [first] = fields;
+    if (!first) throw new Error('no field');
+    await vault.saveCustomField({ ...first, label: 'Old passport', value: 'NEW' });
+    await expect(vault.saveCustomField({ ...first, label: 'passport' })).rejects.toThrow(/already/);
   });
 });

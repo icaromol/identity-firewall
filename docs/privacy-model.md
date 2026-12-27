@@ -38,7 +38,7 @@ The Firewall detects each field a site is asking for, classifies it by type (ema
 
 ### Example approval UI (design mockups)
 
-The two mockups below are design sketches, not screenshots. The built popup is simpler: a "Pending request" section lists each detected field with its sensitivity, an "(optional)" tag where it applies, and a dropdown of the responses available for that field. The Policy Engine pre-fills every field it can resolve, a field it leaves at Ask starts at Deny, and a "Deny optional" button sets every optional field to Deny in one click. Gender, company, and other field types outside the six stored personal-data fields are not classified today.
+The two mockups below are design sketches, not screenshots. The built popup is simpler: a "Pending request" section lists each detected field with its sensitivity, an "(optional)" tag where it applies, and a dropdown of the responses available for that field. The Policy Engine pre-fills every field it can resolve, a field it leaves at Ask with no rule starts on the user's default behaviour (Alias and fake, Real, Ask or Deny; [ADR-027](adr/ADR-027-default-behaviour.md)), which only pre-selects and never fills by itself, and a "Deny optional" button sets every optional field to Deny in one click. Only the profile fields ([ADR-025](adr/ADR-025-full-profile.md)) and your custom fields ([ADR-026](adr/ADR-026-custom-fields.md)) are recognised; radios and checkboxes never are, and a required field that is not recognised is listed to be filled by hand.
 
 A site requesting seven fields might surface like this:
 
@@ -85,9 +85,9 @@ A variant surfaced elsewhere in the design frames the same idea with explicit pe
 
 Both are expressions of the same rule: **required fields get reviewed and consciously authorized; optional fields are denied unless the user asks otherwise.** The design sketched three top-level actions: **Approve all**, **Approve selected**, **Deny**. Only the per-field choice and "Deny optional" were built; there is no "Approve all" button, because the Policy Engine already pre-fills what it can resolve.
 
-## The five response types
+## The four response types
 
-For each field the user chooses to act on, the Firewall supports five distinct response types — not just yes/no. Real, Synthetic, Nonsense, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is only ever offered as Real or Deny, never Synthetic or Nonsense.
+For each field the user chooses to act on, the Firewall supports four distinct response types — not just yes/no. Real, Synthetic, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is only ever offered as Real or Deny, never Synthetic.
 
 ### 🟢 Real
 
@@ -115,14 +115,6 @@ Delivers a plausible-looking but fabricated value — something that looks like 
 Name → João Silva
 ```
 
-### 🔴 Nonsense
-
-Delivers a deliberately absurd, obviously-fake value.
-
-```text
-Name → Xablau 9000
-```
-
 ### ⚫ Deny
 
 Delivers nothing.
@@ -131,7 +123,7 @@ Delivers nothing.
 Phone → NOT SENT
 ```
 
-**Warning, stated explicitly in the design:** synthetic and nonsense values must be used with care. Some fields are subject to a site's own validation, and — more importantly — supplying fabricated data to a site where real information is **legally or functionally required** can cause real problems for the user. This applies especially to:
+**Warning, stated explicitly in the design:** synthetic values must be used with care. Some fields are subject to a site's own validation, and — more importantly — supplying fabricated data to a site where real information is **legally or functionally required** can cause real problems for the user. This applies especially to:
 
 - banks;
 - government services;
@@ -141,7 +133,7 @@ Phone → NOT SENT
 - contracts;
 - official identification.
 
-The system does not prevent the user from choosing Synthetic or Nonsense on such a site. Safe mode, below, is the mechanism that keeps those sites from being filled automatically; the popup does not otherwise warn about fabricated values.
+The system does not prevent the user from choosing Synthetic on such a site. Safe mode, below, is the mechanism that keeps those sites from being filled automatically; the popup does not otherwise warn about fabricated values.
 
 ## The high-trust / government site exception
 
@@ -175,7 +167,7 @@ Each entry records (`PrivacyLedgerEntry` in `shared/vault-schema.ts`):
 - `at` (timestamp)
 - `origin` (the requesting site)
 - `requestedFields`
-- `disclosedFields` (each disclosed field with the **value type** given: real / alias / synthetic / nonsense)
+- `disclosedFields` (each disclosed field with the **value type** given: real / alias / synthetic)
 - `deniedFields`
 - `authorizationMethod`, which is always `null` today. The field exists so a future biometric or PIN gate has somewhere to record itself, but no such gate exists yet.
 
@@ -233,20 +225,21 @@ This turns the product from "where are my passwords?" into something considerabl
 
 Re-authorizing every field on every site would make the Firewall unusable. The **Policy Engine** holds user-defined default rules per field type so the user is interrupted only when a request falls **outside** their standing policy.
 
-Resolution order, per field: safe mode (always Ask) → a rule scoped to that origin → a global rule for that field type → the baseline below. A field that looks optional and has no stored rule resolves to Deny. A stored rule for National ID can only be Deny; anything else is clamped to Ask. Global rules are editable per field in the Dashboard's Personal Data tab. Per-origin rules exist in the engine and the messages (`SET_POLICY`), but no UI creates them yet.
+Resolution order, per field: safe mode (always Ask) → a rule scoped to that origin → a global rule for that field type → the baseline below. A field that looks optional and has no stored rule resolves to Deny. A field that looks required (the `required` attribute, `aria-required` or an asterisk in its label) and has no stored rule never starts on Deny: the baseline asks, and the popup starts it on the default behaviour's answer, a fake one where that would be Deny, or a blank picker for National ID and on a safe-mode site ([ADR-027](adr/ADR-027-default-behaviour.md)). A stored rule for National ID can only be Deny; anything else is clamped to Ask. Global rules are editable per field in the Dashboard's Personal Data tab. Per-origin rules exist in the engine and the messages (`SET_POLICY`), but no UI creates them yet.
 
 The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.ts`:
 
 | Field | Classification | Baseline |
 |---|---|---|
 | Email | Private | Alias once addy.io is connected, otherwise Ask |
-| Name | Sensitive | Ask |
-| Phone | Sensitive | Deny |
-| Address | Sensitive | Ask |
-| Birth date | Sensitive | Ask |
+| First name, last name, birth date, gender | Sensitive | Ask |
+| Phone | Sensitive | Ask |
+| Street, number, complement, postal code | Sensitive | Ask |
+| Website, city, company, job title | Private | Ask |
+| State, country | Public | Ask |
 | National ID (CPF) | Highly sensitive | Ask (the planned "+ biometric" gate does not exist) |
 
-Country, language, and official-document fields appeared in the original design table. None of them is a stored field today.
+Language and official-document fields appeared in the original design table. None of them is a stored field today.
 
 A user can in principle set rules per site, e.g. *"this shopping site may receive name + address, but never CPF."* Rules for a whole category of sites ("shopping sites") are planned, not implemented. Once a policy exists for a field/site combination, the flow collapses to:
 

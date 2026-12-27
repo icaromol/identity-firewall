@@ -10,7 +10,7 @@ describe('usePersonalDataStore', () => {
   });
 
   it('loads personal data on success', async () => {
-    const data = { name: 'Ícaro', email: 'icaro@example.com' };
+    const data = { firstName: 'Ícaro', email: 'icaro@example.com' };
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
       data,
@@ -50,15 +50,15 @@ describe('usePersonalDataStore', () => {
   it('saves a patch and updates data from the response on success', async () => {
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { name: 'Ícaro', email: 'icaro@example.com' },
+      data: { firstName: 'Ícaro', email: 'icaro@example.com' },
     } as never);
 
     const store = usePersonalDataStore();
-    await store.savePersonalData({ name: 'Ícaro', email: 'icaro@example.com' });
+    await store.savePersonalData({ firstName: 'Ícaro', email: 'icaro@example.com' });
 
     expect(store.saving).toBe(false);
     expect(store.saveError).toBeNull();
-    expect(store.data).toEqual({ name: 'Ícaro', email: 'icaro@example.com' });
+    expect(store.data).toEqual({ firstName: 'Ícaro', email: 'icaro@example.com' });
   });
 
   it('sends SET_PERSONAL_DATA with only the given patch', async () => {
@@ -82,7 +82,7 @@ describe('usePersonalDataStore', () => {
     } as never);
 
     const store = usePersonalDataStore();
-    await store.savePersonalData({ name: 'Someone' });
+    await store.savePersonalData({ firstName: 'Someone' });
 
     expect(store.saving).toBe(false);
     expect(store.saveError).toBe('boom');
@@ -95,11 +95,11 @@ describe('usePersonalDataStore', () => {
   it('sets justSaved on success', async () => {
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { name: 'Ícaro' },
+      data: { firstName: 'Ícaro' },
     } as never);
 
     const store = usePersonalDataStore();
-    await store.savePersonalData({ name: 'Ícaro' });
+    await store.savePersonalData({ firstName: 'Ícaro' });
 
     expect(store.justSaved).toBe(true);
   });
@@ -111,7 +111,7 @@ describe('usePersonalDataStore', () => {
     } as never);
 
     const store = usePersonalDataStore();
-    await store.savePersonalData({ name: 'Someone' });
+    await store.savePersonalData({ firstName: 'Someone' });
 
     expect(store.justSaved).toBe(false);
   });
@@ -119,17 +119,17 @@ describe('usePersonalDataStore', () => {
   it('clears a previous justSaved at the start of a new save attempt', async () => {
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { name: 'Ícaro' },
+      data: { firstName: 'Ícaro' },
     } as never);
     const store = usePersonalDataStore();
-    await store.savePersonalData({ name: 'Ícaro' });
+    await store.savePersonalData({ firstName: 'Ícaro' });
     expect(store.justSaved).toBe(true);
 
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: false,
       error: 'boom',
     } as never);
-    await store.savePersonalData({ name: 'Someone else' });
+    await store.savePersonalData({ firstName: 'Someone else' });
     expect(store.justSaved).toBe(false);
   });
 });

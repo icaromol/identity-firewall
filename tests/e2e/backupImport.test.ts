@@ -138,7 +138,7 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
   });
   try {
     const a = await setUp(first, extensionId);
-    await send(a, 'SET_PERSONAL_DATA', { name: 'First Name', phone: '+55 11 1111-1111' });
+    await send(a, 'SET_PERSONAL_DATA', { firstName: 'First Name', phone: '+55 11 1111-1111' });
     await saveLogin(a, shared.origin, 'first-password');
     await saveLogin(a, onlyFirst.origin, 'other-password');
     const sharedFromFirst = await visit(first, shared);
@@ -146,7 +146,7 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     const file = await exportFile(first, extensionId);
 
     const b = await setUp(second, extensionId);
-    await send(b, 'SET_PERSONAL_DATA', { name: 'Second Name' });
+    await send(b, 'SET_PERSONAL_DATA', { firstName: 'Second Name' });
     await saveLogin(b, shared.origin, 'second-password');
     const sharedFromSecond = await visit(second, shared);
     expect(sharedFromSecond).not.toBe(sharedFromFirst);
@@ -205,7 +205,7 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
       { kind: 'password', username: 'me', password: 'first-password' },
     ]);
     expect(await send(b, 'GET_PERSONAL_DATA')).toEqual({
-      name: 'Second Name',
+      firstName: 'Second Name',
       phone: '+55 11 1111-1111',
     });
 

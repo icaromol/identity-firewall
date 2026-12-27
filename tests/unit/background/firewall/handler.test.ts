@@ -75,7 +75,7 @@ describe('handleGetPendingRequest', () => {
     await createRootIdentity(passphraseInput.passphrase);
   });
 
-  it('returns the classified forms and per-fieldType availableResponses for a normalized origin', async () => {
+  it('returns the classified forms and per-field availableResponses for a normalized origin', async () => {
     await detectEmailForm('https://Example.com:443');
 
     const message: GetPendingRequestMessage = {
@@ -106,7 +106,7 @@ describe('handleGetPendingRequest', () => {
     ]);
     // No PersonalData.email set yet, no alias provider configured --
     // real and alias are both excluded.
-    expect(result?.availableResponses.email).toEqual(['synthetic', 'nonsense', 'deny', 'alias']);
+    expect(result?.availableResponses['0:0:email']).toEqual(['synthetic', 'deny', 'alias']);
   });
 
   it('includes Real once PersonalData actually has a value for that field', async () => {
@@ -118,13 +118,7 @@ describe('handleGetPendingRequest', () => {
       payload: { origin: 'https://example.com' },
     });
 
-    expect(result?.availableResponses.email).toEqual([
-      'real',
-      'synthetic',
-      'nonsense',
-      'deny',
-      'alias',
-    ]);
+    expect(result?.availableResponses['0:0:email']).toEqual(['real', 'synthetic', 'deny', 'alias']);
   });
 
   it('returns an empty-forms response (never null) for an origin with nothing detected this session -- isHighTrustOrigin must still be reported', async () => {
@@ -161,7 +155,7 @@ describe('handleGetPendingRequest', () => {
     });
 
     expect(result?.isHighTrustOrigin).toBe(true);
-    expect(result?.resolvedActions.email).toBe('ask');
+    expect(result?.resolvedActions['0:0:email']).toBe('ask');
   });
 
   it('forces "ask" with a stored real policy on an automatic safe mode origin, with no manual flag', async () => {
@@ -180,7 +174,7 @@ describe('handleGetPendingRequest', () => {
     });
 
     expect(result.isHighTrustOrigin).toBe(true);
-    expect(result.resolvedActions.email).toBe('ask');
+    expect(result.resolvedActions['0:0:email']).toBe('ask');
   });
 
   it('reports isHighTrustOrigin: false for an ordinary origin', async () => {
@@ -432,7 +426,7 @@ describe('handleSubmitFieldDecisions', () => {
       },
       noTabCtx,
     );
-    await setPersonalData({ name: 'Fulana Sintetica' });
+    await setPersonalData({ firstName: 'Fulana Sintetica' });
     const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue([] as never);
     const aliasSpy = vi.spyOn(aliasStorage, 'getOrCreateSiteAlias').mockImplementation(async () => {
       await clearCachedUnlockKey();

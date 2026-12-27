@@ -48,7 +48,7 @@ accepted. What you can do:
 
 - Keep **Fill real data automatically** off (the default). Then a real value is only
   written after you click, and the automatic fills are fake values.
-- Prefer synthetic, nonsense or deny for sites you do not trust.
+- Prefer synthetic or deny for sites you do not trust.
 - Be aware that with the toggle on, real values can be captured this way without a click.
   National ID still asks.
 
@@ -91,7 +91,7 @@ Other limits of this record:
 - The cleaning also removes information. Some ordinary labels show `…` or `(label hidden)`.
 - It covers every site where you send a form. On sites the extension never filled, only
   fields recognized as personal data are kept, so the vault does list those sites.
-- The kind of data is a guess from the field's type, name, id and autocomplete hint. It can
+- The kind of data is a guess from the field's type, name, id, autocomplete hint and label. It can
   be wrong (`product_name` counts as a name) or missed. Values prefilled by the site or by a
   password manager count as typed.
 - Turning it off does not delete what is already stored; the Dashboard's delete buttons do.
@@ -115,17 +115,47 @@ frame.
   `submit` event. A page that sends the form from a button click without one is not
   captured.
 - **Field recognition is a heuristic.** It looks at a field's type, `autocomplete`, name
-  and id, using English and Portuguese words. Fields it does not recognize are left alone,
-  and the "required or optional" guess is also a guess. It recognizes six kinds of data:
-  name, e-mail, phone, national ID, address and birth date. A form's other fields are not
-  managed.
+  and id, then its visible label, using English and Portuguese words. A label can still be
+  misread, or name a field in words it does not know. Fields it does not recognize are left
+  alone; a required one is listed under "Fill by hand" in the popup. The "required or
+  optional" guess is also a guess: a field counts as required by its `required` attribute,
+  `aria-required` or an asterisk in its label, so a field marked only by colour, by an
+  asterisk outside the label or by the page's own script counts as optional. It recognizes
+  the seventeen fields of your profile (first and last name, birth date, national ID, gender, e-mail,
+  phone, website, street, number, complement, city, state, postal code, country, company
+  and job title), and the custom fields you add, matched when the words of a custom
+  label appear in a field's label, name or id. A form's other fields are not managed.
+- **Custom fields always ask.** They are never filled automatically, and no rule or
+  setting changes that. They offer Real and Deny only, are matched only once the vault is
+  unlocked, and the "Who knows what about me" tab does not list them: the Privacy Ledger
+  keeps their labels only.
+- **The default behaviour only preselects.** "Default for fields without a rule" in
+  Configuration (Alias and fake, Real, Ask or Deny) sets what the popup starts on for a
+  field no rule answers. It never fills by itself: you still press Submit. It does not
+  apply to national ID or to sites in Safe Mode, which start on Deny, or blank when the
+  form requires the field, nor to optional fields, whose built-in answer is Deny. A
+  required field never starts on Deny: where the setting would give Deny it starts on a
+  fake value. A rule you set always wins, a Deny rule included. When a backup is imported
+  into an existing vault, this device keeps its own default.
+- **Fill by hand lists what the popup knows.** It lists a required field that is not
+  recognised or has nothing but Deny to answer with. A field Submit leaves empty for
+  another reason (hidden, a Deny you chose, a dropdown with no option matching your
+  value) is not listed.
+- **One field holding several things.** A single full-name field gets first and last name
+  joined, and a single address field gets the address parts joined. It is answered
+  automatically only when every part would be answered the same way; otherwise it asks.
+- **Dropdowns only take their own options.** For a country, state or gender dropdown, a
+  real value fills the option that matches your value (by its value or its text, ignoring
+  case and accents; "male" and "masculino" count as the same) and nothing when none
+  matches. A synthetic value picks one of the options, the same one every time for a
+  site. Only the first 400 options of a dropdown are looked at.
 
 ## Safe Mode is incomplete
 
 Automatic Safe Mode uses a fixed list of government and financial domains, kept inside the
 extension. It does not look anything up, so many banks, governments and payment sites are
-missing. Turn Safe Mode on by hand for those. It also only changes how the six
-personal-data fields are answered; it does not affect capturing or filling a saved login.
+missing. Turn Safe Mode on by hand for those. It also only changes how the
+profile fields are answered; it does not affect capturing or filling a saved login.
 
 ## E-mail aliases
 
@@ -205,7 +235,7 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 - There is no automatic sync. A vault learns about the other only when you import its file.
 - A site holds one login. Where two vaults have different accounts for the same site, you keep
   one of them when resolving.
-- A site that both vaults had sent a fake e-mail knows two. Only one is used from then on:
+- A site that both vaults had sent fake values knows two sets. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older
   deletion or change win.

@@ -50,14 +50,20 @@ under each passkey you add. Three parts, each encrypted separately:
 
 - **Index:** the root secret, the list of sites that have an identity, your rules, the Safe
   Mode sites you chose, your addy.io API key, subdomain and plan (if connected), the Privacy Ledger (per site: which fields were sent with which
-  answer, which were denied, and when) and the record of submitted fields (labels and the
+  answer, which were denied, the labels of the custom fields that were sent, never their
+  values, and when) and the record of submitted fields (labels and the
   kind of data, such as e-mail or phone, never values, at most 500 per site; see
   [ADR-021](docs/adr/ADR-021-submission-history-labels-only.md)). "Record which fields are
   sent" is on by default and covers **every site** where you send a form, including what you
   typed by hand: on a site the extension never filled, only the fields recognized as personal
   data are recorded.
-- **Personal data:** name, e-mail, phone, address, birth date and national ID, as you
-  entered them.
+- **Personal data:** your profile, as you entered it: first and last name, birth date,
+  national ID, gender, e-mail, phone, website, street, number, complement, city, state,
+  postal code, country, company and job title, and the custom fields you added (a label and
+  a value each).
+- **Your default behaviour:** which answer the popup preselects for a field no rule
+  answers (Alias and fake, Real, Ask or Deny). It only preselects; nothing is filled until
+  you press Submit.
 - **One block per site:** that site's saved logins (username and password) and its e-mail
   alias.
 
@@ -139,7 +145,7 @@ correctly, the encrypted vault keeps:
 
 - when each item was last changed or deleted, with the site or field it belongs to, never the
   value;
-- the list of sites that were given a fake e-mail, so each keeps receiving the same one. **It
+- the list of sites that were given fake values, so each keeps receiving the same ones. **It
   stays after you delete the records of a site or of all sites**;
 - until you resolve them, both values of anything that differed, passwords included.
 

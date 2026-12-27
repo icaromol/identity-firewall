@@ -19,9 +19,10 @@ import type {
   FieldsSubmittedMessage,
   FormDetectedMessage,
   FormSubmittedMessage,
+  SelectOption,
   SubmittedField,
 } from '../shared/messages';
-import { MAX_SUBMITTED_FIELDS } from '../shared/messages';
+import { MAX_SELECT_OPTIONS, MAX_SUBMITTED_FIELDS } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
 import type { PersonalDataFieldName } from '../shared/vault-schema';
 import { fieldLabel, typedValues } from './fieldLabel';
@@ -63,12 +64,23 @@ export function extractField(el: DetectableFieldElement): DetectedField {
     type: el instanceof HTMLInputElement ? el.type : null,
     name: el.name || null,
     id: el.id || null,
-    required: el.required,
+    required: el.required || el.getAttribute('aria-required') === 'true',
     // el.autocomplete reflects the raw attribute value, defaulting to ''
     // (not 'off') when absent -- normalized to null like name/id above,
     // rather than reporting the misleading empty string.
     autocomplete: el.autocomplete || null,
   };
+}
+
+function selectOptions(el: HTMLSelectElement): SelectOption[] {
+  return Array.from(el.options)
+    .filter((option) => {
+      const group = option.parentElement;
+      const off = option.disabled || (group instanceof HTMLOptGroupElement && group.disabled);
+      return !off && option.value !== '';
+    })
+    .slice(0, MAX_SELECT_OPTIONS)
+    .map((option) => ({ value: option.value, label: option.label.trim() }));
 }
 
 /**
@@ -84,7 +96,11 @@ export function extractForms(doc: Document): DetectedForm[] {
       formIndex,
       action: form.getAttribute('action'),
       method: form.getAttribute('method'),
-      fields: fields.map((el) => ({ ...extractField(el), label: fieldLabel(el, typed) })),
+      fields: fields.map((el) => ({
+        ...extractField(el),
+        label: fieldLabel(el, typed),
+        ...(el instanceof HTMLSelectElement && { options: selectOptions(el) }),
+      })),
     };
   });
 }
@@ -100,9 +116,9 @@ function carriesData(el: DetectableFieldElement): boolean {
 
 // Which of the user's data a field takes, by the same rules that fill it. A tick
 // or a choice is not the data itself, whatever the control is called.
-function dataTypeOf(el: DetectableFieldElement): PersonalDataFieldName | null {
+function dataTypeOf(el: DetectableFieldElement, label: string): PersonalDataFieldName | null {
   if (el.type === 'checkbox' || el.type === 'radio') return null;
-  return classifyField(extractField(el)).fieldType;
+  return classifyField({ ...extractField(el), label }).fieldType;
 }
 
 // What this page already sent, in memory only: a later step of the same page
@@ -118,11 +134,10 @@ export function buildFieldsSubmittedMessage(
   const all = getDetectableFields(form);
   const sent = all.filter(carriesData);
   const typed = [...sentValues, ...typedValues(all)];
-  const fields = sent.slice(0, MAX_SUBMITTED_FIELDS).map((el) => ({
-    label: fieldLabel(el, typed),
-    filledByExtension: filledByExtension(el),
-    dataType: dataTypeOf(el),
-  }));
+  const fields = sent.slice(0, MAX_SUBMITTED_FIELDS).map((el) => {
+    const label = fieldLabel(el, typed);
+    return { label, filledByExtension: filledByExtension(el), dataType: dataTypeOf(el, label) };
+  });
   if (fields.length === 0) return null;
   for (const value of typedValues(sent)) sentValues.add(value);
 

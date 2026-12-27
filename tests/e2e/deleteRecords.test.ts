@@ -131,11 +131,13 @@ test('deletes a login, one site and everything from the encrypted vault', async 
     fieldType: 'email',
     action: 'synthetic',
   });
-  await send(setup, 'SET_POLICY', { scope: { kind: 'global' }, fieldType: 'name', action: 'deny' });
+  for (const fieldType of ['firstName', 'lastName']) {
+    await send(setup, 'SET_POLICY', { scope: { kind: 'global' }, fieldType, action: 'deny' });
+  }
   await send(setup, 'SET_POLICY', {
     scope: { kind: 'global' },
     fieldType: 'phone',
-    action: 'nonsense',
+    action: 'synthetic',
   });
 
   const filled = await context.newPage();

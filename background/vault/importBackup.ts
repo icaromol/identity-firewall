@@ -69,13 +69,19 @@ export async function importBackup(
   );
 }
 
-async function fakeEmail(origin: string, root: SiteRoot): Promise<string> {
-  return generateSyntheticValue(
-    'email',
-    normalizeOrigin(origin),
-    base64ToBytes(root.rootSecretB64),
-    base64ToBytes(root.saltB64),
+// Two of the fake values a root gives a site, to tell two roots apart.
+async function fakeSample(origin: string, root: SiteRoot): Promise<string> {
+  const [email, phone] = await Promise.all(
+    (['email', 'phone'] as const).map((field) =>
+      generateSyntheticValue(
+        field,
+        normalizeOrigin(origin),
+        base64ToBytes(root.rootSecretB64),
+        base64ToBytes(root.saltB64),
+      ),
+    ),
   );
+  return `${email}, ${phone}`;
 }
 
 // Never a password, never an API key.
@@ -88,9 +94,11 @@ async function summarize(item: Conflict['item']): Promise<string> {
     case 'alias':
       return `${item.value.value}${item.value.active ? '' : ' (disabled)'}`;
     case 'identity':
-      return fakeEmail(item.origin, item.value);
+      return fakeSample(item.origin, item.value);
     case 'addy':
       return item.value.domain ?? 'connected account';
+    case 'custom':
+      return `${item.value.label}: ${item.value.value}`;
     default:
       return item.value;
   }
@@ -111,6 +119,10 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
     }
     case 'personal': {
       const value = personalData[other.field];
+      return value ? { ...other, value } : null;
+    }
+    case 'custom': {
+      const value = personalData.customFields?.find((f) => f.id === other.value.id);
       return value ? { ...other, value } : null;
     }
     case 'rule': {

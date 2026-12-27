@@ -127,6 +127,29 @@ describe('extractForms', () => {
   });
 });
 
+describe('extractForms for a <select>', () => {
+  it('reports its choosable options, without the placeholder or a disabled one', () => {
+    document.body.innerHTML = `
+      <form>
+        <select name="country">
+          <option value="">Choose</option>
+          <option value="BR"> Brasil </option>
+          <option value="XX" disabled>Nowhere</option>
+          <option value="PT">Portugal</option>
+        </select>
+        <input name="city" />
+      </form>
+    `;
+
+    const [select, input] = extractForms(document)[0]?.fields ?? [];
+    expect(select?.options).toEqual([
+      { value: 'BR', label: 'Brasil' },
+      { value: 'PT', label: 'Portugal' },
+    ]);
+    expect(input).not.toHaveProperty('options');
+  });
+});
+
 describe('buildFormDetectedMessage', () => {
   it('returns null when the page has no forms', () => {
     document.body.innerHTML = '<div>no forms here</div>';
@@ -247,5 +270,21 @@ describe('buildFormSubmittedMessage (Phase 5 M4)', () => {
         ],
       },
     });
+  });
+});
+
+describe('extractForms select options', () => {
+  it('skips disabled options and groups, and reads the label attribute', () => {
+    document.body.innerHTML = `<form><select name="plan">
+      <option value="a" label=" Alpha ">ignored</option>
+      <option value="b" disabled>B</option>
+      <optgroup label="off" disabled><option value="c">C</option></optgroup>
+      <optgroup label="on"><option value="d">D</option></optgroup>
+    </select></form>`;
+
+    expect(extractForms(document)[0]?.fields[0]?.options).toEqual([
+      { value: 'a', label: 'Alpha' },
+      { value: 'd', label: 'D' },
+    ]);
   });
 });

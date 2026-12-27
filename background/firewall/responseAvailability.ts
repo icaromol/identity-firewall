@@ -4,21 +4,24 @@
 // fabricating highly-sensitive data (a fake CPF can break the user's own
 // account or violate a legal requirement, not just "look bad").
 
-import type { PersonalData, ResponseType } from '../../shared/vault-schema';
+import type { PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
 import { PERSONAL_DATA_FIELD_SENSITIVITY } from '../../shared/vault-schema';
 
+// A custom value is the user's own and unknown to the extension: it is shown
+// as it is or withheld, never faked.
+export function availableCustomResponses(hasValue: boolean): ResponseType[] {
+  return hasValue ? ['real', 'deny'] : ['deny'];
+}
+
 export function availableResponses(
-  fieldType: keyof PersonalData,
+  fieldType: PersonalDataFieldName,
   hasRealValue: boolean,
 ): ResponseType[] {
   const sensitivity = PERSONAL_DATA_FIELD_SENSITIVITY[fieldType];
 
-  // highlySensitive (nationalId) gets Real/Deny only -- no Synthetic/
-  // Nonsense, ever. Every other field gets the full fabrication set.
+  // highlySensitive (nationalId) gets Real/Deny only -- no Synthetic, ever.
   let responses: ResponseType[] =
-    sensitivity === 'highlySensitive'
-      ? ['real', 'deny']
-      : ['real', 'synthetic', 'nonsense', 'deny'];
+    sensitivity === 'highlySensitive' ? ['real', 'deny'] : ['real', 'synthetic', 'deny'];
 
   // Scoped to email only. Offered before addy.io is connected too: choosing it
   // is what asks the user to connect.

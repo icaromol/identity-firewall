@@ -40,6 +40,7 @@ import {
   Landmark,
   Lock,
   LockOpen,
+  PenLine,
   Save,
   ScrollText,
   Settings,
@@ -233,7 +234,7 @@ function plannedFills(form: ClassifiedForm): { label: string; key: string; respo
   return fieldEntries(form).flatMap(({ field, key }) => {
     const response = firewall.getDecision(form.formIndex, key);
     if (!response || response === 'deny') return [];
-    return [{ key, response, label: field.label || String(field.fieldType) }];
+    return [{ key, response, label: field.label || fieldKind(field) }];
   });
 }
 
@@ -243,10 +244,17 @@ function plannedFills(form: ClassifiedForm): { label: string; key: string; respo
 // v-for + v-if on the same element isn't allowed in Vue 3, and filtering
 // form.fields directly would renumber the survivors, breaking that
 // fallback for any field identified by position rather than name/id.
-function fieldEntries(form: ClassifiedForm): { field: ClassifiedField; key: string }[] {
+function fieldEntries(
+  form: ClassifiedForm,
+): { field: ClassifiedField; index: number; key: string }[] {
   return form.fields
-    .map((field, index) => ({ field, key: getFieldKey(field, index) }))
-    .filter((entry) => entry.field.fieldType !== null);
+    .map((field, index) => ({ field, index, key: getFieldKey(field, index) }))
+    .filter((entry) => entry.field.fieldType !== null || entry.field.customField !== undefined);
+}
+
+// What the field holds: a profile field's type, or the label of a custom field.
+function fieldKind(field: ClassifiedField): string {
+  return field.customField?.label ?? String(field.fieldType);
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @change in <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -620,9 +628,9 @@ async function submitUnlockPassphrase() {
       <!-- No "Approve all" button -- Phase 4's Policy Engine pre-fills
            every field it can resolve automatically the moment this list
            loads (fetchPendingRequest); a field the engine itself left at
-           'ask' still gets a starting selection below -- 'deny', the most
-           privacy-preserving option -- rather than a blank "Choose…"
-           picker (stores/firewall.store.ts's applyPendingRequestData).
+           'ask' starts on the default behaviour's answer, or on 'deny' when
+           it is optional and has none. A required one is never started on
+           'deny' (stores/firewall.store.ts's applyPendingRequestData).
            The user still sees and can change it before Submit. -->
       <div v-else class="mt-2 space-y-4">
         <div class="flex gap-2">
@@ -651,8 +659,8 @@ async function submitUnlockPassphrase() {
               class="flex items-center justify-between gap-2"
             >
               <div>
-                <span class="break-all">{{ entry.field.label || entry.field.fieldType }}</span>
-                <span class="ml-1 text-xs text-if-faint">{{ entry.field.fieldType }}</span>
+                <span class="break-all">{{ entry.field.label || fieldKind(entry.field) }}</span>
+                <span class="ml-1 text-xs text-if-faint">{{ fieldKind(entry.field) }}</span>
                 <span class="ml-1 text-xs text-if-faint">{{ entry.field.sensitivity }}</span>
                 <span v-if="!entry.field.apparentlyRequired" class="ml-1 text-xs text-if-faint"
                   >(optional)</span
@@ -664,16 +672,28 @@ async function submitUnlockPassphrase() {
                 @change="onDecisionChange(form.formIndex, entry.key, $event)"
               >
                 <option value="" disabled>Choose…</option>
-                <option
-                  v-for="r in firewall.availableResponses[entry.field.fieldType!] ?? []"
-                  :key="r"
-                  :value="r"
-                >
+                <option v-for="r in firewall.responsesFor(form.formIndex, entry.field, entry.index)" :key="r" :value="r">
                   {{ r }}
                 </option>
               </select>
             </li>
           </ul>
+
+          <div v-if="firewall.fillByHand(form).length > 0" class="text-xs" data-testid="fill-by-hand">
+            <p class="flex items-center gap-1 font-bold text-amber-600">
+              <PenLine class="h-3.5 w-3.5" aria-hidden="true" /> Fill by hand
+            </p>
+            <p class="text-if-muted">Required, but the extension has nothing to fill them with.</p>
+            <ul>
+              <li
+                v-for="(label, index) in firewall.fillByHand(form)"
+                :key="index"
+                class="break-words"
+              >
+                {{ label }}
+              </li>
+            </ul>
+          </div>
 
           <div class="text-xs" data-testid="planned-fills">
             <p v-if="plannedFills(form).length === 0" class="text-if-muted">

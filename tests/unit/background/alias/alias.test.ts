@@ -256,13 +256,13 @@ describe('with an e-mail to alias rule', () => {
 
     expect(calls).toEqual([]);
     expect(relayed).toEqual([]);
-    expect((await pending()).resolvedActions.email).toBe('alias');
+    expect((await pending()).resolvedActions['0:0:email']).toBe('alias');
   });
 
   it('offers alias before connecting and calls nothing', async () => {
     await visit();
     const request = await pending();
-    expect(request.availableResponses.email).toContain('alias');
+    expect(request.availableResponses['0:0:email']).toContain('alias');
     expect(request.aliasReady).toBe(false);
     await expect(click()).resolves.toMatchObject({
       aliasError: expect.stringContaining('Connect your addy.io account'),
@@ -483,7 +483,7 @@ describe('with an e-mail to alias rule', () => {
   );
 
   it('fills the other fields when the alias fails, asking addy.io once', async () => {
-    await setPersonalData({ name: 'Fulana Sintetica', email: REAL_EMAIL });
+    await setPersonalData({ firstName: 'Fulana Sintetica', email: REAL_EMAIL });
     await connect();
     const field = {
       tagName: 'input' as const,

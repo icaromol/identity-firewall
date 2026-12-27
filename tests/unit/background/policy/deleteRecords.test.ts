@@ -124,7 +124,7 @@ describe('deleting records and logins', () => {
       submit(B, 'before'),
       send(deletions[0]),
       submit(B, 'after'),
-      recordDisclosure(B, ['name'], {}, ['name']),
+      recordDisclosure(B, ['firstName'], {}, ['firstName']),
     ]);
 
     const { privacyLedger, submissionHistory } = await readVaultIndex();

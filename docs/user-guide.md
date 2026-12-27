@@ -41,15 +41,45 @@ manager until you delete it there.
 ## 2. Fill in your personal data
 
 Dashboard, **Personal data** tab. Enter the values the extension may send when you choose
-"real": name, e-mail, phone, address, birth date and national ID, then press Save. You do
-not have to fill all of them. A field you leave empty cannot be sent as "real".
+"real", then press Save. The fields are grouped as **Personal** (first name, last name,
+birth date, national ID, gender), **Contact** (e-mail, phone, website), **Address** (street,
+number, complement, city, state, postal code, country) and **Work** (company, job title).
+You do not have to fill all of them. A field you leave empty cannot be sent as "real".
+
+Under the profile, **Custom fields** holds values of your own for forms the profile does not
+cover, such as a passport number. Type a label and a value and press **Add**; edit a row and
+press **Save**, or **Delete** it. A form field whose label, name or id contains the words of
+your label is offered that value: "Passport number" is offered to a field named
+`passport_number`, and "Mother's name" to `mother_name` (instead of your own name). A custom
+field is always sensitive. It is never filled automatically, whatever your rules say and even
+if "Fill real data automatically" is on; the popup starts it on Deny (blank when the form
+requires it) and only offers Real and Deny. Pressing Submit with Real fills it. It is stored encrypted, is part of the backup
+and is merged like the rest of the profile.
 
 ## 3. Answer per field
 
 On a page with a form, the popup's **Pending request** section lists the fields the
-extension recognized. It recognizes six kinds: name, e-mail, phone, national ID, address
-and birth date. Other fields on the form are left alone. Next to each field you see its
-type, its sensitivity and "(optional)" if the form does not seem to require it.
+extension recognized. It recognizes the fields of your profile, from the field's type,
+`autocomplete`, name and id, and otherwise from its visible label, in English and
+Portuguese. Other fields on the form are left alone. Next to each field you see its type,
+its sensitivity and "(optional)" if the form does not seem to require it. A field counts
+as required when it has the `required` attribute, `aria-required` or an asterisk in its
+label.
+
+**Fill by hand** lists, by their label, the required fields the extension has nothing to
+fill with: ones it does not recognize (an "Annual volume" dropdown, a terms checkbox) and
+ones that can only be denied (a national ID you have not saved). Type or pick those
+yourself.
+
+Some fields hold more than one thing. A single full-name field receives your first and
+last name joined with a space, and a single address field receives the address parts
+joined with commas; a field named `given-name` gets only the first name and
+`family-name` only the last. Such a field is answered automatically only when every part
+it holds has the same rule, and asks otherwise.
+
+For a dropdown (country, state, gender), "Real" fills the option that matches your saved
+value and nothing if the site offers no such option. "Synthetic" picks one of the
+dropdown's own options, the same one every time for that site.
 
 For each field you pick one answer:
 
@@ -57,7 +87,6 @@ For each field you pick one answer:
 |---|---|
 | Real | The value from your Personal data tab. Only offered if you saved one. |
 | Synthetic | A fake value derived from your vault and the site. It is the same every time for that site and different between sites. |
-| Nonsense | A random-looking fake value. |
 | Deny | Nothing. The field is left empty. |
 | Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
 
@@ -76,7 +105,17 @@ to each other.
 Don't mark forwarded e-mails as spam (disable the alias instead), and keep only one free
 account per person: addy.io's [terms](https://addy.io/terms/) let it close accounts for either.
 
-The popup pre-selects what your rules say. A field that no rule answers starts on Deny.
+The popup pre-selects what your rules say. For a field that no rule answers, it
+pre-selects your **default for fields without a rule** (Dashboard, Configuration tab):
+**Alias and fake** (the default: an alias for e-mail, a Synthetic value for everything
+else), **Real**, **Ask** (the picker is left blank) or **Deny**. This only pre-selects:
+nothing is filled until you press **Submit**, and a Real value still needs that press.
+Your own rules always win. National ID and sites in safe mode are never pre-selected with
+a value: a required field there starts blank, so you choose, and an optional one starts on
+Deny, as do other optional fields. A required field never starts on Deny without a rule
+of yours: if your default is Deny, or the Real answer is not offered, it starts on the
+alias or the Synthetic value instead. An optional field whose Real answer is not offered
+starts on Deny. The setting is kept in your vault, so a backup carries it.
 **Deny optional** sets every optional field on the form to Deny in one click.
 
 Press **Submit** to fill. Before you press it, the popup lists what it is about to write
@@ -101,17 +140,13 @@ The extension skips a field that is not visible and records only what it really 
 ## 4. Rules (automatic answers)
 
 Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used
-for every site: **Default**, Real, Synthetic, Nonsense, Deny or **Ask**. The built-in
+for every site: **Default**, Real, Synthetic, Deny or **Ask**. The built-in
 defaults are:
 
 | Field | Default |
 |---|---|
-| Name | Ask |
 | E-mail | Alias if addy.io is connected and the field is required; Ask without a connection |
-| Phone | Deny |
-| National ID | Ask |
-| Address | Ask |
-| Birth date | Ask |
+| Every other field, National ID included | Ask |
 
 How an answer is chosen for a field, in order:
 
@@ -147,15 +182,15 @@ site. It is meant for sites where a mistake is costly.
 
 The list is not complete, so a bank or government site that is not on it is not
 protected automatically. Turn Safe Mode on by hand for those. Safe Mode only changes how
-the six personal-data fields are answered. It does not stop a login from being captured
+the profile fields are answered. It does not stop a login from being captured
 or filled when you ask.
 
 ## 6. Your real data needs a click
 
 By default, a "real" value is never written on its own. When a rule says Real, that
 value waits, and it is filled only after you press **Submit** in the popup. Fake values
-(synthetic and nonsense) can be filled on page load without a click, once every
-recognized field on the form has an answer.
+(synthetic) can be filled on page load without a click, once every recognized field
+on the form has an answer.
 
 The extension also skips any field it cannot confirm is visible: hidden, covered, tiny or
 off screen. A field that needs scrolling is not filled automatically, but pressing Submit
@@ -206,7 +241,7 @@ session storage, which the browser clears when it closes.
 ## 9. What each site knows, and the record of submitted fields
 
 - **What this site knows about you** in the popup lists which fields were sent and with
-  which answer (real, synthetic, nonsense), which were denied, and the time of the last
+  which answer (real, synthetic), which were denied, and the time of the last
   access. It holds field names and answers, not the values.
 - **Who knows what about me** in the Dashboard answers "which sites have my data, and which
   data". At the top, how many sites have your real data, have fake data, or were denied (one

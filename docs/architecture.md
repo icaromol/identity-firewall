@@ -175,7 +175,7 @@ This is a roadmap-shaped diagram, not an architecture-shaped one — the phase-b
 This document is intentionally a map. For the substance behind each box:
 
 - [identity-model.md](identity-model.md) — Root Identity → Service Identity derivation, correlation-attack boundaries, biometrics-as-unlock-not-identity.
-- [data-model.md](data-model.md) — the vault's data tree, field sensitivity classification, and the Real/Alias/Synthetic/Nonsense/Deny response model.
+- [data-model.md](data-model.md) — the vault's data tree, field sensitivity classification, and the Real/Alias/Synthetic/Deny response model.
 - [browser-architecture.md](browser-architecture.md) — the extension's internal architecture, the legacy-compatibility pipeline, and the chosen technology stack.
 - `docs/threat-model.md` (sibling doc) — the full attacker catalog (malicious site, compromised site, local malware, device theft, product vulnerabilities, correlation attacks) and what each layer of this architecture does and does not mitigate.
 - `docs/security-model.md` (sibling doc) — encryption at rest, key management, and extension permission boundaries.

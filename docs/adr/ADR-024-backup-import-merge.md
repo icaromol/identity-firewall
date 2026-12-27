@@ -37,8 +37,8 @@ produce different fake values and site keys for the same site.
   personal data, rules, the addy.io account. This device's is used until the user picks. The
   alternatives live in their own encrypted blob, because they can hold passwords.
 - **A site keeps its root.** The vault keeps one default secret and, per site, another root and
-  salt for sites that arrived with one (`siteRoots`). A site given a synthetic e-mail by only one
-  side uses that side's root. Given one by both, it is a difference like any other. The list of
+  salt for sites that arrived with one (`siteRoots`). A site given any synthetic value by only one
+  side uses that side's root, since every fake value derives from it. Given one by both, it is a difference like any other. The list of
   those sites (`syntheticSites`) survives "delete records"; without it, deleting the records
   would let an import move the value.
 - **One write.** The import holds every write queue, then writes index, personal data,

@@ -21,18 +21,18 @@ Fields: <https://extensionworkshop.com/documentation/publish/submitting-an-add-o
 
 ### Summary
 
-Decide what each website gets to know about you: for every form field send your real data, a fake value, nonsense or nothing. Encrypted vault in your browser, optional addy.io e-mail aliases, no project server.
+Decide what each website gets to know about you: for every form field send your real data, a fake value or nothing. Encrypted vault in your browser, optional addy.io e-mail aliases, no project server.
 
-210 of 250 characters.
+200 of 250 characters.
 
 ### Description
 
-Identity Firewall lets you decide what each website gets to know about you. When a page has a form, you answer per field: send your real value, send a fake one that stays the same for that site, send nonsense, or send nothing.
+Identity Firewall lets you decide what each website gets to know about you. When a page has a form, you answer per field: send your real value, send a fake one that stays the same for that site, or send nothing.
 
 Features
 
 - Encrypted vault kept in your browser, unlocked with a passphrase of at least 12 characters. It locks itself after inactivity (30 seconds by default).
-- Recognizes six kinds of personal data in forms: name, e-mail, phone, national ID, address and birth date.
+- Recognizes the fields of a full profile in forms: first and last name, birth date, national ID, gender, e-mail, phone, website, address, company and job title.
 - Your real data is written into a page only after you click, unless you turn on the opt-in setting.
 - National ID numbers are never faked: you either send the real one or nothing.
 - Rules: set a default answer per kind of data.

@@ -110,14 +110,14 @@ What happens to the data:
 - **Deletions carry over.** A login, rule, Safe Mode site, personal data field or site record
   deleted in one vault is removed from the other, unless it was changed there after the
   deletion. This applies to vaults created separately too, so read the preview.
-- **A site keeps the fake e-mail it was given.** A site that only the other vault had sent one
-  keeps receiving that one.
+- **A site keeps the fake values it was given.** A site that only the other vault had sent any
+  keeps receiving those.
 - Your vault passphrase, passkeys and Configuration settings stay as they are.
 
 ### Resolve differences
 
 When the two hold different values for the same thing (the login or alias of a site, a personal
-data field, a rule, the fake e-mail of a site both had sent one, the addy.io account), both are
+data field, a rule, the fake values of a site both had sent some, the addy.io account), both are
 kept and **this device's is used**. The **Resolve differences** tab lists them: choose one by
 one or all at once. Passwords are shown only when you press **Show passwords**. The value you
 leave out is discarded; a different value arriving later is listed again. When two files gave

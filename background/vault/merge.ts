@@ -8,6 +8,8 @@ import {
   type AliasRecord,
   type Conflict,
   type CredentialRecord,
+  type CustomField,
+  PERSONAL_DATA_FIELD_LABELS,
   type PersonalData,
   PersonalDataFieldNameSchema,
   type PolicyRule,
@@ -38,6 +40,8 @@ export function keyOf(item: Item): string {
       return itemKey.alias(item.origin, item.value.field);
     case 'personal':
       return itemKey.personal(item.field);
+    case 'custom':
+      return itemKey.custom(item.value.id);
     case 'rule':
       return itemKey.rule(item.origin, item.field);
     case 'identity':
@@ -55,12 +59,12 @@ const versionOf = (item: Item, stamp: Stamp | undefined) =>
 export const conflictId = (conflict: Conflict) =>
   versionId(keyOf(conflict.item), conflict.versions[0] as string);
 
-/** The sites that have been handed a synthetic e-mail: its value must not move. */
+/** The sites that have been handed a synthetic value: none of them may move. */
 function syntheticSites(index: VaultIndex): Set<string> {
   return new Set([
     ...(index.syntheticSites ?? []),
     ...index.privacyLedger
-      .filter((entry) => entry.disclosedFields.email === 'synthetic')
+      .filter((entry) => Object.values(entry.disclosedFields).includes('synthetic'))
       .map((entry) => entry.origin),
   ]);
 }
@@ -85,6 +89,7 @@ function itemsOf(snapshot: VaultSnapshot): Map<string, Item> {
     // An emptied field is a deleted one.
     if (value) items.push({ type: 'personal', field, value });
   }
+  for (const value of personalData.customFields ?? []) items.push({ type: 'custom', value });
   for (const rule of index.policies) {
     const origin = rule.scope.kind === 'origin' ? rule.scope.origin : null;
     items.push({ type: 'rule', origin, field: rule.fieldType, value: rule.action });
@@ -117,6 +122,9 @@ function sameValue(a: Item, b: Item): boolean {
     return a.value.value === b.value.value && a.value.providerAliasId === b.value.providerAliasId;
   }
   if (a.type === 'identity' && b.type === 'identity') return sameRoot(a.value, b.value);
+  if (a.type === 'custom' && b.type === 'custom') {
+    return a.value.label === b.value.label && a.value.value === b.value.value;
+  }
   if (a.type === 'addy' && b.type === 'addy') {
     const x = a.value;
     const y = b.value;
@@ -176,6 +184,7 @@ function build(
   conflicts: Conflict[],
 ): VaultSnapshot {
   const personalData: PersonalData = {};
+  const customFields: CustomField[] = [];
   const policies: PolicyRule[] = [];
   let aliasProviderConfig: AliasProviderConfig = { provider: 'none' };
   const siteRoots: Record<string, SiteRoot> = {};
@@ -188,6 +197,7 @@ function build(
     if (item.type === 'login') add(credentials, item.origin, item.value);
     else if (item.type === 'alias') add(aliases, item.origin, item.value);
     else if (item.type === 'personal') personalData[item.field] = item.value;
+    else if (item.type === 'custom') customFields.push(item.value);
     else if (item.type === 'addy') aliasProviderConfig = item.value;
     else if (item.type === 'rule') {
       const scope = item.origin
@@ -214,7 +224,7 @@ function build(
   return {
     ...base,
     index: { ...index, serviceIdentities, policies, aliasProviderConfig, siteRoots },
-    personalData,
+    personalData: customFields.length > 0 ? { ...personalData, customFields } : personalData,
     sitePayloads,
     conflicts,
   };
@@ -380,11 +390,13 @@ export function describeItem(item: Item): string {
     case 'alias':
       return `E-mail alias for ${item.origin}`;
     case 'personal':
-      return `Personal data: ${item.field}`;
+      return `Personal data: ${PERSONAL_DATA_FIELD_LABELS[item.field]}`;
+    case 'custom':
+      return `Custom field: ${item.value.label}`;
     case 'rule':
-      return `Rule for ${item.field} on ${site(item.origin)}`;
+      return `Rule for ${PERSONAL_DATA_FIELD_LABELS[item.field]} on ${site(item.origin)}`;
     case 'identity':
-      return `Fake e-mail for ${item.origin}`;
+      return `Fake values for ${item.origin}`;
     case 'addy':
       return 'addy.io account';
   }

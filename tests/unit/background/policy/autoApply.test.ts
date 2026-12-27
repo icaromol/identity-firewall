@@ -41,7 +41,7 @@ describe('computeAutoApply', () => {
   it('is not fullyResolved when the only recognized field falls back to the "ask" baseline', async () => {
     const result = await computeAutoApply(
       'https://example.com',
-      form([field('name')]),
+      form([field('firstName')]),
       baseContext,
     );
     expect(result.fullyResolved).toBe(false);
@@ -53,11 +53,11 @@ describe('computeAutoApply', () => {
     // by default" wins when the field instance itself is optional.
     const result = await computeAutoApply(
       'https://example.com',
-      form([field('name', { required: false, apparentlyRequired: false })]),
+      form([field('firstName', { required: false, apparentlyRequired: false })]),
       baseContext,
     );
     expect(result.fullyResolved).toBe(true);
-    expect(result.deniedFields).toEqual(['name']);
+    expect(result.deniedFields).toEqual(['firstName']);
   });
 
   it('is not fullyResolved when a form has no recognized fields at all', async () => {
@@ -70,12 +70,10 @@ describe('computeAutoApply', () => {
     expect(result.askCount).toBe(0);
   });
 
-  it('fully resolves via the baseline alone when the only recognized field defaults to "deny"', async () => {
-    // phone's PERSONAL_DATA_FIELD_DEFAULT_ACTION baseline is 'deny' with
-    // no policy needed at all -- privacy-model.md's own example rule.
+  it('fully resolves via the baseline alone when the only recognized field is optional', async () => {
     const result = await computeAutoApply(
       'https://example.com',
-      form([field('phone')]),
+      form([field('phone', { required: false, apparentlyRequired: false })]),
       baseContext,
     );
 
@@ -90,11 +88,19 @@ describe('computeAutoApply', () => {
       ...baseContext,
       autoFillReal: true,
       policies: [
-        { scope: { kind: 'global' as const }, fieldType: 'name' as const, action: 'real' as const },
+        {
+          scope: { kind: 'global' as const },
+          fieldType: 'firstName' as const,
+          action: 'real' as const,
+        },
       ],
-      personalData: { name: 'Ícaro' } as PersonalData,
+      personalData: { firstName: 'Ícaro' } as PersonalData,
     };
-    const result = await computeAutoApply('https://example.com', form([field('name')]), context);
+    const result = await computeAutoApply(
+      'https://example.com',
+      form([field('firstName')]),
+      context,
+    );
 
     expect(result.fullyResolved).toBe(true);
     expect(result.fills).toMatchObject([{ responseType: 'real', value: 'Ícaro' }]);
@@ -105,14 +111,22 @@ describe('computeAutoApply', () => {
     const context = {
       ...baseContext,
       policies: [
-        { scope: { kind: 'global' as const }, fieldType: 'name' as const, action: 'real' as const },
+        {
+          scope: { kind: 'global' as const },
+          fieldType: 'firstName' as const,
+          action: 'real' as const,
+        },
       ],
       personalData: {} as PersonalData, // no name set
     };
-    const result = await computeAutoApply('https://example.com', form([field('name')]), context);
+    const result = await computeAutoApply(
+      'https://example.com',
+      form([field('firstName')]),
+      context,
+    );
 
     expect(result.fullyResolved).toBe(true);
-    expect(result.deniedFields).toEqual(['name']);
+    expect(result.deniedFields).toEqual(['firstName']);
     expect(result.fills).toEqual([]);
   });
 
@@ -130,7 +144,7 @@ describe('computeAutoApply', () => {
     };
     const result = await computeAutoApply(
       'https://example.com',
-      form([field('phone'), field('name')]),
+      form([field('phone'), field('firstName')]),
       context,
     );
 
@@ -204,21 +218,21 @@ describe('computeAutoApply', () => {
     ...baseContext,
     policies: (
       [
-        ['name', 'real'],
+        ['firstName', 'real'],
         ['email', 'synthetic'],
-        ['phone', 'nonsense'],
+        ['phone', 'synthetic'],
       ] as const
     ).map(([fieldType, action]) => ({ scope: { kind: 'global' as const }, fieldType, action })),
-    personalData: { name: 'Ícaro', phone: '11999990000' } as PersonalData,
+    personalData: { firstName: 'Ícaro', phone: '11999990000' } as PersonalData,
   };
-  const mixedForm = form([field('name'), field('email'), field('phone')]);
+  const mixedForm = form([field('firstName'), field('email'), field('phone')]);
 
   it('holds a real value back for a click while fake values fill', async () => {
     const result = await computeAutoApply('https://example.com', mixedForm, mixed);
 
     expect(result.fullyResolved).toBe(true);
     expect(result.pendingClickCount).toBe(1);
-    expect(result.fills.map((f) => f.fieldType)).toEqual(['email', 'phone']);
+    expect(result.fills.map((f) => f.fieldTypes)).toEqual([['email'], ['phone']]);
     expect(result.fills.map((f) => f.value)).not.toContain('Ícaro');
     expect(result.deniedFields).toEqual([]);
   });
@@ -230,7 +244,7 @@ describe('computeAutoApply', () => {
     });
 
     expect(result.pendingClickCount).toBe(0);
-    expect(result.fills.map((f) => f.fieldType)).toEqual(['name', 'email', 'phone']);
+    expect(result.fills.map((f) => f.fieldTypes)).toEqual([['firstName'], ['email'], ['phone']]);
   });
 
   it('keeps a highly sensitive field on "ask" even with the real opt-in', async () => {

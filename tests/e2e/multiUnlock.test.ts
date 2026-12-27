@@ -210,7 +210,7 @@ test('a backup made by the previous version restores, then Hello can be turned o
 
   expect(await send(page, { type: 'GET_PERSONAL_DATA' })).toMatchObject({
     ok: true,
-    data: { name: 'Maria Teste', email: 'maria@example.com' },
+    data: { email: 'maria@example.com' },
   });
   expect(await send(page, { type: 'GET_CREDENTIAL', payload: { origin: ORIGIN } })).toMatchObject({
     ok: true,

@@ -17,6 +17,7 @@ describe('VaultIndexSchema', () => {
     serviceIdentities: {},
     aliasProviderConfig: { provider: 'none' },
     policies: [],
+    defaultBehaviour: 'aliasAndFake',
     privacyLedger: [],
     submissionHistory: [],
     highTrustOrigins: [],
@@ -287,7 +288,7 @@ describe('PolicyRuleSchema', () => {
   it('accepts an origin-scoped rule', () => {
     const result = PolicyRuleSchema.safeParse({
       scope: { kind: 'origin', origin: 'https://shop.example' },
-      fieldType: 'address',
+      fieldType: 'street',
       action: 'real',
     });
     expect(result.success).toBe(true);
@@ -374,14 +375,9 @@ describe('PrivacyLedgerEntrySchema', () => {
 });
 
 describe('PERSONAL_DATA_FIELD_DEFAULT_ACTION', () => {
-  it("matches privacy-model.md's own example rules exactly", () => {
-    expect(PERSONAL_DATA_FIELD_DEFAULT_ACTION).toEqual({
-      email: 'ask',
-      name: 'ask',
-      phone: 'deny',
-      nationalId: 'ask',
-      address: 'ask',
-      birthDate: 'ask',
-    });
+  it('asks for every field, so a required one never starts on Deny', () => {
+    expect(
+      Object.values(PERSONAL_DATA_FIELD_DEFAULT_ACTION).every((action) => action === 'ask'),
+    ).toBe(true);
   });
 });

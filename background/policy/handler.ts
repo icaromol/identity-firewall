@@ -11,6 +11,8 @@ import type {
   GetPoliciesResponse,
   GetPrivacyLedgerMessage,
   GetPrivacyLedgerResponse,
+  SetDefaultBehaviourMessage,
+  SetDefaultBehaviourResponse,
   SetHighTrustOriginMessage,
   SetHighTrustOriginResponse,
   SetPolicyMessage,
@@ -27,7 +29,7 @@ import { availableResponses } from '../firewall/responseAvailability';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
 import { readVaultIndex } from '../vault/storage';
-import { deletePolicy, setHighTrustOrigin, setPolicy } from './storage';
+import { deletePolicy, setDefaultBehaviour, setHighTrustOrigin, setPolicy } from './storage';
 import { deleteRecords } from './submissions';
 
 // PERSONAL_DATA_FIELD_DEFAULT_ACTION is a Record keyed by every
@@ -53,6 +55,7 @@ export async function handleGetPolicies(
 
   return {
     policies: index.policies,
+    defaultBehaviour: index.defaultBehaviour,
     availableResponses: Object.fromEntries(perField) as Record<
       PersonalDataFieldName,
       ResponseType[]
@@ -62,6 +65,14 @@ export async function handleGetPolicies(
 
 export async function handleSetPolicy(message: SetPolicyMessage): Promise<SetPolicyResponse> {
   return setPolicy(message.payload);
+}
+
+export async function handleSetDefaultBehaviour(
+  message: SetDefaultBehaviourMessage,
+  ctx: { sender: Browser.runtime.MessageSender },
+): Promise<SetDefaultBehaviourResponse> {
+  assertExtensionPage(ctx.sender);
+  return setDefaultBehaviour(message.payload.defaultBehaviour);
 }
 
 export async function handleDeletePolicy(

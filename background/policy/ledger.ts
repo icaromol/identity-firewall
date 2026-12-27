@@ -15,12 +15,13 @@ export async function recordDisclosure(
   requestedFields: PersonalDataFieldName[],
   disclosedFields: Partial<Record<PersonalDataFieldName, ResponseType>>,
   deniedFields: PersonalDataFieldName[],
+  customFields: string[] = [],
 ): Promise<void> {
   const site = normalizeOrigin(origin);
   await updateVaultIndex((draft) => ({
     ...draft,
-    // Outlives "delete records": the site keeps the value it was sent.
-    ...(disclosedFields.email === 'synthetic' && {
+    // Outlives "delete records": the site keeps the values it was sent.
+    ...(Object.values(disclosedFields).includes('synthetic') && {
       syntheticSites: [...new Set([...(draft.syntheticSites ?? []), site])],
     }),
     privacyLedger: [
@@ -31,6 +32,7 @@ export async function recordDisclosure(
         requestedFields,
         disclosedFields,
         deniedFields,
+        ...(customFields.length > 0 && { customFields }),
         authorizationMethod: null,
       },
     ],

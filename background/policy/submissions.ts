@@ -50,7 +50,9 @@ function withinLimit(entries: SubmissionEntry[]): Set<SubmissionEntry> {
 async function append(entries: SubmissionEntry[]): Promise<number> {
   const { privacyLedger, submissionHistory } = await readVaultIndex();
   const filledSites = new Set([
-    ...privacyLedger.filter((e) => Object.keys(e.disclosedFields).length > 0).map((e) => e.origin),
+    ...privacyLedger
+      .filter((e) => Object.keys(e.disclosedFields).length > 0 || e.customFields?.length)
+      .map((e) => e.origin),
     ...[...submissionHistory, ...entries]
       .filter((e) => e.fields.some((f) => f.filledByExtension))
       .map((e) => e.origin),

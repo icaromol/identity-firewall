@@ -261,19 +261,18 @@ Because HTML form markup doesn't reliably reflect what the backend truly require
 
 ### Response types per field
 
-For each requested field, the user can choose one of the responses below. All five are implemented; Alias needs the user's own addy.io account.
+For each requested field, the user can choose one of the responses below. All four are implemented; Alias needs the user's own addy.io account.
 
 | Response | Behavior | Example |
 |---|---|---|
 | **Real** | Delivers the real value | `Name → Icaro` |
 | **Alias** | Delivers a valid but artificial value (useful for detecting who leaked your data) | `Email → a8f92@alias` |
 | **Synthetic** | Delivers a plausible but fabricated value | `Name → John Smith` |
-| **Nonsense** | Delivers a deliberately fake value | `Name → Xablau 9000` |
 | **Deny** | Delivers nothing | `Phone → NOT SENT` |
 
 ### Critical caveat
 
-Synthetic and nonsense responses must **never** be used where a field is legally or functionally required to be truthful. This applies especially to:
+Synthetic responses must **never** be used where a field is legally or functionally required to be truthful. This applies especially to:
 
 - banks
 - government services

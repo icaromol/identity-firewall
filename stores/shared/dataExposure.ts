@@ -9,17 +9,13 @@ import type {
   ResponseType,
   SubmissionEntry,
 } from '../../shared/vault-schema';
+import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
 
 export type DataType = PersonalDataFieldName | 'unknown';
 export type Outcome = 'real' | 'fake' | 'denied';
 
 export const DATA_TYPE_LABELS: Record<DataType, string> = {
-  name: 'Name',
-  email: 'E-mail',
-  phone: 'Phone',
-  nationalId: 'National ID',
-  address: 'Address',
-  birthDate: 'Birth date',
+  ...PERSONAL_DATA_FIELD_LABELS,
   unknown: 'Unknown',
 };
 
@@ -102,7 +98,7 @@ export function summarizeExposure(
         ...seen,
         // A fill with no answer behind it is a saved login: the user's own data.
         real: known && (seen.answers.includes('real') || seen.typed || (seen.filled && onlyDenied)),
-        fake: seen.answers.some((answer) => ['alias', 'synthetic', 'nonsense'].includes(answer)),
+        fake: seen.answers.some((answer) => ['alias', 'synthetic'].includes(answer)),
         denied: seen.answers.includes('deny') && onlyDenied && !seen.typed && !seen.filled,
       };
     });

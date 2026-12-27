@@ -13,10 +13,13 @@ import type {
   GetPoliciesMessage,
   GetPoliciesResponse,
   MessageResponse,
+  SetDefaultBehaviourMessage,
+  SetDefaultBehaviourResponse,
   SetPolicyMessage,
   SetPolicyResponse,
 } from '../shared/messages';
 import type {
+  DefaultBehaviour,
   PersonalDataFieldName,
   PolicyAction,
   PolicyRule,
@@ -25,6 +28,7 @@ import type {
 
 export interface PoliciesStoreState {
   policies: PolicyRule[];
+  defaultBehaviour: DefaultBehaviour;
   availableResponses: Record<PersonalDataFieldName, ResponseType[]>;
   status: 'idle' | 'loading' | 'loaded' | 'error';
   error: string | null;
@@ -35,6 +39,7 @@ export interface PoliciesStoreState {
 export const usePoliciesStore = defineStore('policies', {
   state: (): PoliciesStoreState => ({
     policies: [],
+    defaultBehaviour: 'aliasAndFake',
     availableResponses: {} as Record<PersonalDataFieldName, ResponseType[]>,
     status: 'idle',
     error: null,
@@ -53,6 +58,7 @@ export const usePoliciesStore = defineStore('policies', {
           await browser.runtime.sendMessage(message);
         if (response.ok) {
           this.policies = response.data.policies;
+          this.defaultBehaviour = response.data.defaultBehaviour;
           this.availableResponses = response.data.availableResponses;
           this.status = 'loaded';
         } else {
@@ -71,6 +77,29 @@ export const usePoliciesStore = defineStore('policies', {
     // sentinel value, since 'ask' is itself a real, explicit PolicyAction
     // (distinct from "no rule at all, whatever the hardcoded default
     // happens to be").
+    async setDefaultBehaviour(defaultBehaviour: DefaultBehaviour): Promise<void> {
+      this.saving = true;
+      this.saveError = null;
+
+      try {
+        const message: SetDefaultBehaviourMessage = {
+          type: 'SET_DEFAULT_BEHAVIOUR',
+          payload: { defaultBehaviour },
+        };
+        const response: MessageResponse<SetDefaultBehaviourResponse> =
+          await browser.runtime.sendMessage(message);
+        if (response.ok) {
+          this.defaultBehaviour = response.data;
+        } else {
+          this.saveError = response.error;
+        }
+      } catch (err) {
+        this.saveError = err instanceof Error ? err.message : String(err);
+      } finally {
+        this.saving = false;
+      }
+    },
+
     async setGlobalPolicy(
       fieldType: PersonalDataFieldName,
       action: PolicyAction | null,

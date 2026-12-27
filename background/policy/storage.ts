@@ -4,7 +4,12 @@
 // relationship to vault/storage.ts.
 
 import { normalizeOrigin } from '../../shared/origin';
-import type { PersonalDataFieldName, PolicyRule, PolicyScope } from '../../shared/vault-schema';
+import type {
+  DefaultBehaviour,
+  PersonalDataFieldName,
+  PolicyRule,
+  PolicyScope,
+} from '../../shared/vault-schema';
 import { itemKey, stamp } from '../vault/stamps';
 import { readVaultIndex, updateVaultIndexWithResult } from '../vault/storage';
 import { forgetConflicts } from '../vault/writes';
@@ -61,6 +66,13 @@ export async function deletePolicy(
   });
   await forgetConflicts(ruleKey(scope, fieldType));
   return remaining;
+}
+
+export function setDefaultBehaviour(defaultBehaviour: DefaultBehaviour): Promise<DefaultBehaviour> {
+  return updateVaultIndexWithResult((draft) => ({
+    next: { ...draft, defaultBehaviour },
+    result: defaultBehaviour,
+  }));
 }
 
 export async function getHighTrustOrigins(): Promise<string[]> {

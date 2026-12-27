@@ -123,8 +123,8 @@ before(async () => {
   await driver.get(extensionUrl);
   await send('CREATE_ROOT_IDENTITY', { passphrase: 'correct horse battery staple' });
   await send('SET_APP_SETTINGS', { autoLockSeconds: null });
-  await send('SET_PERSONAL_DATA', { name: REAL_NAME, email: REAL_EMAIL });
-  await send('SET_POLICY', { scope: { kind: 'global' }, fieldType: 'name', action: 'real' });
+  await send('SET_PERSONAL_DATA', { firstName: REAL_NAME, email: REAL_EMAIL });
+  await send('SET_POLICY', { scope: { kind: 'global' }, fieldType: 'firstName', action: 'real' });
 
   await driver.get(site);
   await openPopup();
@@ -152,7 +152,7 @@ test('the popup keeps its size when the addy.io box opens', async () => {
   assert.deepEqual(await popupSize(), size);
 });
 
-test('Submit fills the name and leaves company and country alone', async () => {
+test('Submit fills the name and a fake company, and keeps the chosen country', async () => {
   await inPopup(
     `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('email')).querySelector('select');
     select.value = 'synthetic';
@@ -166,7 +166,7 @@ test('Submit fills the name and leaves company and country alone', async () => {
   const values = await fieldValues();
   assert.equal(values['first-name'], REAL_NAME);
   assert.match(values.email, /@example\.invalid$/);
-  assert.equal(values['company-name'], '');
+  assert.notEqual(values['company-name'], '');
   assert.equal(values.country, 'Brazil');
 });
 

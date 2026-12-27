@@ -41,6 +41,7 @@ function minimalVaultIndex(overrides: Partial<VaultIndex> = {}): VaultIndex {
     serviceIdentities: {},
     aliasProviderConfig: { provider: 'none' },
     policies: [],
+    defaultBehaviour: 'aliasAndFake',
     privacyLedger: [],
     submissionHistory: [],
     highTrustOrigins: [],
@@ -244,7 +245,7 @@ describe('vault storage', () => {
     it('round-trips through initializePersonalDataBlob and readPersonalDataBlob', async () => {
       const bits = randomBytes(32);
       const key = await generateAesGcmKeyFromBits(bits);
-      const initial: PersonalData = { name: 'Alice' };
+      const initial: PersonalData = { firstName: 'Alice' };
 
       await initializePersonalDataBlob(initial, key);
       await setCachedUnlockKey(bits);

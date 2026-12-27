@@ -2,7 +2,7 @@
 
 A browser extension that decides what each website gets to know about you. Instead of
 handing every site your real name, e-mail, phone and the same password, you answer per
-field: send the real value, send a fake one that is stable for that site, send nonsense,
+field: send the real value, send a fake one that is stable for that site,
 or send nothing.
 
 It is local-first and open source. Everything lives in an encrypted vault inside your
@@ -15,11 +15,14 @@ is a personal project, not a company.
 
 - **Keeps an encrypted vault in your browser**, unlocked with a passphrase of at least 12
   characters or, once you turn it on, with Windows Hello or another passkey, and locks it again after inactivity (30 seconds by default).
-- **Detects forms and classifies six kinds of personal data**: name, e-mail, phone,
-  national ID, address and birth date. It also guesses which fields the site seems to
+- **Detects forms and classifies the fields of a full profile**: first and last name,
+  birth date, national ID, gender, e-mail, phone, website, address (street, number,
+  complement, city, state, postal code, country) and work (company, job title), plus custom
+  fields you name yourself, which are always sensitive and never filled automatically. It also
+  guesses which fields the site seems to
   require. Optional fields are denied unless you have a rule saying otherwise.
 - **Asks what to send, per field.** The answers are real, synthetic (a fake value that is
-  the same every time for the same site), nonsense, or deny. Your real data is only sent
+  the same every time for the same site), or deny. Your real data is only sent
   after you click, unless you turn on an opt-in setting.
 - **Applies your rules.** A default answer per field type can be set in the Dashboard.
   When every field on a form has a rule, the form is filled without asking.

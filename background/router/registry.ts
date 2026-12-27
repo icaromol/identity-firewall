@@ -28,6 +28,7 @@ import {
   handleGetAllExposure,
   handleGetPolicies,
   handleGetPrivacyLedger,
+  handleSetDefaultBehaviour,
   handleSetHighTrustOrigin,
   handleSetPolicy,
 } from '../policy/handler';
@@ -62,7 +63,12 @@ import {
   handleVaultUnlock,
   handleVerifyPassphrase,
 } from '../vault/handler';
-import { handleGetPersonalData, handleSetPersonalData } from '../vault/personalData/handler';
+import {
+  handleDeleteCustomField,
+  handleGetPersonalData,
+  handleSaveCustomField,
+  handleSetPersonalData,
+} from '../vault/personalData/handler';
 
 export type Capability =
   | 'alias'
@@ -191,6 +197,14 @@ export const registry: Registry = {
     capability: 'vault',
     handle: (message) => handleSetPersonalData(message),
   },
+  SAVE_CUSTOM_FIELD: {
+    capability: 'vault',
+    handle: (message, ctx) => handleSaveCustomField(message, ctx),
+  },
+  DELETE_CUSTOM_FIELD: {
+    capability: 'vault',
+    handle: (message, ctx) => handleDeleteCustomField(message, ctx),
+  },
   GET_CREDENTIAL: {
     capability: 'vault',
     handle: (message) => handleGetCredential(message),
@@ -278,6 +292,10 @@ export const registry: Registry = {
   DELETE_POLICY: {
     capability: 'policy',
     handle: (message) => handleDeletePolicy(message),
+  },
+  SET_DEFAULT_BEHAVIOUR: {
+    capability: 'policy',
+    handle: (message, ctx) => handleSetDefaultBehaviour(message, ctx),
   },
   SET_HIGH_TRUST_ORIGIN: {
     capability: 'policy',

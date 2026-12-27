@@ -30,7 +30,7 @@ export const SensitivityLevelSchema = z.enum(['public', 'private', 'sensitive', 
 export type SensitivityLevel = z.infer<typeof SensitivityLevelSchema>;
 
 // --- Response types per field (data-model.md) ---
-export const ResponseTypeSchema = z.enum(['real', 'alias', 'synthetic', 'nonsense', 'deny']);
+export const ResponseTypeSchema = z.enum(['real', 'alias', 'synthetic', 'deny']);
 export type ResponseType = z.infer<typeof ResponseTypeSchema>;
 
 // --- Argon2id parameters (ADR-012) ---
@@ -78,17 +78,45 @@ export type RootIdentity = z.infer<typeof RootIdentitySchema>;
 // All fields optional: a freshly-created vault has none filled in yet --
 // this is "the key itself might not be sent" (established .optional()
 // convention from shared/messages.ts), not "the key exists but is empty."
+export const MAX_CUSTOM_FIELDS = 100;
+
+// A field the user names themselves (ADR-026). `id` is random and never changes,
+// so a rename or a new value is the same item to a merge.
+export const CustomFieldSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().trim().min(1).max(100),
+  value: z.string().min(1).max(1000),
+});
+export type CustomField = z.infer<typeof CustomFieldSchema>;
+
 export const PersonalDataSchema = z.object({
-  name: z.string().optional(),
+  // No max here: joining two vaults keeps every field of both (ADR-026).
+  customFields: z.array(CustomFieldSchema).optional(),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  birthDate: z.string().optional(), // ISO 8601 date
+  nationalId: z.string().optional(), // CPF or local equivalent
+  gender: z.string().optional(),
   email: z.string().optional(),
   phone: z.string().optional(),
-  nationalId: z.string().optional(), // CPF or local equivalent
-  address: z.string().optional(),
-  birthDate: z.string().optional(), // ISO 8601 date
+  website: z.string().optional(),
+  street: z.string().optional(),
+  number: z.string().optional(),
+  complement: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  postalCode: z.string().optional(),
+  country: z.string().optional(),
+  company: z.string().optional(),
+  jobTitle: z.string().optional(),
 });
 export type PersonalData = z.infer<typeof PersonalDataSchema>;
 
-// The literal set of PersonalDataSchema's own keys -- kept in exact sync
+// What SET_PERSONAL_DATA may write: the profile fields, never the custom ones.
+export const PersonalDataPatchSchema = PersonalDataSchema.omit({ customFields: true });
+export type PersonalDataPatch = z.infer<typeof PersonalDataPatchSchema>;
+
+// The literal set of the profile fields' own keys -- kept in exact sync
 // by hand (zod has no built-in "enum of this object schema's keys"
 // helper); PERSONAL_DATA_FIELD_SENSITIVITY/_DEFAULT_ACTION below are both
 // Record<keyof PersonalData, ...>, so a drift here surfaces as a
@@ -98,25 +126,78 @@ export type PersonalData = z.infer<typeof PersonalDataSchema>;
 // becoming a circular import -- moved up to this, its natural home
 // alongside the schema it enumerates, once a second file needed it.
 export const PersonalDataFieldNameSchema = z.enum([
-  'name',
+  'firstName',
+  'lastName',
+  'birthDate',
+  'nationalId',
+  'gender',
   'email',
   'phone',
-  'nationalId',
-  'address',
-  'birthDate',
+  'website',
+  'street',
+  'number',
+  'complement',
+  'city',
+  'state',
+  'postalCode',
+  'country',
+  'company',
+  'jobTitle',
 ]);
 export type PersonalDataFieldName = z.infer<typeof PersonalDataFieldNameSchema>;
+
+// How the Dashboard groups the profile.
+export const PERSONAL_DATA_GROUPS: { title: string; fields: PersonalDataFieldName[] }[] = [
+  { title: 'Personal', fields: ['firstName', 'lastName', 'birthDate', 'nationalId', 'gender'] },
+  { title: 'Contact', fields: ['email', 'phone', 'website'] },
+  {
+    title: 'Address',
+    fields: ['street', 'number', 'complement', 'city', 'state', 'postalCode', 'country'],
+  },
+  { title: 'Work', fields: ['company', 'jobTitle'] },
+];
+
+export const PERSONAL_DATA_FIELD_LABELS: Record<PersonalDataFieldName, string> = {
+  firstName: 'First name',
+  lastName: 'Last name',
+  birthDate: 'Birth date',
+  nationalId: 'National ID',
+  gender: 'Gender',
+  email: 'E-mail',
+  phone: 'Phone',
+  website: 'Website',
+  street: 'Street',
+  number: 'Number',
+  complement: 'Complement',
+  city: 'City',
+  state: 'State',
+  postalCode: 'Postal code',
+  country: 'Country',
+  company: 'Company',
+  jobTitle: 'Job title',
+};
 
 // A static field->sensitivity map mirroring data-model.md's own table --
 // data, not Policy Engine behavior (that stays Phase 4's), so it belongs
 // here alongside the schema it classifies.
-export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<keyof PersonalData, SensitivityLevel> = {
-  name: 'sensitive',
+export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<PersonalDataFieldName, SensitivityLevel> = {
+  firstName: 'sensitive',
+  lastName: 'sensitive',
+  birthDate: 'sensitive',
+  nationalId: 'highlySensitive',
+  gender: 'sensitive',
   email: 'private',
   phone: 'sensitive',
-  nationalId: 'highlySensitive',
-  address: 'sensitive',
-  birthDate: 'sensitive',
+  website: 'private',
+  street: 'sensitive',
+  number: 'sensitive',
+  complement: 'sensitive',
+  city: 'private',
+  state: 'public',
+  postalCode: 'sensitive',
+  country: 'public',
+  company: 'private',
+  jobTitle: 'private',
 };
 
 // --- Policy actions (Phase 4) ---
@@ -130,22 +211,43 @@ export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<keyof PersonalData, Sensiti
 export const PolicyActionSchema = z.union([ResponseTypeSchema, z.literal('ask')]);
 export type PolicyAction = z.infer<typeof PolicyActionSchema>;
 
+// What the popup preselects for a field that has no rule (ADR-027). Never fills by itself.
+export const DefaultBehaviourSchema = z.enum(['aliasAndFake', 'real', 'ask', 'deny']);
+export type DefaultBehaviour = z.infer<typeof DefaultBehaviourSchema>;
+
+export const DEFAULT_BEHAVIOUR_LABELS: Record<DefaultBehaviour, string> = {
+  aliasAndFake: 'Alias and fake',
+  real: 'Real',
+  ask: 'Ask',
+  deny: 'Deny',
+};
+
 // Baseline used when no PolicyRule (Phase 4) matches a field -- lifted
-// directly from privacy-model.md's own example rules ("email -> alias by
-// default", "phone -> deny", "CPF -> always ask", "name -> ask",
-// "address -> always ask"), not invented. birthDate isn't in that example
-// list; defaulted to 'ask', matching the Sensitive tier's general default
-// -- a documented fill of a real gap in the source doc, not a silent
-// guess. email's 'ask' here is the no-alias-provider-configured case;
+// from privacy-model.md's own example rules ("email -> alias by default",
+// "CPF -> always ask", "name -> ask", "address -> always ask"). It only
+// applies to a field that looks required, which never starts on Deny, so
+// the phone asks too; an optional one is denied before this is read.
+// email's 'ask' here is the no-alias-provider-configured case;
 // background/policy/resolve.ts substitutes 'alias' once one is configured,
 // mirroring responseAvailability.ts's own alias-gating logic exactly.
 export const PERSONAL_DATA_FIELD_DEFAULT_ACTION: Record<PersonalDataFieldName, PolicyAction> = {
-  email: 'ask',
-  name: 'ask',
-  phone: 'deny',
-  nationalId: 'ask',
-  address: 'ask',
+  firstName: 'ask',
+  lastName: 'ask',
   birthDate: 'ask',
+  nationalId: 'ask',
+  gender: 'ask',
+  email: 'ask',
+  phone: 'ask',
+  website: 'ask',
+  street: 'ask',
+  number: 'ask',
+  complement: 'ask',
+  city: 'ask',
+  state: 'ask',
+  postalCode: 'ask',
+  country: 'ask',
+  company: 'ask',
+  jobTitle: 'ask',
 };
 
 // --- Credentials ---
@@ -299,10 +401,12 @@ export const PrivacyLedgerEntrySchema = z.object({
   // z.partialRecord, not z.record -- with an enum key schema, z.record
   // infers a COMPLETE Record requiring every key present (confirmed
   // empirically: z.infer rejected a disclosedFields object missing any of
-  // the six field names). A single disclosure will usually only ever
+  // every field name). A single disclosure will usually only ever
   // touch a few fields.
   disclosedFields: z.partialRecord(PersonalDataFieldNameSchema, ResponseTypeSchema),
   deniedFields: z.array(PersonalDataFieldNameSchema),
+  // The labels of the custom fields that were filled. Never their values.
+  customFields: z.array(z.string()).optional(),
   // Always null until Phase 5 wires biometric authorization -- shaped now
   // for the same reason Phase 2 shaped Policies/PrivacyLedger themselves
   // ahead of this phase: privacy-model.md's own example entry already
@@ -365,6 +469,7 @@ export const ConflictSchema = z.object({
     }),
     z.object({ type: z.literal('identity'), origin: z.string(), value: SiteRootSchema }),
     z.object({ type: z.literal('addy'), value: AliasProviderConfigSchema }),
+    z.object({ type: z.literal('custom'), value: CustomFieldSchema }),
   ]),
 });
 export type Conflict = z.infer<typeof ConflictSchema>;
@@ -387,6 +492,8 @@ export const VaultIndexSchema = z.object({
   serviceIdentities: z.record(z.string(), ServiceIdentityMetaSchema), // keyed by CanonicalOrigin
   aliasProviderConfig: AliasProviderConfigSchema,
   policies: z.array(PolicyRuleSchema),
+  // Defaulted so a backup written before this field still opens.
+  defaultBehaviour: DefaultBehaviourSchema.default('aliasAndFake'),
   privacyLedger: z.array(PrivacyLedgerEntrySchema),
   // Defaulted so a vault or backup written before this field still opens.
   submissionHistory: z.array(SubmissionEntrySchema).default([]),
@@ -403,7 +510,7 @@ export const VaultIndexSchema = z.object({
   stamps: z.record(z.string(), StampSchema).optional(),
   /** Versions that were replaced or rejected: they lose every later merge. */
   dismissed: z.array(z.string()).optional(),
-  /** Sites handed a synthetic e-mail. Kept when their records are deleted. */
+  /** Sites handed a synthetic value. Kept when their records are deleted. */
   syntheticSites: z.array(z.string()).optional(),
   siteRoots: z.record(z.string(), SiteRootSchema).optional(),
 });

@@ -24,6 +24,7 @@ import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
 import AliasList from '../../components/AliasList.vue';
 import BackupImport from '../../components/BackupImport.vue';
+import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import ResolveDifferences from '../../components/ResolveDifferences.vue';
 import SavedLogins from '../../components/SavedLogins.vue';
@@ -43,8 +44,20 @@ import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/mes
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { LogThreshold } from '../../shared/settings';
 import { isAutoLockDisabled } from '../../shared/settings';
-import type { PersonalData, PersonalDataFieldName, PolicyAction } from '../../shared/vault-schema';
-import { PERSONAL_DATA_FIELD_DEFAULT_ACTION } from '../../shared/vault-schema';
+import type {
+  DefaultBehaviour,
+  PersonalDataFieldName,
+  PersonalDataPatch,
+  PolicyAction,
+} from '../../shared/vault-schema';
+// biome-ignore-start lint/correctness/noUnusedImports: the labels and groups are used in <template> -- Biome only lints the <script> block.
+import {
+  DEFAULT_BEHAVIOUR_LABELS,
+  PERSONAL_DATA_FIELD_DEFAULT_ACTION,
+  PERSONAL_DATA_FIELD_LABELS,
+  PERSONAL_DATA_GROUPS,
+} from '../../shared/vault-schema';
+// biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 import { onVaultLock } from '../../shared/vaultLock';
 import { useAliasStore } from '../../stores/alias.store';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
@@ -92,10 +105,18 @@ watch(activeTab, (tab) => {
   if (tab === 'differences') merge.fetchDivergences();
 });
 
+// Any tab can unlock the vault, and the default behaviour lives inside it.
+watch(
+  () => vault.initialized && !vault.locked,
+  (open) => {
+    if (open) policies.fetchPolicies();
+  },
+);
+
 // Same local-reactive-copy pattern as the popup's own personalDataForm --
 // synced from the store once GET_PERSONAL_DATA resolves, so an in-progress
 // edit here isn't clobbered by a refetch.
-const personalDataForm = reactive<PersonalData>({});
+const personalDataForm = reactive<PersonalDataPatch>({});
 
 const exportPassphrase = ref('');
 const restoreFile = ref<File | null>(null);
@@ -114,8 +135,9 @@ function fetchPersonalDataTab(): void {
   personalData.fetchPersonalData().then(() => {
     if (personalData.status === 'loaded') {
       for (const key of Object.keys(personalDataForm))
-        delete personalDataForm[key as keyof PersonalData];
-      Object.assign(personalDataForm, personalData.data);
+        delete personalDataForm[key as keyof PersonalDataPatch];
+      const { customFields: _custom, ...profile } = personalData.data;
+      Object.assign(personalDataForm, profile);
     }
   });
   policies.fetchPolicies();
@@ -130,7 +152,7 @@ function fetchLedgerTab(): void {
 const LOCAL_ONLY =
   'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
 const KEPT =
-  'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept, and which sites got a fake e-mail, so it stays the same.';
+  'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept, and which sites got fake values, so they stay the same.';
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
@@ -286,6 +308,15 @@ const logLevelSelectValue = computed<LogThreshold>({
   },
 });
 
+// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
+const defaultBehaviourSelectValue = computed<DefaultBehaviour>({
+  get: () => policies.defaultBehaviour,
+  set: async (value: DefaultBehaviour) => {
+    await policies.setDefaultBehaviour(value);
+    if (!policies.saveError) toast.push('Default behaviour updated.', 'success');
+  },
+});
+
 // Newest first (storage.ts appends oldest-to-newest) and capped well below
 // the backend's own 500-entry ring buffer -- this is a live troubleshooting
 // view, not a full-history browser, and DOM size stays cheap in a
@@ -371,6 +402,14 @@ async function submitPersonalData(): Promise<void> {
   if (personalData.justSaved) toast.push('Saved.', 'success');
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
+const FIELD_INPUT_TYPE: Partial<Record<PersonalDataFieldName, string>> = {
+  birthDate: 'date',
+  email: 'email',
+  phone: 'tel',
+  website: 'url',
+};
+
 // Phase 7 Part A M5 -- the Policy Engine's own global per-field defaults
 // (background/policy/), fully working since Phase 4 with zero UI anywhere
 // until now. One dropdown per field, right next to its own input.
@@ -378,7 +417,6 @@ const POLICY_ACTION_LABELS: Record<PolicyAction, string> = {
   real: 'Real',
   alias: 'Alias',
   synthetic: 'Synthetic',
-  nonsense: 'Nonsense',
   deny: 'Deny',
   ask: 'Ask',
 };
@@ -571,108 +609,37 @@ async function submitRestoreWithPassphrase(): Promise<void> {
           rules (Phase 4), which never had a UI until now.
         </p>
 
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.name" placeholder="Name" class="flex-1" />
-          <select
-            :key="`name-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('name')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('name', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('name')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.email" type="email" placeholder="Email" class="flex-1" />
-          <select
-            :key="`email-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('email')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('email', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('email')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.phone" type="tel" placeholder="Phone" class="flex-1" />
-          <select
-            :key="`phone-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('phone')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('phone', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('phone')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.address" placeholder="Address" class="flex-1" />
-          <select
-            :key="`address-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('address')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('address', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('address')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.birthDate" type="date" class="flex-1" />
-          <select
-            :key="`birthDate-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('birthDate')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('birthDate', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('birthDate')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div>
-          <div class="flex items-center gap-2">
-            <UiTextInput
-              v-model="personalDataForm.nationalId"
-              placeholder="National ID (e.g. CPF)"
-              class="flex-1"
-            />
-            <select
-              :key="`nationalId-${policySelectRenderKey}`"
-              :value="currentGlobalPolicyValue('nationalId')"
-              :disabled="policies.saving"
-              class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-              @change="onGlobalPolicyChange('nationalId', $event)"
-            >
-              <option
-                v-for="option in globalPolicyOptions('nationalId')"
-                :key="option.value"
-                :value="option.value"
+        <fieldset v-for="group in PERSONAL_DATA_GROUPS" :key="group.title" class="space-y-2">
+          <legend class="mt-2 text-xs font-medium text-if-muted">{{ group.title }}</legend>
+          <div v-for="fieldType in group.fields" :key="fieldType">
+            <div class="flex items-center gap-2">
+              <UiTextInput
+                v-model="personalDataForm[fieldType]"
+                :type="FIELD_INPUT_TYPE[fieldType]"
+                :placeholder="PERSONAL_DATA_FIELD_LABELS[fieldType]"
+                class="flex-1"
+              />
+              <select
+                :key="`${fieldType}-${policySelectRenderKey}`"
+                :value="currentGlobalPolicyValue(fieldType)"
+                :disabled="policies.saving"
+                class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
+                @change="onGlobalPolicyChange(fieldType, $event)"
               >
-                {{ option.label }}
-              </option>
-            </select>
+                <option
+                  v-for="option in globalPolicyOptions(fieldType)"
+                  :key="option.value"
+                  :value="option.value"
+                >
+                  {{ option.label }}
+                </option>
+              </select>
+            </div>
+            <p v-if="fieldType === 'nationalId'" class="mt-1 text-xs text-if-faint">
+              Highly sensitive -- Real or Deny only, never Alias/Synthetic.
+            </p>
           </div>
-          <p class="mt-1 text-xs text-if-faint">
-            Highly sensitive -- Real or Deny only, never Alias/Synthetic/Nonsense.
-          </p>
-        </div>
+        </fieldset>
 
         <UiButton type="submit" :loading="personalData.saving">Save</UiButton>
         <p v-if="personalData.saveError" class="text-xs text-red-600">
@@ -680,6 +647,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </p>
         <p v-if="policies.saveError" class="text-xs text-red-600">{{ policies.saveError }}</p>
       </form>
+
+      <CustomFields v-if="personalData.status === 'loaded'" />
     </section>
 
     <section v-if="activeTab === 'backup'" class="mt-6 max-w-md">
@@ -831,6 +800,32 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                 {{ option.label }}
               </option>
             </select>
+          </div>
+
+          <div
+            v-if="!vault.locked && vault.initialized && policies.status === 'loaded'"
+            class="rounded border border-if-hairline p-3"
+          >
+            <label for="default-behaviour-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
+              Default for fields without a rule
+            </label>
+            <p class="mt-1 text-xs text-if-faint">
+              What the popup preselects for a field you have no rule for. It only preselects:
+              nothing is filled until you click Submit. Alias and fake: an e-mail alias for
+              e-mail, a fake value for the rest. Highly sensitive fields and safe-mode sites are
+              never preselected with a disclosure. Part of your vault, so backups carry it.
+            </p>
+            <select
+              id="default-behaviour-select"
+              v-model="defaultBehaviourSelectValue"
+              :disabled="policies.saving"
+              class="mt-2 w-full rounded border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
+            >
+              <option v-for="(label, value) in DEFAULT_BEHAVIOUR_LABELS" :key="value" :value="value">
+                {{ label }}
+              </option>
+            </select>
+            <p v-if="policies.saveError" class="mt-1 text-xs text-red-600">{{ policies.saveError }}</p>
           </div>
 
           <div class="rounded border border-if-hairline p-3">

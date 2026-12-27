@@ -1,38 +1,37 @@
 import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
-import { getFieldKey } from '../../shared/fieldKey';
+import { getFieldKey, getPendingKey } from '../../shared/fieldKey';
 import type {
   ClassifiedForm,
   GetPendingRequestMessage,
   GetPendingRequestResponse,
+  PendingRequest,
   SubmitFieldDecisionsMessage,
   SubmitFieldDecisionsResponse,
 } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
-import type {
-  PersonalData,
-  PersonalDataFieldName,
-  PolicyAction,
-  ResponseType,
-} from '../../shared/vault-schema';
+import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
 import { addyStatus } from '../alias/handler';
 import { findSiteAlias, getOrCreateSiteAlias } from '../alias/storage';
 import { siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
+import { defaultAction } from '../policy/defaultBehaviour';
 import { recordDisclosure } from '../policy/ledger';
 import { type PlannedFill, relayAutofill } from '../policy/relayAutofill';
-import { resolvePolicy } from '../policy/resolve';
+import { resolveFieldPolicy } from '../policy/resolve';
 import { getSessionState } from '../session/state';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
 import { getCachedUnlockKey, readVaultIndex, VaultLockedError } from '../vault/storage';
-import { availableResponses } from './responseAvailability';
-import { generateResponseValue } from './responseGenerator';
+import { partsOf, withCustomFields } from './classifier';
+import { availableCustomResponses, availableResponses } from './responseAvailability';
+import { customFieldValue, disclosedParts, generateResponseValue } from './responseGenerator';
 
 async function loadPolicyContext() {
   const index = await readVaultIndex();
   const normalizedHighTrust = new Set(index.highTrustOrigins.map((o) => normalizeOrigin(o)));
   return {
     policies: index.policies,
+    defaultBehaviour: index.defaultBehaviour,
     aliasProviderConfig: index.aliasProviderConfig,
     aliasProviderConfigured: index.aliasProviderConfig.provider !== 'none',
     isHighTrustOrigin: (origin: string) =>
@@ -42,49 +41,35 @@ async function loadPolicyContext() {
   };
 }
 
-// One entry per distinct fieldType actually present in `forms` -- two
-// fields sharing a fieldType always share the same availability, so this
-// avoids recomputing (and re-sending) the identical array once per field.
-function computeAvailableResponses(
-  forms: ClassifiedForm[],
-  personalData: PersonalData,
-): Partial<Record<PersonalDataFieldName, ResponseType[]>> {
-  const result: Partial<Record<PersonalDataFieldName, ResponseType[]>> = {};
-  for (const form of forms) {
-    for (const field of form.fields) {
-      if (!field.fieldType || result[field.fieldType]) continue;
-      const hasRealValue = personalData[field.fieldType] !== undefined;
-      result[field.fieldType] = availableResponses(field.fieldType, hasRealValue);
-    }
-  }
-  return result;
-}
-
-// Same one-entry-per-distinct-fieldType convention as
-// computeAvailableResponses above -- a known simplification: two fields
-// sharing a fieldType but differing apparentlyRequired within the SAME
-// form would share whichever's resolution came first. Rare in practice
-// (two recognized fields of the same type on one form), and the
-// AUTOMATIC path (background/policy/autoApply.ts) resolves each field
-// instance independently, so this only affects the popup's pre-fill
-// display, never an actual disclosure decision.
-function computeResolvedActions(
+// Each field is answered on its own: two of one type can differ in being
+// required, in the parts they hold and in what is on file for those parts.
+function computeFieldAnswers(
   origin: string,
   forms: ClassifiedForm[],
+  personalData: PersonalData,
   policyContext: Awaited<ReturnType<typeof loadPolicyContext>>,
-): Partial<Record<PersonalDataFieldName, PolicyAction>> {
-  const result: Partial<Record<PersonalDataFieldName, PolicyAction>> = {};
+): Pick<PendingRequest, 'availableResponses' | 'resolvedActions' | 'defaultActions'> {
+  const availableResponsesByKey: PendingRequest['availableResponses'] = {};
+  const resolvedActions: PendingRequest['resolvedActions'] = {};
+  const defaultActions: PendingRequest['defaultActions'] = {};
+  const isHighTrust = policyContext.isHighTrustOrigin(origin);
   for (const form of forms) {
-    for (const field of form.fields) {
-      if (!field.fieldType || result[field.fieldType]) continue;
-      result[field.fieldType] = resolvePolicy(
+    for (const [index, field] of form.fields.entries()) {
+      if (!field.fieldType) continue;
+      const key = getPendingKey(form.formIndex, getFieldKey(field, index));
+      const recognized = { ...field, fieldType: field.fieldType };
+      const hasRealValue = disclosedParts(recognized, 'real', personalData).length > 0;
+      const available = availableResponses(field.fieldType, hasRealValue);
+      availableResponsesByKey[key] = available;
+      const resolved = resolveFieldPolicy(
         origin,
-        field.fieldType,
+        recognized,
         policyContext.policies,
-        policyContext.isHighTrustOrigin(origin),
+        isHighTrust,
         policyContext.aliasProviderConfigured,
         field.apparentlyRequired,
       );
+      resolvedActions[key] = resolved;
       // 'debug', not 'info' -- same reasoning as autoApply.ts's own
       // per-field policy log: this is the popup-preview path's equivalent
       // of that same resolvePolicy call site, kept out of resolvePolicy
@@ -92,8 +77,35 @@ function computeResolvedActions(
       log('debug', 'Identity Firewall: policy resolved a field (popup path)', {
         origin,
         fieldType: field.fieldType,
-        action: result[field.fieldType],
+        action: resolved,
       });
+      if (resolved !== 'ask') continue;
+      const preselected = defaultAction(
+        policyContext.defaultBehaviour,
+        origin,
+        recognized,
+        policyContext.policies,
+        isHighTrust,
+        available,
+      );
+      if (preselected) defaultActions[key] = preselected;
+    }
+  }
+  return { availableResponses: availableResponsesByKey, resolvedActions, defaultActions };
+}
+
+function computeAvailableCustomResponses(
+  forms: ClassifiedForm[],
+  personalData: PersonalData,
+): Record<string, ResponseType[]> {
+  const result: Record<string, ResponseType[]> = {};
+  for (const form of forms) {
+    for (const [index, field] of form.fields.entries()) {
+      if (!field.customField) continue;
+      const custom = personalData.customFields?.find((f) => f.id === field.customField?.id);
+      result[getPendingKey(form.formIndex, getFieldKey(field, index))] = availableCustomResponses(
+        custom !== undefined && customFieldValue(field.options, custom.value) !== null,
+      );
     }
   }
   return result;
@@ -109,9 +121,12 @@ export async function handleGetPendingRequest(
 ): Promise<GetPendingRequestResponse> {
   const state = await getSessionState();
   const record = state.originForms[normalizeOrigin(message.payload.origin)];
-  const forms = record?.forms ?? [];
 
   const [personalData, policyContext] = await Promise.all([getPersonalData(), loadPolicyContext()]);
+  // A form detected while the vault was locked knew no custom field yet.
+  const forms = (record?.forms ?? []).map((form) =>
+    withCustomFields(form, personalData.customFields ?? []),
+  );
 
   // isHighTrustOrigin/resolvedActions are computed even when no form has
   // been detected this session (record is undefined, forms is empty) --
@@ -122,11 +137,12 @@ export async function handleGetPendingRequest(
   // `forms` array already signals "nothing pending" via forms.length,
   // same as the previous `null` response did -- no caller distinguished
   // the two.
+  const { origin } = message.payload;
   return {
     forms,
     autoFilled: record?.autoFilled ?? [],
-    availableResponses: computeAvailableResponses(forms, personalData),
-    resolvedActions: computeResolvedActions(message.payload.origin, forms, policyContext),
+    availableCustomResponses: computeAvailableCustomResponses(forms, personalData),
+    ...computeFieldAnswers(origin, forms, personalData, policyContext),
     isHighTrustOrigin: policyContext.isHighTrustOrigin(message.payload.origin),
     aliasReady:
       (await addyStatus(policyContext.aliasProviderConfig)).connected ||
@@ -155,17 +171,31 @@ export async function handleSubmitFieldDecisions(
 
   const state = await getSessionState();
   const record = state.originForms[normalizeOrigin(origin)];
-  const form = record?.forms.find((f) => f.formIndex === formIndex);
-  if (!form) {
+  const detected = record?.forms.find((f) => f.formIndex === formIndex);
+  if (!detected) {
     throw new Error(`No pending request found for origin "${origin}", formIndex ${formIndex}`);
   }
   log('info', 'Identity Firewall: firewall processing submitted field decisions', {
     origin,
     formIndex,
-    fieldCount: form.fields.length,
+    fieldCount: detected.fields.length,
   });
 
   const [personalData, policyContext] = await Promise.all([getPersonalData(), loadPolicyContext()]);
+  const form = withCustomFields(detected, personalData.customFields ?? []);
+
+  // A disclosure was approved for what the popup showed. If a field now takes
+  // another value, nothing is filled and the user chooses again.
+  const shown = message.payload.customFieldIds ?? {};
+  const changed = form.fields.some((field, index) => {
+    const key = getFieldKey(field, index);
+    const responseType = decisions[key];
+    return (
+      responseType !== undefined && responseType !== 'deny' && shown[key] !== field.customField?.id
+    );
+  });
+  if (changed) return { resolvedValues: {}, changed };
+
   const own = policyContext.siteSecret(origin);
   const fills: PlannedFill[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
@@ -178,8 +208,36 @@ export async function handleSubmitFieldDecisions(
   // promise), letting this function return before every field actually
   // finished resolving.
   for (const [fieldIndex, field] of form.fields.entries()) {
+    if (field.customField) {
+      const key = getFieldKey(field, fieldIndex);
+      const responseType = decisions[key];
+      if (!responseType || responseType === 'deny') continue;
+      const custom = personalData.customFields?.find((f) => f.id === field.customField?.id);
+      if (!custom || !availableCustomResponses(true).includes(responseType)) {
+        throw new Error(`Response type "${responseType}" is not allowed for field "${key}"`);
+      }
+      const value = customFieldValue(field.options, custom.value);
+      // Never the label or the value: this log is a plain exported file (ADR-019).
+      log('debug', 'Identity Firewall: firewall resolved a custom field decision', {
+        origin,
+        responseType,
+        disclosed: value !== null,
+      });
+      if (value !== null) {
+        fills.push({
+          key,
+          fieldTypes: [],
+          customLabel: custom.label,
+          responseType: 'real',
+          value,
+        });
+      }
+      continue;
+    }
     if (!field.fieldType) continue;
-    requestedFields.push(field.fieldType);
+    const recognized = { ...field, fieldType: field.fieldType };
+    const parts = partsOf(recognized);
+    requestedFields.push(...parts);
 
     const key = getFieldKey(field, fieldIndex);
     const responseType = decisions[key];
@@ -187,11 +245,11 @@ export async function handleSubmitFieldDecisions(
     // count as denied for the Privacy Ledger -- "what does this site know
     // about me" should reflect that nothing was handed over either way.
     if (!responseType || responseType === 'deny') {
-      deniedFields.push(field.fieldType);
+      deniedFields.push(...parts);
       continue;
     }
 
-    const hasRealValue = personalData[field.fieldType] !== undefined;
+    const hasRealValue = disclosedParts(recognized, 'real', personalData).length > 0;
     const allowed = availableResponses(field.fieldType, hasRealValue);
     if (!allowed.includes(responseType)) {
       throw new Error(
@@ -205,7 +263,7 @@ export async function handleSubmitFieldDecisions(
     let value: string | null = null;
     if (responseType !== 'alias') {
       value = await generateResponseValue(
-        field.fieldType,
+        recognized,
         responseType,
         personalData,
         normalizeOrigin(origin),
@@ -241,9 +299,14 @@ export async function handleSubmitFieldDecisions(
       disclosed: value !== null,
     });
     if (value !== null) {
-      fills.push({ key, fieldType: field.fieldType, responseType, value });
+      fills.push({
+        key,
+        fieldTypes: disclosedParts(recognized, responseType, personalData),
+        responseType,
+        value,
+      });
     } else {
-      deniedFields.push(field.fieldType);
+      deniedFields.push(...parts);
     }
   }
 
@@ -254,14 +317,12 @@ export async function handleSubmitFieldDecisions(
   // -- this reaches the ONE tab's content script directly, never
   // background/router/dispatch.ts's own listener (that only ever receives
   // content-script/popup -> background traffic).
-  const { values: resolvedValues, disclosedFields } = await relayAutofill(
-    tabId,
-    formIndex,
-    fills,
-    true,
-    normalizeOrigin(origin),
-  );
-  await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields);
+  const {
+    values: resolvedValues,
+    disclosedFields,
+    customFields,
+  } = await relayAutofill(tabId, formIndex, fills, true, normalizeOrigin(origin));
+  await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields, customFields);
   log('info', 'Identity Firewall: firewall applied field decisions', {
     origin,
     formIndex,
