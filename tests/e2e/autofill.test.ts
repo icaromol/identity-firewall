@@ -9,6 +9,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures/extension';
 import { type FixtureServer, startFixtureServer } from './fixtures/server';
 
+const FILL_BUTTON = /^Fill (\d+ fields?|nothing)$/;
 type ChromeApi = {
   chrome: {
     runtime: { sendMessage: (m: unknown) => Promise<{ ok: boolean; data: unknown }> };
@@ -126,7 +127,7 @@ async function clickSubmit(
     tabs.query = async () => (await query({})).filter((tab) => tab.url?.startsWith(target));
   }, origin);
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup.getByRole('button', { name: 'Submit' }).first().click();
+  await popup.getByRole('button', { name: FILL_BUTTON }).first().click();
 }
 
 let site: FixtureServer;
@@ -165,7 +166,7 @@ test('the opt-in toggle fills real data on load, but never hidden or highly sens
   const popup = await setUpVault(context, extensionId);
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Settings' }).click();
   const toggle = options.getByLabel('Fill real data automatically');
   await expect(toggle).not.toBeChecked();
   await options.getByText('Fill real data automatically').click();

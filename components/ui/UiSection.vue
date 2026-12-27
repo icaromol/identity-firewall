@@ -10,13 +10,11 @@
 // and explicitly rejected by the user as unprofessional-looking.
 import type { Component } from 'vue';
 
-withDefaults(defineProps<{ title: string; icon?: Component; divider?: boolean }>(), {
-  divider: true,
-});
+defineProps<{ title: string; icon?: Component }>();
 </script>
 
 <template>
-  <section :class="divider ? 'mt-4 border-t border-if-hairline pt-4' : 'mt-4'">
+  <section class="mt-5">
     <h2
       class="flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wide text-if-muted"
     >

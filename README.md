@@ -97,7 +97,7 @@ of the docs.
 ## Status
 
 Early development, not released. Phases 1 to 6 of the roadmap are done, and Phase 7 is
-partly done (auto-lock and the Configuration tab; biometric authorization is not
+partly done (auto-lock and the Settings tab; biometric authorization is not
 started).
 
 ## Development

@@ -12,7 +12,7 @@
     </p>
     <p class="text-if-muted">
       With a backup, remove the extension, install this version again and restore it in Dashboard →
-      Backup &amp; recovery.
+      Backup.
     </p>
   </div>
 </template>

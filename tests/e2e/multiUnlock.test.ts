@@ -75,7 +75,7 @@ async function unlockWithHello(page: Page): Promise<void> {
 
 async function openConfiguration(page: Page, extensionId: string): Promise<void> {
   await page.goto(optionsUrl(extensionId));
-  await page.getByRole('button', { name: 'Configuration' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
 }
 
 test('setup asks for the passphrase, then turns on Hello; both unlock', async ({
@@ -175,7 +175,7 @@ test('the log export asks again, by Hello or by passphrase; backup export still 
   ]);
   expect(await byPassphrase.path()).toBeTruthy();
 
-  await page.getByRole('button', { name: 'Backup & recovery' }).click();
+  await page.getByRole('button', { name: 'Backup', exact: true }).click();
   await page.getByPlaceholder('Choose a backup passphrase').fill('another passphrase entirely');
   const [backup] = await Promise.all([
     page.waitForEvent('download'),
@@ -194,7 +194,7 @@ test('a backup made by the previous version restores, then Hello can be turned o
 }) => {
   const page = await openWithAuthenticator(context);
   await page.goto(optionsUrl(extensionId));
-  await page.getByRole('button', { name: 'Backup & recovery' }).click();
+  await page.getByRole('button', { name: 'Backup', exact: true }).click();
   await page
     .locator('input[type=file]')
     .setInputFiles(path.join(import.meta.dirname, 'fixtures/backup-main-41b3325.json'));
@@ -251,7 +251,7 @@ test('a vault from the previous version shows a clear message and is left untouc
 
   await page.goto(optionsUrl(extensionId));
   await expect(notice).toBeVisible();
-  await page.getByRole('button', { name: 'Backup & recovery' }).click();
+  await page.getByRole('button', { name: 'Backup', exact: true }).click();
   await expect(notice).toBeVisible();
 
   const after = await page.evaluate(() => chrome.storage.local.get(null));
@@ -316,7 +316,7 @@ async function restoreFixture(
   backupPassphrase: string,
 ): Promise<void> {
   await page.goto(optionsUrl(extensionId));
-  await page.getByRole('button', { name: 'Backup & recovery' }).click();
+  await page.getByRole('button', { name: 'Backup', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles(FIXTURE);
   await page.getByPlaceholder('Backup passphrase').fill(backupPassphrase);
   await page.getByPlaceholder('Choose a new passphrase').fill(PASSPHRASE);
@@ -339,7 +339,7 @@ test('a wrong passphrase is never reported as success', async ({ context, extens
   await expect(remove).toHaveCount(1);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Configuration' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await holdCreate(page);
   await confirm.fill(WRONG);
   await page.getByRole('button', { name: 'Add Windows Hello / passkey' }).click();
@@ -348,7 +348,7 @@ test('a wrong passphrase is never reported as success', async ({ context, extens
   expect(await creates(page)).toBe(0);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Configuration' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Local dev log').selectOption('debug');
   await page.getByRole('button', { name: 'Download logs' }).click();
   let downloads = 0;

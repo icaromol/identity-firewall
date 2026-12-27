@@ -219,7 +219,7 @@ export const DEFAULT_BEHAVIOUR_LABELS: Record<DefaultBehaviour, string> = {
   aliasAndFake: 'Alias and fake',
   real: 'Real',
   ask: 'Ask',
-  deny: 'Deny',
+  deny: 'Nothing',
 };
 
 // Baseline used when no PolicyRule (Phase 4) matches a field -- lifted

@@ -3,6 +3,7 @@
 // flags add up over time, unlike ledgerSummary's latest answer: a site that once
 // got the real value still has it.
 
+import { RESPONSE_LABELS } from '../../shared/plainLabels';
 import type {
   PersonalDataFieldName,
   PrivacyLedgerEntry,
@@ -121,13 +122,17 @@ export interface ExposureFilter {
   outcome: Outcome | '';
 }
 
-/** Sites with at least one matching record, holding only the matching ones. */
+/**
+ * Sites with at least one matching record, holding only the matching ones. The
+ * search matches the site's address, or else the name of a type of data.
+ */
 export function filterExposure(sites: SiteExposure[], filter: ExposureFilter): SiteExposure[] {
   const search = filter.search.trim().toLowerCase();
   return sites.flatMap((site) => {
-    if (!site.origin.toLowerCase().includes(search)) return [];
+    const siteMatches = site.origin.toLowerCase().includes(search);
     const records = site.records.filter(
       (r) =>
+        (siteMatches || DATA_TYPE_LABELS[r.type].toLowerCase().includes(search)) &&
         (filter.type === '' || r.type === filter.type) &&
         (filter.outcome === '' || r[filter.outcome]),
     );
@@ -145,5 +150,44 @@ export function groupByType(
         .map((record) => ({ origin: site.origin, record })),
     );
     return matching.length > 0 ? [{ type, sites: matching }] : [];
+  });
+}
+
+/** How the site got a type of data: the strongest exposure wins, so each type is listed once. */
+function outcomeLabel(record: DataRecord): string {
+  if (record.real) return RESPONSE_LABELS.real;
+  const given = record.answers.filter((a) => a !== 'deny').at(-1);
+  if (given) return RESPONSE_LABELS[given];
+  return record.denied ? RESPONSE_LABELS.deny : 'Sent';
+}
+
+export function summaryChips(records: DataRecord[]): { label: string; fields: string }[] {
+  const order = [
+    RESPONSE_LABELS.real,
+    RESPONSE_LABELS.alias,
+    RESPONSE_LABELS.synthetic,
+    'Sent',
+    RESPONSE_LABELS.deny,
+  ];
+  return order.flatMap((label) => {
+    const fields = records
+      .filter((record) => outcomeLabel(record) === label)
+      .map((record) => {
+        const name = DATA_TYPE_LABELS[record.type];
+        return name.charAt(0).toLowerCase() + name.slice(1);
+      });
+    return fields.length > 0 ? [{ label, fields: fields.join(', ') }] : [];
+  });
+}
+
+/** "today", "12 Dec" or, in another year, "12 Dec 2025". */
+export function shortDay(time: number, now: number = Date.now()): string {
+  const day = new Date(time);
+  const today = new Date(now);
+  if (day.toDateString() === today.toDateString()) return 'today';
+  return day.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: day.getFullYear() === today.getFullYear() ? undefined : 'numeric',
   });
 }

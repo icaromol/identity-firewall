@@ -25,9 +25,7 @@ test('the Options page opens with the tab strip and defaults to "Who knows what 
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
 
-  await expect(
-    options.getByRole('heading', { name: 'Identity Firewall — Dashboard' }),
-  ).toBeVisible();
+  await expect(options.getByRole('heading', { name: 'Identity Firewall' })).toBeVisible();
   await expect(options.getByRole('heading', { name: 'Vault not set up' })).toBeVisible();
 });
 
@@ -37,7 +35,7 @@ test('switching tabs shows the content for each panel', async ({ context, extens
 
   // No vault yet in this fresh context -- the Backup & Recovery tab's
   // uninitialized-state messaging is exactly what should show.
-  await options.getByRole('button', { name: 'Backup & recovery' }).click();
+  await options.getByRole('button', { name: 'Backup', exact: true }).click();
   await expect(
     options.getByText(
       'No vault yet. Open the extension icon to set one up, or restore one from a backup below.',
@@ -47,7 +45,7 @@ test('switching tabs shows the content for each panel', async ({ context, extens
   await options.getByRole('button', { name: 'Personal data' }).click();
   await expect(options.getByRole('heading', { name: 'Vault not set up' })).toBeVisible();
 
-  await options.getByRole('button', { name: 'Who knows what about me' }).click();
+  await options.getByRole('button', { name: 'Who knows what' }).click();
   await expect(options.getByRole('heading', { name: 'Vault not set up' })).toBeVisible();
 });
 
@@ -80,7 +78,7 @@ test('the Backup & Recovery tab exports a real backup file once unlocked', async
 
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByRole('button', { name: 'Backup & recovery' }).click();
+  await options.getByRole('button', { name: 'Backup', exact: true }).click();
 
   await options.getByPlaceholder('Choose a backup passphrase').fill('another passphrase entirely');
   const [download] = await Promise.all([
@@ -119,7 +117,7 @@ test('the Configuration tab shows and persists app-settings changes', async ({
 }) => {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Settings' }).click();
 
   const autoLockSelect = options.getByLabel('Auto-lock after');
   await expect(autoLockSelect).toHaveValue('30');
@@ -153,7 +151,29 @@ test('the Configuration tab shows and persists app-settings changes', async ({
   await expect(autoSaveToggle).toBeChecked();
 
   await options.reload();
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Settings' }).click();
   await expect(options.getByLabel('Auto-lock after')).toHaveValue('never');
   await expect(options.getByRole('checkbox', { name: 'Auto-save without asking' })).toBeChecked();
+});
+
+test('the header locks the vault, and there is no differences tab while nothing differs', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
+  await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.getByRole('button', { name: 'Personal data' }).click();
+  await options.getByLabel('First name', { exact: true }).fill('Fulana');
+  await expect(options.getByRole('button', { name: 'Resolve differences' })).toHaveCount(0);
+
+  await options.getByRole('button', { name: 'Lock', exact: true }).click();
+  await expect(options.getByRole('heading', { name: 'Vault is locked' })).toBeVisible();
+  await expect(options.getByLabel('First name', { exact: true })).toHaveCount(0);
+  await expect(options.getByRole('button', { name: 'Lock', exact: true })).toHaveCount(0);
 });

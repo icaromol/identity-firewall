@@ -33,7 +33,7 @@ test('a fresh install records nothing until the log is turned on', async ({
   await page.waitForTimeout(1000);
   expect(await entries()).toBeUndefined();
 
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Settings' }).click();
   const level = options.getByLabel('Local dev log');
   await expect(level).toHaveValue('off');
   await level.selectOption('debug');

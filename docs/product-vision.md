@@ -182,7 +182,7 @@ Without needing to reveal the user's real identity.
 
 ### 7.1 — "Who knows what about me?" (implemented)
 
-A per-site dashboard that turns abstract security into something visual. It is the Dashboard's "Who knows what about me" tab, built from the Privacy Ledger. The sketch below shows the idea; the built view lists, per site, what was disclosed and denied, and does not track payment data or alias values:
+A per-site dashboard that turns abstract security into something visual. It is the Dashboard's "Who knows what" tab, built from the Privacy Ledger. The sketch below shows the idea; the built view lists, per site, what was disclosed and denied, and does not track payment data or alias values:
 
 ```text
 Netflix
@@ -234,7 +234,7 @@ Result: **73% less personal data shared.**
 
 ## 8. The Identity Firewall consent flow
 
-This is the interaction model at the heart of the product, and it is implemented. The extension detects the forms on a page and shows exactly what's being asked for, distinguishing required from optional fields. It does not intercept network requests; it reads the page's form fields and fills them. The mockup below is a design sketch. The built popup lists each detected field with a response dropdown and a "Deny optional" button, and only classifies the six stored personal-data fields (name, email, phone, national ID, address, birth date):
+This is the interaction model at the heart of the product, and it is implemented. The extension detects the forms on a page and shows exactly what's being asked for, distinguishing required from optional fields. It does not intercept network requests; it reads the page's form fields and fills them. The mockup below is a design sketch. The built popup lists each detected field with a response dropdown and has a "Deny optional fields" button under "More options", and only classifies the six stored personal-data fields (name, email, phone, national ID, address, birth date):
 
 ```text
 ┌──────────────────────────────────┐

@@ -8,6 +8,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures/extension';
 import { type FixtureServer, startFixtureServer } from './fixtures/server';
 
+const FILL_BUTTON = /^Fill (\d+ fields?|nothing)$/;
 type ChromeApi = {
   chrome: {
     runtime: { sendMessage: (m: unknown) => Promise<{ ok: boolean; data: unknown }> };
@@ -107,7 +108,7 @@ test.describe('after a click on Submit', () => {
       .filter({ hasText: 'E-mail' })
       .locator('select')
       .selectOption('synthetic');
-    await popup.getByRole('button', { name: 'Submit' }).first().click();
+    await popup.getByRole('button', { name: FILL_BUTTON }).first().click();
     await expect(page.locator('input[type=email]')).toHaveValue(/@example\.invalid$/);
 
     expect(await choices(page)).toEqual(UNTOUCHED);

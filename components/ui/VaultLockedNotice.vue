@@ -119,7 +119,7 @@ async function submitUnlockPassphrase(): Promise<void> {
           </UiButton>
         </form>
         <p v-if="!isFirefox" class="mt-3 text-xs text-if-faint">
-          You can add Windows Hello / a passkey afterwards in Dashboard → Configuration.
+          You can add Windows Hello / a passkey afterwards in Dashboard → Settings.
         </p>
       </ConsentGate>
     </div>

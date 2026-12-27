@@ -130,10 +130,10 @@ No account is needed. Open the toolbar popup, press "I understand and accept" on
 Five images in [screenshots/](screenshots/), 1280x800, light theme, made-up data only:
 
 1. [`01-in-page-menu.png`](screenshots/01-in-page-menu.png): the button beside the e-mail field and its menu offering Alias and Fake, on a signup form (addy.io is faked locally; nothing leaves the machine).
-2. [`02-popup.png`](screenshots/02-popup.png): the whole popup on that form, with a different answer chosen per field (Real, Fake, Deny), on a plain white page.
-3. [`03-dashboard-overview.png`](screenshots/03-dashboard-overview.png): Dashboard, what each site received.
+2. [`02-popup.png`](screenshots/02-popup.png): the whole popup on that form, with a different answer chosen per field (Real, Fake, Nothing), on a plain white page.
+3. [`03-dashboard-overview.png`](screenshots/03-dashboard-overview.png): Dashboard, one card per site with what it received.
 4. [`04-personal-data.png`](screenshots/04-personal-data.png): Dashboard, Personal data with the default rule per field.
-5. [`05-backup.png`](screenshots/05-backup.png): Dashboard, Backup & recovery.
+5. [`05-backup.png`](screenshots/05-backup.png): Dashboard, Backup.
 
 They come from the built extension in Chromium. After `pnpm build`, run `node scripts/store-screenshots.mjs` to take them again; the script uses a throwaway profile and local pages only. Look at every image after a run, as the script does not check them.
 

@@ -57,7 +57,7 @@ Data leaves your device only in these ways, all started by you or by the page yo
 - **Backup file.** When you press Download backup, the browser saves an encrypted file where
   you tell it to. What you do with that file is up to you. See
   [Backup and recovery](docs/backup-and-recovery.md).
-- **Log file.** The Configuration tab can download the local dev log, after you confirm
+- **Log file.** The Settings tab can download the local dev log, after you confirm
   your passphrase or passkey. The file is not encrypted.
 - **Clipboard.** The Copy button on a generated password puts it on the system clipboard.
 - **Passkey.** If you unlock with a passkey, the browser and your operating system or
@@ -85,8 +85,8 @@ under each passkey you add. Three parts, each encrypted separately:
   postal code, country, company and job title, and the custom fields you added (a label and
   a value each).
 - **Your default behaviour:** which answer the popup preselects for a field no rule
-  answers (Alias and fake, Real, Ask or Deny). It only preselects; nothing is filled until
-  you press Submit.
+  answers (Alias and fake, Real, Ask or Nothing). It only preselects; nothing is filled until
+  you press the fill button.
 - **One block per site:** that site's saved logins (one or more accounts, each a username and password) and its e-mail
   alias.
 
@@ -100,7 +100,7 @@ they are not secret:
 - **Settings:** auto-lock time, auto-save mode, "Fill real data automatically", "Record
   which fields are sent", the log level and whether you accepted the first-run statement.
 - **The local dev log.** It is off by default: nothing is recorded until you set it to Info
-  or Debug in Configuration. When on, it keeps the last 500
+  or Debug in Settings. When on, it keeps the last 500
   entries. Entries hold things like site origins, how many forms were found, field types,
   and which answer a rule picked, plus error details. They are not meant to hold your
   personal values or passwords. They do reveal which sites you visited that had forms, to
@@ -172,7 +172,7 @@ Ledger and the record of submitted fields) and any saved login. Switching the re
 submitted fields off stops new entries but does not remove old ones.
 
 Aliases are disabled from the Dashboard and deleted on addy.io's site; deleting records does
-not touch them. **Disconnect addy.io** in Configuration removes the stored key and the
+not touch them. **Disconnect addy.io** in Settings removes the stored key and the
 permission. Backup files made while connected still hold the key.
 
 Deleting is local. A site keeps what it already received. The dev log is cleared

@@ -16,7 +16,7 @@ describe('plain labels', () => {
       real: 'Real',
       alias: 'Alias',
       synthetic: 'Fake',
-      deny: 'Deny',
+      deny: 'Nothing',
       ask: 'Ask',
     });
   });

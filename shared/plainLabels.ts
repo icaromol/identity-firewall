@@ -9,7 +9,7 @@ export const RESPONSE_LABELS: Record<PolicyAction, string> = {
   real: 'Real',
   alias: 'Alias',
   synthetic: 'Fake',
-  deny: 'Deny',
+  deny: 'Nothing',
   ask: 'Ask',
 };
 

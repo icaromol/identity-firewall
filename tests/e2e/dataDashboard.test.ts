@@ -109,17 +109,21 @@ test('shows which sites have which data, typed or filled, and stores no value', 
   const cards = options.getByTestId('exposure-site');
   await expect(cards).toHaveCount(2);
   const typedCard = cards.filter({ hasText: typedSite.origin });
+  await expect(typedCard.getByTestId('chip')).toHaveText(['Real: e-mail, phone']);
+  await expect(typedCard).toContainText('today');
+  await typedCard.getByText('Details').click();
   await expect(typedCard.getByRole('listitem')).toHaveText([
     /^E-mail typed · first .+ · last .+/,
     /^Phone typed · first .+ · last .+/,
   ]);
   const filledCard = cards.filter({ hasText: filledSite.origin });
   await expect(filledCard).toContainText('answer: Fake · filled by extension');
-  await expect(filledCard).toContainText('answer: Deny · not sent');
+  await expect(filledCard).toContainText('answer: Nothing · not sent');
 
-  await options.getByPlaceholder('Search sites').fill(new URL(filledSite.origin).port);
+  await options.getByPlaceholder('Search a site or a field').fill(new URL(filledSite.origin).port);
   await expect(cards).toHaveCount(1);
-  await options.getByPlaceholder('Search sites').fill('');
+  await options.getByPlaceholder('Search a site or a field').fill('');
+  await options.getByText('Filters and totals').click();
   await options.getByLabel('Kind').selectOption('real');
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText(typedSite.origin);
@@ -167,8 +171,8 @@ test('reloads the ledger after a lock that happened on another tab', async ({
   await options.goto(`chrome-extension://${extensionId}/options.html`);
   const real = options.getByTestId('count-real');
   const unlock = options.getByRole('button', { name: 'Unlock with Passphrase' });
-  const ledgerTab = options.getByText('Who knows what about me').first();
-  const configurationTab = options.getByText('Configuration', { exact: true }).first();
+  const ledgerTab = options.getByRole('button', { name: 'Who knows what' });
+  const configurationTab = options.getByRole('button', { name: 'Settings' });
   await expect(real).toHaveText('1');
 
   // Locked and unlocked again while away: no passphrase is asked for.

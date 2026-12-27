@@ -68,10 +68,10 @@ test('the Pending request, privacy-ledger, and saved-logins sections all show a 
 
 // Phase 7 Part A -- a real regression test for the "blocked mode" itself:
 // on a fresh, never-unlocked vault, the popup should show only the header
-// and the Vault card, with none of the four site-scoped sections in the
-// DOM at all (not even "Sites detected this session," which isn't itself
-// vault-dependent -- a deliberate choice confirmed with the user favoring
-// a genuinely minimal locked screen).
+// and the Vault card, with nothing site-scoped in the DOM at all -- hidden
+// inside a closed <details> would still be a leak (not even "Sites detected
+// this session," which isn't itself vault-dependent -- a deliberate choice
+// confirmed with the user favoring a genuinely minimal locked screen).
 test('the popup shows only the header and the Vault card while the vault is locked', async ({
   context,
   extensionId,
@@ -80,10 +80,12 @@ test('the popup shows only the header and the Vault card while the vault is lock
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
 
   await expect(popup.getByText('Set up your vault to get started.')).toBeVisible();
-  await expect(popup.getByText('Sites detected this session')).not.toBeVisible();
-  await expect(popup.getByText('Pending request')).not.toBeVisible();
-  await expect(popup.getByText('Saved logins')).not.toBeVisible();
-  await expect(popup.getByText('What this site knows about you')).not.toBeVisible();
+  await expect(popup.getByText('Sites detected this session')).toHaveCount(0);
+  await expect(popup.getByTestId('more-options')).toHaveCount(0);
+  await expect(popup.getByText('Nothing pending for this tab.')).toHaveCount(0);
+  await expect(popup.getByText('Saved logins')).toHaveCount(0);
+  await expect(popup.getByText('What this site knows about you')).toHaveCount(0);
+  await expect(popup.getByText('Forms sent to this site')).toHaveCount(0);
 
   // The new gear/Options button is present in every vault state, including
   // this one.

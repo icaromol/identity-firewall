@@ -18,18 +18,17 @@
 // template binding, which Biome's <script>-only lint pass can't see,
 // hence the blanket ignore for this whole import block.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
-import { DatabaseBackup, GitMerge, ScrollText, Settings, UserRound } from '@lucide/vue';
+import { DatabaseBackup, GitMerge, Lock, ScrollText, Settings, UserRound } from '@lucide/vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
-import AliasList from '../../components/AliasList.vue';
 import BackupImport from '../../components/BackupImport.vue';
 import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import ResolveDifferences from '../../components/ResolveDifferences.vue';
-import SavedLogins from '../../components/SavedLogins.vue';
 import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
+import { FIELD_ICONS } from '../../components/ui/fieldIcons';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
@@ -56,7 +55,6 @@ import type {
 // biome-ignore-start lint/correctness/noUnusedImports: the labels and groups are used in <template> -- Biome only lints the <script> block.
 import {
   DEFAULT_BEHAVIOUR_LABELS,
-  PERSONAL_DATA_FIELD_DEFAULT_ACTION,
   PERSONAL_DATA_FIELD_LABELS,
   PERSONAL_DATA_GROUPS,
 } from '../../shared/vault-schema';
@@ -87,17 +85,38 @@ const merge = useMergeStore();
 type Tab = 'ledger' | 'personalData' | 'backup' | 'differences' | 'configuration';
 const activeTab = ref<Tab>('ledger');
 
-// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
 const TABS: { value: Tab; label: string; icon: typeof ScrollText }[] = [
-  { value: 'ledger', label: 'Who knows what about me', icon: ScrollText },
+  { value: 'ledger', label: 'Who knows what', icon: ScrollText },
   { value: 'personalData', label: 'Personal data', icon: UserRound },
-  { value: 'backup', label: 'Backup & recovery', icon: DatabaseBackup },
+  { value: 'backup', label: 'Backup', icon: DatabaseBackup },
   { value: 'differences', label: 'Resolve differences', icon: GitMerge },
-  { value: 'configuration', label: 'Configuration', icon: Settings },
+  { value: 'configuration', label: 'Settings', icon: Settings },
 ];
 
+// "Resolve differences" only exists while something differs, and stays while
+// it is open so the last resolution can be read.
+// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block.
+const shownTabs = computed(() =>
+  TABS.filter(
+    (tab) =>
+      tab.value !== 'differences' ||
+      merge.divergences.length > 0 ||
+      activeTab.value === 'differences',
+  ),
+);
+
+// biome-ignore lint/correctness/noUnusedVariables: called from @click in <template>
+async function clickLock(): Promise<void> {
+  await vault.lock();
+  if (!vault.locked) return;
+  toast.push('Vault locked.', 'info');
+  // Nothing from the vault stays on screen.
+  for (const key of Object.keys(personalDataForm))
+    delete personalDataForm[key as keyof PersonalDataPatch];
+  refetchAll();
+}
+
 // An import or a resolution can change anything the other tabs show.
-// biome-ignore lint/correctness/noUnusedVariables: called from <template>
 function refetchAll(): void {
   fetchLedgerTab();
   fetchPersonalDataTab();
@@ -112,7 +131,9 @@ watch(activeTab, (tab) => {
 watch(
   () => vault.initialized && !vault.locked,
   (open) => {
-    if (open) policies.fetchPolicies();
+    if (!open) return;
+    policies.fetchPolicies();
+    merge.fetchDivergences();
   },
 );
 
@@ -130,6 +151,9 @@ const offerPassphrase = ref('');
 onVaultLock(() => {
   offerPassphrase.value = '';
 });
+
+// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block.
+const PROFILE_FIELDS = PERSONAL_DATA_GROUPS.flatMap((group) => group.fields);
 
 // Both pieces the "Personal data" tab needs, refetched together --
 // initially on mount, and again from VaultLockedNotice's own @unlocked
@@ -427,9 +451,8 @@ const FIELD_INPUT_TYPE: Partial<Record<PersonalDataFieldName, string>> = {
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 function globalPolicyOptions(fieldType: PersonalDataFieldName): { value: string; label: string }[] {
   const allowed = policies.availableResponses[fieldType] ?? [];
-  const defaultAction = PERSONAL_DATA_FIELD_DEFAULT_ACTION[fieldType];
   return [
-    { value: 'default', label: `Default (${RESPONSE_LABELS[defaultAction]})` },
+    { value: 'default', label: 'Default' },
     ...allowed.map((action) => ({ value: action, label: RESPONSE_LABELS[action] })),
     { value: 'ask', label: RESPONSE_LABELS.ask },
   ];
@@ -496,27 +519,38 @@ async function submitRestoreWithPassphrase(): Promise<void> {
   <main class="min-h-screen bg-if-white p-8 text-sm text-if-navy">
     <UiToastHost />
 
-    <h1 class="flex items-center gap-2 font-heading text-lg font-bold text-if-navy">
-      <BrandMark class="h-7 w-7" />
-      <span>Identity <span class="text-if-blue">Firewall</span> — Dashboard</span>
-    </h1>
+    <div class="mx-auto max-w-4xl">
+    <div class="flex items-center justify-between gap-2">
+      <h1 class="flex items-center gap-2 font-heading text-lg font-bold text-if-navy">
+        <BrandMark class="h-7 w-7" />
+        <span>Identity <span class="text-if-blue">Firewall</span></span>
+      </h1>
+      <button
+        v-if="vault.initialized && !vault.locked"
+        type="button"
+        class="flex cursor-pointer items-center gap-1.5 rounded-lg p-1 text-if-muted hover:text-if-blue"
+        @click="clickLock()"
+      >
+        <Lock class="h-4 w-4" aria-hidden="true" /> Lock
+      </button>
+    </div>
 
     <div class="if-bricks mt-3 opacity-20" aria-hidden="true" />
 
-    <nav class="mt-4 flex gap-1 border-b border-if-hairline">
+    <nav class="mt-4 flex gap-5 border-b border-if-hairline">
       <button
-        v-for="tab in TABS"
+        v-for="tab in shownTabs"
         :key="tab.value"
         type="button"
-        class="flex items-center gap-1.5 border-b-2 px-4 py-2 font-heading text-xs font-bold uppercase tracking-wide"
+        class="flex cursor-pointer items-center gap-1.5 border-b-2 py-2"
         :class="
           activeTab === tab.value
-            ? 'border-if-blue text-if-navy'
-            : 'border-transparent text-if-faint hover:text-if-subtle'
+            ? 'border-if-blue font-medium text-if-blue'
+            : 'border-transparent text-if-muted hover:text-if-navy'
         "
         @click="activeTab = tab.value"
       >
-        <component :is="tab.icon" class="h-3.5 w-3.5" aria-hidden="true" />
+        <component :is="tab.icon" class="h-4 w-4" aria-hidden="true" />
         {{ tab.label }}
         <span v-if="tab.value === 'differences' && merge.divergences.length > 0">
           ({{ merge.divergences.length }})
@@ -535,27 +569,11 @@ async function submitRestoreWithPassphrase(): Promise<void> {
          safe here since every ref/reactive this template binds to lives in
          this component's own setup(), not inside the panel itself, so
          switching tabs away and back never loses any state. -->
-    <section
-      v-if="activeTab === 'ledger'"
-      class="mt-6"
-      :class="
-        allSitesLedger.status === 'error' && allSitesLedger.error === 'VAULT_LOCKED'
-          ? 'max-w-md'
-          : 'max-w-2xl'
-      "
-    >
+    <section v-if="activeTab === 'ledger'" class="mt-6">
       <p v-if="allSitesLedger.status === 'idle' || allSitesLedger.status === 'loading'" class="flex items-center gap-2 text-if-muted">
         <UiSpinner size="sm" /> Loading…
       </p>
 
-      <!-- max-w-md here, not this tab's normal max-w-2xl (see the
-           <section>'s own :class above) -- every OTHER tab that can show
-           VaultLockedNotice (Personal data, Backup & recovery,
-           Configuration) is already max-w-md, so without this override
-           the notice would visibly land in a different horizontal
-           position on this tab alone, purely because its own mx-auto
-           centers within whatever width its parent section happens to
-           have. -->
       <VaultLockedNotice
         v-else-if="allSitesLedger.status === 'error' && allSitesLedger.error === 'VAULT_LOCKED'"
         description="Site disclosure history is stored in your encrypted vault."
@@ -566,29 +584,31 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         {{ allSitesLedger.error }}
       </p>
 
-      <div v-else class="space-y-6">
+      <div v-else class="space-y-3">
         <p v-if="allSitesLedger.deleteError" class="text-red-600">{{ allSitesLedger.deleteError }}</p>
+        <p v-if="savedLogins.error" class="text-red-600">{{ savedLogins.error }}</p>
+        <p v-if="aliasStore.error" class="text-red-600">{{ aliasStore.error }}</p>
+        <!-- A wrapper, so the component's several roots keep their spacing. -->
         <div>
           <DataExposure
             :entries="allSitesLedger.entries"
             :submissions="allSitesLedger.submissions"
+            :logins="savedLogins.logins"
+            :aliases="aliasStore.aliases"
+            :alias-busy="aliasStore.busy"
             @delete-site="deleteRecords($event)"
             @delete-all="deleteRecords(null)"
+            @delete-login="deleteLogin($event)"
+            @disable-alias="disableAlias($event)"
           />
         </div>
-        <p v-if="savedLogins.error" class="text-red-600">{{ savedLogins.error }}</p>
-        <SavedLogins :logins="savedLogins.logins" @delete="deleteLogin($event)" />
-        <p v-if="aliasStore.error" class="text-red-600">{{ aliasStore.error }}</p>
-        <AliasList :aliases="aliasStore.aliases" :busy="aliasStore.busy" @disable="disableAlias($event)" />
       </div>
     </section>
 
-    <section v-if="activeTab === 'personalData'" class="mt-6 max-w-md">
-      <p class="text-xs text-if-faint">What "Real" actually sends when you choose it for a field.</p>
-
+    <section v-if="activeTab === 'personalData'" class="mt-6">
       <p
         v-if="personalData.status === 'idle' || personalData.status === 'loading'"
-        class="mt-2 flex items-center gap-2 text-if-muted"
+        class="flex items-center gap-2 text-if-muted"
       >
         <UiSpinner size="sm" /> Loading…
       </p>
@@ -599,59 +619,87 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         @unlocked="fetchPersonalDataTab()"
       />
 
-      <p v-else-if="personalData.status === 'error'" class="mt-2 text-red-600">
+      <p v-else-if="personalData.status === 'error'" class="text-red-600">
         {{ personalData.error }}
       </p>
 
-      <form v-else class="mt-2 space-y-2" novalidate @submit.prevent="submitPersonalData">
-        <p class="text-xs text-if-faint">
-          The dropdown next to each field sets the answer used for every site, unless that site has
-          its own rule.
-        </p>
-
-        <fieldset v-for="group in PERSONAL_DATA_GROUPS" :key="group.title" class="space-y-2">
-          <legend class="mt-2 text-xs font-medium text-if-muted">{{ group.title }}</legend>
-          <div v-for="fieldType in group.fields" :key="fieldType">
-            <div class="flex items-center gap-2">
-              <UiTextInput
-                v-model="personalDataForm[fieldType]"
-                :type="FIELD_INPUT_TYPE[fieldType]"
-                :placeholder="PERSONAL_DATA_FIELD_LABELS[fieldType]"
-                class="flex-1"
-              />
-              <select
-                :key="`${fieldType}-${policySelectRenderKey}`"
-                :value="currentGlobalPolicyValue(fieldType)"
-                :disabled="policies.saving"
-                class="rounded-xl border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-                @change="onGlobalPolicyChange(fieldType, $event)"
-              >
-                <option
-                  v-for="option in globalPolicyOptions(fieldType)"
-                  :key="option.value"
-                  :value="option.value"
-                >
-                  {{ option.label }}
-                </option>
-              </select>
-            </div>
-            <p v-if="fieldType === 'nationalId'" class="mt-1 text-xs text-if-faint">
-              Highly sensitive -- Real or Deny only, never Alias or Fake.
+      <template v-else>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-if-muted">Stored encrypted on this device.</p>
+          <div v-if="policies.status === 'loaded'" class="w-64">
+            <label for="default-behaviour-select" class="mb-1 block text-xs text-if-muted">
+              Default for every field
+            </label>
+            <select
+              id="default-behaviour-select"
+              v-model="defaultBehaviourSelectValue"
+              :disabled="policies.saving"
+              aria-describedby="default-behaviour-hint"
+              class="w-full rounded-lg border border-if-line bg-if-white p-1.5 text-if-navy disabled:opacity-50"
+            >
+              <option v-for="(label, value) in DEFAULT_BEHAVIOUR_LABELS" :key="value" :value="value">
+                {{ label }}
+              </option>
+            </select>
+            <p id="default-behaviour-hint" class="mt-1 text-xs text-if-faint">
+              Only preselects the popup, for fields without a rule.
             </p>
           </div>
-        </fieldset>
+        </div>
 
-        <UiButton type="submit" :loading="personalData.saving">Save</UiButton>
-        <p v-if="personalData.saveError" class="text-xs text-red-600">
-          {{ personalData.saveError }}
-        </p>
-        <p v-if="policies.saveError" class="text-xs text-red-600">{{ policies.saveError }}</p>
-      </form>
+        <form class="mt-4" novalidate @submit.prevent="submitPersonalData">
+          <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+            <div v-for="fieldType in PROFILE_FIELDS" :key="fieldType">
+              <div class="flex items-end gap-2">
+                <label class="min-w-0 flex-1">
+                  <span class="mb-1 flex items-center gap-1.5 text-xs text-if-muted">
+                    <component :is="FIELD_ICONS[fieldType]" class="h-3.5 w-3.5 text-if-blue" aria-hidden="true" />
+                    {{ PERSONAL_DATA_FIELD_LABELS[fieldType] }}
+                  </span>
+                  <UiTextInput
+                    v-model="personalDataForm[fieldType]"
+                    :type="FIELD_INPUT_TYPE[fieldType]"
+                    placeholder="Not set"
+                    class="h-8"
+                  />
+                </label>
+                <select
+                  :key="`${fieldType}-${policySelectRenderKey}`"
+                  :value="currentGlobalPolicyValue(fieldType)"
+                  :disabled="policies.saving"
+                  :aria-label="`Answer for ${PERSONAL_DATA_FIELD_LABELS[fieldType]}`"
+                  class="h-8 w-32 shrink-0 rounded-lg border border-if-line bg-if-white px-1.5 text-xs text-if-navy disabled:opacity-50"
+                  @change="onGlobalPolicyChange(fieldType, $event)"
+                >
+                  <option
+                    v-for="option in globalPolicyOptions(fieldType)"
+                    :key="option.value"
+                    :value="option.value"
+                  >
+                    {{ option.label }}
+                  </option>
+                </select>
+              </div>
+              <p v-if="fieldType === 'nationalId'" class="mt-1 text-xs text-if-faint">
+                Highly sensitive: Real or Nothing only.
+              </p>
+            </div>
+          </div>
+
+          <UiButton type="submit" class="mt-4" :block="false" :loading="personalData.saving">
+            Save changes
+          </UiButton>
+          <p v-if="personalData.saveError" class="mt-2 text-xs text-red-600">
+            {{ personalData.saveError }}
+          </p>
+          <p v-if="policies.saveError" class="mt-2 text-xs text-red-600">{{ policies.saveError }}</p>
+        </form>
+      </template>
 
       <CustomFields v-if="personalData.status === 'loaded'" />
     </section>
 
-    <section v-if="activeTab === 'backup'" class="mt-6 max-w-md">
+    <section v-if="activeTab === 'backup'" class="mx-auto mt-6 max-w-md">
       <p v-if="vault.status === 'error'" class="text-red-600">{{ vault.error }}</p>
 
       <!-- 'idle' gets its own standalone branch, not chained with the
@@ -748,7 +796,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       </div>
     </section>
 
-    <section v-if="activeTab === 'differences'" class="mt-6 max-w-2xl">
+    <section v-if="activeTab === 'differences'" class="mx-auto mt-6 max-w-2xl">
       <VaultOutdatedNotice v-if="vault.outdated" />
       <VaultLockedNotice
         v-else-if="vault.locked || !vault.initialized"
@@ -758,7 +806,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <ResolveDifferences v-else />
     </section>
 
-    <section v-if="activeTab === 'configuration'" class="mt-6 max-w-6xl">
+    <section v-if="activeTab === 'configuration'" class="mt-6">
       <p
         v-if="appSettings.status === 'idle' || appSettings.status === 'loading'"
         class="flex items-center gap-2 text-if-muted"
@@ -773,7 +821,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <!-- Two columns: everyday preferences (fixed width -- toggles/labels
            don't need to grow) on the left, the Logs card as its own
            secondary column on the right, taking whatever width remains --
-           both still the same Configuration tab, not a separate tab. The
+           both still the same Settings tab, not a separate tab. The
            Logs column gets the growing share, not the settings column,
            since a wider log list/detail area is the actual point of
            widening this section. Stacks to one column below md, since the
@@ -802,32 +850,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                 {{ option.label }}
               </option>
             </select>
-          </div>
-
-          <div
-            v-if="!vault.locked && vault.initialized && policies.status === 'loaded'"
-            class="rounded-xl border border-if-hairline p-3"
-          >
-            <label for="default-behaviour-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
-              Default for fields without a rule
-            </label>
-            <p class="mt-1 text-xs text-if-faint">
-              What the popup preselects for a field you have no rule for. It only preselects:
-              nothing is filled until you click Submit. Alias and fake: an e-mail alias for
-              e-mail, a fake value for the rest. Highly sensitive fields and safe-mode sites are
-              never preselected with a disclosure. Part of your vault, so backups carry it.
-            </p>
-            <select
-              id="default-behaviour-select"
-              v-model="defaultBehaviourSelectValue"
-              :disabled="policies.saving"
-              class="mt-2 w-full rounded-xl border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
-            >
-              <option v-for="(label, value) in DEFAULT_BEHAVIOUR_LABELS" :key="value" :value="value">
-                {{ label }}
-              </option>
-            </select>
-            <p v-if="policies.saveError" class="mt-1 text-xs text-red-600">{{ policies.saveError }}</p>
           </div>
 
           <div class="rounded-xl border border-if-hairline p-3">
@@ -859,7 +881,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               <span class="text-sm text-if-navy">Fill real data automatically</span>
             </UiToggle>
             <p class="mt-1 text-xs text-if-faint">
-              Off (default): your real data is only filled after you click Submit in the popup. On:
+              Off (default): your real data is only filled after you click the fill button. On:
               fields with a "Real" policy are filled when the page loads, without a click; highly sensitive
               fields always ask. A malicious site can capture your real data without you seeing it. Leave this
               off unless you trust the sites you visit.
@@ -1036,5 +1058,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </div>
       </div>
     </section>
+    </div>
   </main>
 </template>

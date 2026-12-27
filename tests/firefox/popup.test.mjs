@@ -13,7 +13,6 @@ import {
   addonId,
   addy,
   clickAt,
-  clickPopupButton,
   closePopup,
   driver,
   extensionUrl,
@@ -52,6 +51,12 @@ let browser;
 let server;
 let site;
 
+// The popup's main button, named after the number of fields it fills.
+const clickFill = () =>
+  inPopup(
+    `[...doc.querySelectorAll('button')].find((button) => /^Fill (\\d+ fields?|nothing)$/.test(button.textContent.trim())).click();`,
+  );
+
 before(async () => {
   const html = await readFile(path.join(import.meta.dirname, 'signup.html'), 'utf-8');
   server = await startSite(PAGES, html);
@@ -65,7 +70,7 @@ before(async () => {
 
   await driver.get(site);
   await openPopupOnceReported();
-  await waitInPopup("return doc.body.innerText.includes('Submit will fill')");
+  await waitInPopup("return doc.body.innerText.includes('fields found')");
 });
 
 after(async () => {
@@ -94,7 +99,7 @@ test('Submit fills the name and a fake company, and keeps the chosen country', a
     select.value = 'synthetic';
     select.dispatchEvent(new content.Event('change', { bubbles: true }));`,
   );
-  await clickPopupButton('Submit');
+  await clickFill();
   await waitInPopup("return doc.body.innerText.includes('Applied.')");
 
   const values = await fieldValues();
@@ -110,7 +115,7 @@ async function reopenOnSite() {
   await closePopup();
   await driver.get(site);
   await openPopupOnceReported();
-  await waitInPopup("return doc.body.innerText.includes('Submit will fill')");
+  await waitInPopup("return doc.body.innerText.includes('fields found')");
 }
 
 const chooseAliasAndSubmit = async () => {
@@ -119,7 +124,7 @@ const chooseAliasAndSubmit = async () => {
     select.value = 'alias';
     select.dispatchEvent(new content.Event('change', { bubbles: true }));`,
   );
-  await clickPopupButton('Submit');
+  await clickFill();
 };
 
 test('Configuration follows the addy.io permission being granted and removed elsewhere', async () => {
@@ -132,7 +137,7 @@ test('Configuration follows the addy.io permission being granted and removed els
   await driver.wait(
     () =>
       driver.executeScript(`const tab = [...document.querySelectorAll('button')].find(
-        (button) => button.textContent.trim() === 'Configuration');
+        (button) => button.textContent.trim() === 'Settings');
       tab?.click();
       return !!tab;`),
     15_000,
@@ -195,7 +200,7 @@ test('with addy.io connected, Submit fills the alias', async () => {
 test('Submit on a page that hid the form says nothing was filled', async () => {
   await reopenOnSite();
   await driver.executeScript("document.forms[0].style.opacity = '0'");
-  await clickPopupButton('Submit');
+  await clickFill();
   await waitInPopup(`const box = doc.querySelector('[role="alert"]');
     return !!box && box.innerText.includes('Nothing was filled');`);
 

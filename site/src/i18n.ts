@@ -86,7 +86,7 @@ export const landing = {
     shots: {
       popup: [
         'Popup: a choice for each field of the form.',
-        'Popup listing first name, last name and e-mail set to synthetic and phone set to deny, with a Submit button.',
+        'Popup listing first name, last name and e-mail set to Fake and phone set to Nothing, with a fill button.',
       ],
       menu: [
         'Buttons beside the fields offer only an alias or a fake value, never your real data.',
@@ -94,7 +94,7 @@ export const landing = {
       ],
       dashboard: [
         'Dashboard: who knows what about you.',
-        'Dashboard showing, for one test site, three fields filled with fake values and the phone denied.',
+        'Dashboard showing, for one test site, three fields filled with fake values and nothing for the phone.',
       ],
     },
     installTitle: 'Install from source',
@@ -194,7 +194,7 @@ export const landing = {
     shots: {
       popup: [
         'Popup: uma escolha para cada campo do formulário.',
-        'Popup com nome, sobrenome e e-mail marcados como synthetic (falso) e telefone como deny (negar), com o botão Submit.',
+        'Popup com nome, sobrenome e e-mail marcados como Fake (falso) e telefone como Nothing (nada), com o botão de preencher.',
       ],
       menu: [
         'Os botões ao lado dos campos só oferecem alias ou valor falso, nunca seu dado real.',
@@ -202,7 +202,7 @@ export const landing = {
       ],
       dashboard: [
         'Painel: quem sabe o quê sobre você.',
-        'Painel mostrando, para um site de teste, três campos preenchidos com valores falsos e o telefone negado.',
+        'Painel mostrando, para um site de teste, três campos preenchidos com valores falsos e nada no telefone.',
       ],
     },
     installTitle: 'Instalar a partir do código',

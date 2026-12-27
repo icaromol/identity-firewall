@@ -6,6 +6,14 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ## [Unreleased]
 
+### Changed
+
+- The popup shows one row per field with an icon and a button that says how many fields it fills. Safe mode, "Deny optional fields", the password generator and the session's list of sites are under "More options".
+- The "Deny" answer is now called "Nothing".
+- Dashboard: tabs are "Who knows what", "Personal data", "Backup" and "Settings"; "Resolve differences" appears only while something differs; the header has a Lock button.
+- Personal data labels every field, with an icon, in two columns, with the default answer at the top.
+- "Who knows what" shows one card per site; dated history, saved logins, the alias and delete buttons are under "Details".
+
 ## [0.1.0]
 
 ### Added

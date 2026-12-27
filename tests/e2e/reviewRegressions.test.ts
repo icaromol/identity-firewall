@@ -17,8 +17,8 @@ test('custom field drafts survive saving, and the default choice survives an unl
   await options.getByRole('button', { name: 'Personal data' }).click();
   const section = options.getByTestId('custom-fields');
   const rows = section.getByTestId('custom-field');
-  const newLabel = section.getByPlaceholder('New label');
-  const newValue = section.locator('form').getByPlaceholder('Value');
+  const newLabel = section.getByLabel('New label');
+  const newValue = section.locator('form').getByLabel('Value');
   for (const [label, value] of [
     ['Plan', '1'],
     ['Club', '2'],
@@ -30,11 +30,11 @@ test('custom field drafts survive saving, and the default choice survives an unl
   }
 
   // Saving one row leaves the draft of the other alone.
-  await rows.nth(0).getByPlaceholder('Value').fill('10');
-  await rows.nth(1).getByPlaceholder('Value').fill('draft');
+  await rows.nth(0).getByLabel('Value').fill('10');
+  await rows.nth(1).getByLabel('Value').fill('draft');
   await rows.nth(0).getByRole('button', { name: 'Save' }).click();
   await expect(rows.nth(0).getByRole('button', { name: 'Save' })).toBeDisabled();
-  await expect(rows.nth(1).getByPlaceholder('Value')).toHaveValue('draft');
+  await expect(rows.nth(1).getByLabel('Value')).toHaveValue('draft');
 
   // Typed after the click and before the answer: it stays.
   await newLabel.fill('Gym');
@@ -50,7 +50,7 @@ test('custom field drafts survive saving, and the default choice survives an unl
   await expect(newValue).toHaveValue('next');
 
   // The stored default shows even when another tab did the unlocking.
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Personal data' }).click();
   const select = options.locator('#default-behaviour-select');
   await select.selectOption('ask');
   await expect(options.getByText('Default behaviour updated.')).toBeVisible();
@@ -59,6 +59,6 @@ test('custom field drafts survive saving, and the default choice survives an unl
   await options.reload();
   await options.getByPlaceholder('Passphrase').fill(PASSPHRASE);
   await options.getByRole('button', { name: 'Unlock with Passphrase' }).click();
-  await options.getByRole('button', { name: 'Configuration' }).click();
+  await options.getByRole('button', { name: 'Personal data' }).click();
   await expect(select).toHaveValue('ask');
 });

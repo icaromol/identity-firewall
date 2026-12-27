@@ -27,11 +27,10 @@
 // Every icon here is a real component reference -- either returned
 // directly from vaultStatusIcon below (a genuine script-level use Biome
 // already sees fine on its own) or passed as a template binding
-// (:icon="Bell", <Check />, etc.), which Biome's <script>-only lint pass
+// (:icon="Save", <Check />, etc.), which Biome's <script>-only lint pass
 // can't see, hence the blanket ignore below for the whole import.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
 import {
-  Bell,
   Check,
   Dices,
   Globe,
@@ -53,6 +52,7 @@ import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
 import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
+import { CUSTOM_FIELD_ICON, FIELD_ICONS } from '../../components/ui/fieldIcons';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSection from '../../components/ui/UiSection.vue';
@@ -231,16 +231,38 @@ async function clickSaveGeneratedPassword(): Promise<void> {
   }
 }
 
-// What Submit would fill, given the choices selected right now.
-// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
-function plannedFills(
-  form: ClassifiedForm,
-): { label: string; key: string; response: ResponseType }[] {
-  return fieldEntries(form).flatMap(({ field, key }) => {
+// What the button would fill, given the choices selected right now.
+function plannedFills(form: ClassifiedForm): ResponseType[] {
+  return fieldEntries(form).flatMap(({ key }) => {
     const response = firewall.getDecision(form.formIndex, key);
-    if (!response || response === 'deny') return [];
-    return [{ key, response, label: field.label || fieldKind(field) }];
+    return !response || response === 'deny' ? [] : [response];
   });
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
+function fillLabel(form: ClassifiedForm): string {
+  const count = plannedFills(form).length;
+  if (count === 0) return 'Fill nothing';
+  return count === 1 ? 'Fill 1 field' : `Fill ${count} fields`;
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block.
+const fieldCount = computed(() =>
+  firewall.forms.reduce((sum, form) => sum + fieldEntries(form).length, 0),
+);
+
+// The kind of data, only where the page's own label does not already say it.
+// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
+function fieldHint(field: ClassifiedField): string {
+  const kind = fieldKind(field);
+  const said = !field.label || field.label.toLowerCase().includes(kind.toLowerCase());
+  return [
+    said ? '' : kind,
+    field.sensitivity === 'highlySensitive' ? SENSITIVITY_LABELS.highlySensitive : '',
+    field.apparentlyRequired ? '' : 'optional',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 // Preserves each field's true index within form.fields (needed for
@@ -465,7 +487,6 @@ async function submitUnlockPassphrase() {
       v-if="vault.status === 'idle' || !vault.initialized || vault.locked"
       title="Vault"
       :icon="Key"
-      :divider="false"
     >
       <p v-if="vault.status === 'error'" class="mt-2 text-red-600">{{ vault.error }}</p>
 
@@ -544,54 +565,17 @@ async function submitUnlockPassphrase() {
          includes "Sites detected this session" too, even though it isn't
          actually vault-scoped data. -->
     <template v-if="vaultReady">
-      <!-- The site every section below is scoped to, shown once here rather
-           than repeated in each of their own titles. -->
-      <p v-if="currentOrigin" class="mt-4 truncate text-xs text-if-faint">
+    <!-- What this page asks for: one row per field, and a button that says how
+         many of them it fills. -->
+    <section class="mt-4">
+      <h2 v-if="currentOrigin" class="truncate font-heading text-sm font-bold text-if-navy">
         {{ currentOrigin }}
+      </h2>
+      <p v-if="fieldCount > 0" class="text-xs text-if-faint" data-testid="fields-found">
+        {{ fieldCount === 1 ? '1 field found' : `${fieldCount} fields found` }}
       </p>
 
-    <!-- These four sections are about a SPECIFIC SITE, so none of them are
-         meaningful until the vault actually holds something to disclose --
-         and now that they're only ever mounted at all once vaultReady is
-         true (the <template> wrapper above), a VAULT_LOCKED error can no
-         longer occur here at all; each section's own error branch only
-         ever needs to handle a genuinely different failure (e.g. the
-         tab-resolution failure tests/e2e/firewallApproval.test.ts
-         exercises, reproducible once unlocked). -->
-    <UiSection
-      title="Pending request"
-      :icon="Bell"
-      :class="firewall.forms.length > 0 ? 'border-l-2 border-amber-500/60 pl-2 -ml-2' : ''"
-    >
-      <!-- Government/financial safe mode (Phase 4 M6) -- a standing
-           per-site setting, shown whenever the origin is known regardless
-           of whether a request happens to be pending right now. Compact:
-           an icon, one word, and a switch -- the full explanation moved
-           into the tooltip instead of sitting in the row permanently. -->
-      <div v-if="firewall.origin" class="mt-2">
-        <!-- "Safe mode" is inside UiToggle's own <label> (its default
-             slot), not a separate sibling -- a /code-review finding
-             caught an earlier version with the visible text OUTSIDE the
-             label, shrinking the clickable area down to just the small
-             switch itself. Wrapping this label in the tooltip means the
-             whole row (a real, focusable <input>) is the tooltip's
-             trigger too, reachable via keyboard, not just a decorative
-             span a keyboard user could never focus. -->
-        <UiTooltip v-slot="{ id }" text="Always ask, ignore saved policies for this site.">
-          <UiToggle
-            :model-value="firewall.isHighTrustOrigin"
-            :disabled="firewall.togglingHighTrust || autoSafeModeReason !== null"
-            :aria-describedby="id"
-            @update:model-value="toggleHighTrust()"
-          >
-            <span class="flex items-center gap-1.5 text-xs text-if-muted">
-              <Landmark class="h-3.5 w-3.5" aria-hidden="true" /> Safe mode
-            </span>
-          </UiToggle>
-        </UiTooltip>
-      </div>
-
-      <p v-if="firewall.highTrustError" class="mt-1 text-xs text-red-600">
+      <p v-if="firewall.highTrustError" class="mt-2 text-xs text-red-600">
         {{ firewall.highTrustError }}
       </p>
 
@@ -641,49 +625,32 @@ async function submitUnlockPassphrase() {
            'ask' starts on the default behaviour's answer, or on 'deny' when
            it is optional and has none. A required one is never started on
            'deny' (stores/firewall.store.ts's applyPendingRequestData).
-           The user still sees and can change it before Submit. -->
-      <div v-else class="mt-2 space-y-4">
-        <div class="flex gap-2">
-          <UiTooltip v-slot="{ id }" text="Sets every optional field on this form to Deny in one click.">
-            <UiButton
-              variant="secondary"
-              size="sm"
-              :block="false"
-              :aria-describedby="id"
-              @click="clickDenyOptional()"
-            >
-              <ShieldBan class="h-3.5 w-3.5" aria-hidden="true" /> Deny optional
-            </UiButton>
-          </UiTooltip>
-        </div>
-
-        <div
-          v-for="form in firewall.forms"
-          :key="form.formIndex"
-          class="space-y-2 rounded-xl border border-if-hairline p-2"
-        >
-          <ul class="space-y-1">
+           The user still sees and can change it before filling. -->
+      <div v-else class="mt-3 space-y-5">
+        <div v-for="form in firewall.forms" :key="form.formIndex" class="space-y-2">
+          <ul class="space-y-2">
             <li
               v-for="entry in fieldEntries(form)"
               :key="entry.key"
+              data-testid="request-field"
               class="flex items-center justify-between gap-2"
             >
-              <div>
-                <span class="break-all">{{ entry.field.label || fieldKind(entry.field) }}</span>
-                <span
-                  v-if="entry.field.label && entry.field.label !== fieldKind(entry.field)"
-                  class="ml-1 text-xs text-if-faint"
-                  >{{ fieldKind(entry.field) }}</span
-                >
-                <span v-if="entry.field.sensitivity" class="ml-1 text-xs text-if-faint">{{
-                  SENSITIVITY_LABELS[entry.field.sensitivity]
-                }}</span>
-                <span v-if="!entry.field.apparentlyRequired" class="ml-1 text-xs text-if-faint"
-                  >(optional)</span
-                >
-              </div>
+              <span class="flex min-w-0 items-center gap-2">
+                <component
+                  :is="entry.field.customField || !entry.field.fieldType ? CUSTOM_FIELD_ICON : FIELD_ICONS[entry.field.fieldType]"
+                  class="h-4 w-4 shrink-0 text-if-blue"
+                  aria-hidden="true"
+                />
+                <span class="min-w-0">
+                  <span class="block break-words">{{ entry.field.label || fieldKind(entry.field) }}</span>
+                  <span v-if="fieldHint(entry.field)" class="block text-xs text-if-faint">{{
+                    fieldHint(entry.field)
+                  }}</span>
+                </span>
+              </span>
               <select
-                class="rounded-lg border border-if-line bg-if-white px-1 py-0.5 text-xs text-if-navy"
+                :aria-label="entry.field.label || fieldKind(entry.field)"
+                class="w-32 shrink-0 rounded-lg border border-if-line bg-if-white px-2 py-1.5 text-xs text-if-navy"
                 :value="firewall.getDecision(form.formIndex, entry.key) ?? ''"
                 @change="onDecisionChange(form.formIndex, entry.key, $event)"
               >
@@ -711,32 +678,20 @@ async function submitUnlockPassphrase() {
             </ul>
           </div>
 
-          <div class="text-xs" data-testid="planned-fills">
-            <p v-if="plannedFills(form).length === 0" class="text-if-muted">
-              Submit will fill nothing.
-            </p>
-            <template v-else>
-              <p class="font-bold text-if-muted">Submit will fill (hidden fields are skipped)</p>
-              <ul>
-                <li v-for="fill in plannedFills(form)" :key="fill.key" class="break-words">
-                  {{ fill.label }} <span class="text-if-faint">({{ RESPONSE_LABELS[fill.response] }})</span>
-                </li>
-              </ul>
-            </template>
-          </div>
-
-          <template v-if="plannedFills(form).some((fill) => fill.response === 'alias')">
+          <template v-if="plannedFills(form).includes('alias')">
             <AddyConnect v-if="!firewall.aliasReady" in-popup @connected="firewall.aliasReady = true" />
             <p v-else class="text-xs text-if-faint">
-              If this site has no alias yet, Submit creates one in your addy.io account.
+              If this site has no alias yet, filling creates one in your addy.io account.
             </p>
           </template>
 
           <UiButton
+            class="!mt-4"
+            title="Hidden fields are skipped."
             :loading="firewall.submittingFormIndex === form.formIndex"
             @click="clickSubmitForm(form.formIndex)"
           >
-            Submit
+            {{ fillLabel(form) }}
           </UiButton>
           <p
             v-if="firewall.submitErrors[form.formIndex]"
@@ -748,7 +703,7 @@ async function submitUnlockPassphrase() {
           </p>
         </div>
       </div>
-    </UiSection>
+    </section>
 
     <UiSection
       v-if="pendingCredential.pending"
@@ -790,59 +745,13 @@ async function submitUnlockPassphrase() {
       </div>
     </UiSection>
 
-    <!-- Standalone generator -- independent of any form on the current
-         page, unlike every other site-scoped section here. Placed right
-         before "Saved logins" so generate -> save reads top-to-bottom into
-         that list. In-page suggestion UI (a hover icon on a real password
-         field, Chrome/1Password-style) is deliberately out of scope here --
-         that's docs/roadmap.md's Phase 8, sequenced after Phase 7 Part B
-         (biometrics), not started yet. -->
-    <UiSection title="Generate password" :icon="Dices">
-      <div class="mt-2 space-y-2">
-        <UiButton variant="secondary" @click="passwordGenerator.generate()">
-          {{ passwordGenerator.password ? 'Generate another' : 'Generate' }}
-        </UiButton>
-
-        <template v-if="passwordGenerator.password">
-          <div class="flex gap-2">
-            <UiTextInput :model-value="passwordGenerator.password" type="text" readonly />
-            <UiButton variant="secondary" @click="clickCopyGeneratedPassword()">Copy</UiButton>
-          </div>
-
-          <UiTextInput v-model="passwordGenerator.origin" placeholder="Site (e.g. example.com)" />
-          <UiTextInput v-model="passwordGenerator.username" placeholder="Username (optional)" />
-          <UiButton
-            :disabled="passwordGenerator.origin.length === 0"
-            :loading="passwordGenerator.saving"
-            @click="clickSaveGeneratedPassword()"
-          >
-            Save credential
-          </UiButton>
-
-          <p v-if="passwordGenerator.saveError" class="text-xs text-red-600">
-            {{ passwordGenerator.saveError }}
-          </p>
-        </template>
-      </div>
-    </UiSection>
-
     <UiSection
+      v-if="savedCredentials.status === 'error' || savedCredentials.credentials.length > 0"
       title="Saved logins"
       :icon="KeyRound"
     >
-      <p
-        v-if="savedCredentials.status === 'idle' || savedCredentials.status === 'loading'"
-        class="mt-2 flex items-center gap-2 text-if-muted"
-      >
-        <UiSpinner size="sm" /> Loading…
-      </p>
-
-      <p v-else-if="savedCredentials.status === 'error'" class="mt-2 text-red-600">
+      <p v-if="savedCredentials.status === 'error'" class="mt-2 text-red-600">
         {{ savedCredentials.error }}
-      </p>
-
-      <p v-else-if="savedCredentials.credentials.length === 0" class="mt-2 text-if-muted">
-        Nothing saved for this site yet.
       </p>
 
       <div v-else class="mt-2 space-y-2">
@@ -906,28 +815,25 @@ async function submitUnlockPassphrase() {
     </UiSection>
 
     <UiSection
+      v-if="privacyLedger.status === 'error'"
       title="What this site knows about you"
       :icon="ScrollText"
     >
-      <p
-        v-if="privacyLedger.status === 'idle' || privacyLedger.status === 'loading'"
-        class="mt-2 flex items-center gap-2 text-if-muted"
-      >
-        <UiSpinner size="sm" /> Loading…
-      </p>
-
-      <p v-else-if="privacyLedger.status === 'error'" class="mt-2 text-red-600">
+      <p class="mt-2 text-red-600">
         {{ privacyLedger.error }}
       </p>
+    </UiSection>
 
-      <p
-        v-else-if="ledgerSummary.disclosed.size === 0 && ledgerSummary.denied.size === 0"
-        class="mt-2 text-if-muted"
-      >
-        No history for this site yet.
-      </p>
-
-      <div v-else class="mt-2 space-y-1">
+    <!-- Closed by default: the rows above already name the same fields. -->
+    <details
+      v-else-if="ledgerSummary.disclosed.size + ledgerSummary.denied.size > 0"
+      class="mt-5"
+      data-testid="site-knows"
+    >
+      <summary class="cursor-pointer font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
+        <ScrollText class="mr-1 inline h-3.5 w-3.5" aria-hidden="true" /> What this site knows about you
+      </summary>
+      <div class="mt-2 space-y-1">
         <p v-for="[field, responseType] in ledgerSummary.disclosed" :key="`d-${field}`" class="flex items-center gap-1.5">
           <Check class="h-3.5 w-3.5 text-green-600" aria-hidden="true" /> {{ fieldLabel(field) }}
           <span class="text-if-faint">({{ RESPONSE_LABELS[responseType] }})</span>
@@ -939,9 +845,12 @@ async function submitUnlockPassphrase() {
           Last access: {{ new Date(ledgerSummary.lastAccess).toLocaleString() }}
         </p>
       </div>
-    </UiSection>
+    </details>
 
-    <UiSection v-if="submissionHistory.entries.length > 0" title="Forms sent to this site" :icon="ScrollText">
+    <details v-if="submissionHistory.entries.length > 0" class="mt-5">
+      <summary class="cursor-pointer font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
+        <ScrollText class="mr-1 inline h-3.5 w-3.5" aria-hidden="true" /> Forms sent to this site
+      </summary>
       <ul class="mt-2 max-h-48 space-y-2 overflow-y-auto" data-testid="sent-forms">
         <li v-for="(entry, index) in [...submissionHistory.entries].reverse()" :key="index">
           <p class="text-xs text-if-faint">{{ new Date(entry.at).toLocaleString() }}</p>
@@ -951,41 +860,103 @@ async function submitUnlockPassphrase() {
           </p>
         </li>
       </ul>
-    </UiSection>
+    </details>
 
-    <!-- Session-wide activity log, not scoped to any one site -- the
-         least actionable section here, so it's last and visually quieter
-         (opacity, no icon-matched accent) rather than competing for the
-         same attention as the decision-needed sections above. -->
-    <UiSection title="Sites detected this session" :icon="Globe" class="opacity-70">
-      <!-- 'idle' (fetch hasn't run/completed yet) shares this branch with
-           'loading', rather than falling through to the final v-else --
-           otherwise a broken onMounted wiring would render identically to
-           a genuinely empty session instead of visibly doing nothing. -->
-      <p
-        v-if="session.status === 'idle' || session.status === 'loading'"
-        class="mt-2 flex items-center gap-2 text-if-muted"
-      >
-        <UiSpinner size="sm" /> Loading…
-      </p>
+    <details class="mt-5" data-testid="more-options">
+      <summary class="cursor-pointer text-if-muted">More options</summary>
 
-      <p v-else-if="session.status === 'error'" class="mt-2 text-red-600">
-        Could not load session state: {{ session.error }}
-      </p>
+      <!-- Government/financial safe mode (Phase 4 M6) -- a standing per-site
+           setting. "Safe mode" sits inside UiToggle's own <label>, so the whole
+           row is clickable. -->
+      <div v-if="firewall.origin" class="mt-3">
+        <UiTooltip v-slot="{ id }" text="Always ask, ignore saved policies for this site.">
+          <UiToggle
+            :model-value="firewall.isHighTrustOrigin"
+            :disabled="firewall.togglingHighTrust || autoSafeModeReason !== null"
+            :aria-describedby="id"
+            @update:model-value="toggleHighTrust()"
+          >
+            <span class="flex items-center gap-2">
+              <Landmark class="h-4 w-4 text-if-blue" aria-hidden="true" /> Safe mode for this site
+            </span>
+          </UiToggle>
+        </UiTooltip>
+      </div>
 
-      <ul v-else-if="session.originsWithForms.length > 0" class="mt-2 space-y-1">
-        <li
-          v-for="entry in session.originsWithForms"
-          :key="entry.origin"
-          class="flex items-center justify-between"
+      <div v-if="firewall.forms.length > 0" class="mt-3">
+        <UiTooltip v-slot="{ id }" text="Sets every optional field on this form to Nothing in one click.">
+          <UiButton
+            variant="secondary"
+            size="sm"
+            :block="false"
+            :aria-describedby="id"
+            @click="clickDenyOptional()"
+          >
+            <ShieldBan class="h-3.5 w-3.5" aria-hidden="true" /> Deny optional fields
+          </UiButton>
+        </UiTooltip>
+      </div>
+
+      <!-- Standalone generator, independent of any form on the page. -->
+      <details class="mt-3">
+        <summary class="cursor-pointer">
+          <Dices class="mr-1 inline h-4 w-4 text-if-blue" aria-hidden="true" /> Password generator
+        </summary>
+      <div class="mt-2 space-y-2">
+        <UiButton variant="secondary" @click="passwordGenerator.generate()">
+          {{ passwordGenerator.password ? 'Generate another' : 'Generate' }}
+        </UiButton>
+
+        <template v-if="passwordGenerator.password">
+          <div class="flex gap-2">
+            <UiTextInput :model-value="passwordGenerator.password" type="text" readonly />
+            <UiButton variant="secondary" @click="clickCopyGeneratedPassword()">Copy</UiButton>
+          </div>
+
+          <UiTextInput v-model="passwordGenerator.origin" placeholder="Site (e.g. example.com)" />
+          <UiTextInput v-model="passwordGenerator.username" placeholder="Username (optional)" />
+          <UiButton
+            :disabled="passwordGenerator.origin.length === 0"
+            :loading="passwordGenerator.saving"
+            @click="clickSaveGeneratedPassword()"
+          >
+            Save credential
+          </UiButton>
+
+          <p v-if="passwordGenerator.saveError" class="text-xs text-red-600">
+            {{ passwordGenerator.saveError }}
+          </p>
+        </template>
+      </div>
+      </details>
+
+      <!-- Session-wide, not about this site: the least actionable thing here. -->
+      <UiSection title="Sites detected this session" :icon="Globe">
+        <p
+          v-if="session.status === 'idle' || session.status === 'loading'"
+          class="mt-2 flex items-center gap-2 text-if-muted"
         >
-          <span>{{ entry.origin }}</span>
-          <span class="text-if-muted">{{ entry.formCount }} form(s)</span>
-        </li>
-      </ul>
+          <UiSpinner size="sm" /> Loading…
+        </p>
 
-      <p v-else class="mt-2 text-if-muted">No forms detected yet this session.</p>
-    </UiSection>
+        <p v-else-if="session.status === 'error'" class="mt-2 text-red-600">
+          Could not load session state: {{ session.error }}
+        </p>
+
+        <ul v-else-if="session.originsWithForms.length > 0" class="mt-2 space-y-1">
+          <li
+            v-for="entry in session.originsWithForms"
+            :key="entry.origin"
+            class="flex items-center justify-between gap-2"
+          >
+            <span class="break-all">{{ entry.origin }}</span>
+            <span class="shrink-0 text-if-muted">{{ entry.formCount }} form(s)</span>
+          </li>
+        </ul>
+
+        <p v-else class="mt-2 text-if-muted">No forms detected yet this session.</p>
+      </UiSection>
+    </details>
     </template>
   </main>
 </template>

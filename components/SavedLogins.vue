@@ -10,24 +10,16 @@ defineEmits<{ delete: [login: SavedLogin] }>();
 </script>
 
 <template>
-  <section class="space-y-2">
-    <h2 class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
-      Saved logins
-    </h2>
-    <p v-if="logins.length === 0" class="text-if-muted">No saved logins.</p>
-    <ul v-else class="space-y-2">
+  <section v-if="logins.length > 0" class="space-y-1">
+    <h3 class="text-xs font-bold text-if-muted">Saved logins</h3>
+    <ul class="space-y-1">
       <li
         v-for="login in logins"
-        :key="`${login.origin} ${login.kind} ${login.username ?? ''}`"
+        :key="`${login.kind} ${login.username ?? ''}`"
         data-testid="saved-login"
-        class="flex items-center justify-between gap-2 rounded-xl border border-if-hairline p-3"
+        class="flex items-center justify-between gap-2"
       >
-        <span class="break-all">
-          <span class="font-bold text-if-navy">{{ login.origin }}</span>
-          <span class="text-xs text-if-faint">
-            {{ login.kind === 'passkey' ? 'passkey' : (login.username ?? 'no username') }}
-          </span>
-        </span>
+        <span class="break-all">{{ login.kind === 'passkey' ? 'passkey' : (login.username ?? 'no username') }}</span>
         <UiButton variant="secondary" size="sm" :block="false" @click="$emit('delete', login)">
           Delete login
         </UiButton>
