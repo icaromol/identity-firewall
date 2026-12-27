@@ -5,4 +5,6 @@
 
 body {
   font-family: var(--font-body);
+  background: var(--color-if-white);
+  color-scheme: light;
 }

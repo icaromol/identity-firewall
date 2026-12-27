@@ -33,11 +33,11 @@ withDefaults(
   <button
     :type="type"
     :disabled="disabled || loading"
-    class="flex items-center justify-center gap-2 rounded font-medium disabled:opacity-50"
+    class="flex items-center justify-center gap-2 rounded-lg font-medium disabled:opacity-50"
     :class="[
       variant === 'primary'
-        ? 'bg-if-blue text-if-white'
-        : 'border border-if-line text-if-navy',
+        ? 'bg-if-blue text-if-white enabled:hover:bg-if-navy'
+        : 'border border-if-line bg-if-white text-if-navy enabled:hover:bg-if-mist',
       block ? 'w-full' : '',
       size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5',
     ]"

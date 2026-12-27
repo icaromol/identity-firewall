@@ -20,7 +20,7 @@ defineEmits<{ delete: [login: SavedLogin] }>();
         v-for="login in logins"
         :key="`${login.origin} ${login.kind} ${login.username ?? ''}`"
         data-testid="saved-login"
-        class="flex items-center justify-between gap-2 rounded border border-if-hairline p-3"
+        class="flex items-center justify-between gap-2 rounded-xl border border-if-hairline p-3"
       >
         <span class="break-all">
           <span class="font-bold text-if-navy">{{ login.origin }}</span>

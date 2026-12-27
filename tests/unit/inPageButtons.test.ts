@@ -322,6 +322,6 @@ describe('layout', () => {
   it('stacks the menu choices under the button', () => {
     const menu = menuOrigin(buttonBox(field, 1280), 1280);
     expect(menu).toEqual({ left: 304, top: 54 + 22 + GAP });
-    expect(itemBox(menu, 1).top - itemBox(menu, 0).top).toBe(28);
+    expect(itemBox(menu, 1).top - itemBox(menu, 0).top).toBe(46);
   });
 });

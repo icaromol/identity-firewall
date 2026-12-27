@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-2 rounded border border-if-hairline p-3 text-left text-xs">
+  <div class="space-y-2 rounded-xl border border-if-hairline p-3 text-left text-xs">
     <p class="font-heading font-bold uppercase tracking-wide text-red-600">
       This vault cannot be opened by this version
     </p>

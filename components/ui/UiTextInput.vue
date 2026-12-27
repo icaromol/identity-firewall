@@ -26,6 +26,6 @@ withDefaults(
     :placeholder="placeholder"
     :required="required"
     :readonly="readonly"
-    class="w-full rounded border border-if-line bg-if-biscuit px-2 py-1 text-if-navy"
+    class="w-full rounded-lg border border-if-line bg-if-white px-2 py-1 text-if-navy"
   />
 </template>

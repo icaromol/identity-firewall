@@ -335,7 +335,7 @@ function formatLogTimestamp(timestamp: number): string {
 }
 
 // theme.css's own if-* accent colors, not Tailwind's generic red-600 --
-// tangerine for error (this app's one warm/alarm-toned accent), sunbeam
+// tangerine for error (this app's one warm/alarm-toned accent), blue
 // for info (notable but not alarming -- a middle rung between tangerine's
 // alarm and lagoon's routine), lagoon for debug (routine, informational,
 // and deliberately the coolest/quietest color: debug-tagged entries are
@@ -350,7 +350,7 @@ function formatLogTimestamp(timestamp: number): string {
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 function logLevelClasses(level: LogLevel): string {
   if (level === 'error') return 'bg-if-tangerine/15 text-if-tangerine';
-  if (level === 'info') return 'bg-if-sunbeam/15 text-if-sunbeam';
+  if (level === 'info') return 'bg-if-blue/10 text-if-blue';
   return 'bg-if-lagoon/15 text-if-lagoon'; // 'debug'
 }
 
@@ -508,7 +508,9 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <span>Identity <span class="text-if-blue">Firewall</span> — Dashboard</span>
     </h1>
 
-    <nav class="mt-6 flex gap-1 border-b border-if-hairline">
+    <div class="if-bricks mt-3 opacity-20" aria-hidden="true" />
+
+    <nav class="mt-4 flex gap-1 border-b border-if-hairline">
       <button
         v-for="tab in TABS"
         :key="tab.value"
@@ -629,7 +631,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                 :key="`${fieldType}-${policySelectRenderKey}`"
                 :value="currentGlobalPolicyValue(fieldType)"
                 :disabled="policies.saving"
-                class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
+                class="rounded-xl border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
                 @change="onGlobalPolicyChange(fieldType, $event)"
               >
                 <option
@@ -679,7 +681,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </p>
 
         <ConsentGate>
-        <div class="space-y-2 rounded border border-if-hairline p-3">
+        <div class="space-y-2 rounded-xl border border-if-hairline p-3">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
             Restore from backup
           </p>
@@ -730,7 +732,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
           @done="offerPassphrase = ''"
         />
 
-        <form class="space-y-2 rounded border border-if-hairline p-3" @submit.prevent="submitExportBackup">
+        <form class="space-y-2 rounded-xl border border-if-hairline p-3" @submit.prevent="submitExportBackup">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
             Export backup
           </p>
@@ -791,7 +793,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
 
           <AddyConnect v-if="!vault.locked && vault.initialized" />
 
-          <div class="rounded border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-3">
             <label for="auto-lock-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Auto-lock after
             </label>
@@ -802,7 +804,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               id="auto-lock-select"
               v-model="autoLockSelectValue"
               :disabled="appSettings.saving"
-              class="mt-2 w-full rounded border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
+              class="mt-2 w-full rounded-xl border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
             >
               <option v-for="option in autoLockOptions" :key="option.value" :value="option.value">
                 {{ option.label }}
@@ -812,7 +814,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
 
           <div
             v-if="!vault.locked && vault.initialized && policies.status === 'loaded'"
-            class="rounded border border-if-hairline p-3"
+            class="rounded-xl border border-if-hairline p-3"
           >
             <label for="default-behaviour-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Default for fields without a rule
@@ -827,7 +829,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               id="default-behaviour-select"
               v-model="defaultBehaviourSelectValue"
               :disabled="policies.saving"
-              class="mt-2 w-full rounded border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
+              class="mt-2 w-full rounded-xl border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
             >
               <option v-for="(label, value) in DEFAULT_BEHAVIOUR_LABELS" :key="value" :value="value">
                 {{ label }}
@@ -836,7 +838,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             <p v-if="policies.saveError" class="mt-1 text-xs text-red-600">{{ policies.saveError }}</p>
           </div>
 
-          <div class="rounded border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-3">
             <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Saving a new login
             </p>
@@ -856,7 +858,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </p>
           </div>
 
-          <div class="rounded border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-3">
             <UiToggle
               :model-value="appSettings.data.autoFillReal"
               :disabled="appSettings.saving"
@@ -872,7 +874,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </p>
           </div>
 
-          <div class="rounded border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-3">
             <UiToggle
               :model-value="appSettings.data.recordSubmissions"
               :disabled="appSettings.saving"
@@ -888,7 +890,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </p>
           </div>
 
-          <div class="rounded border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-3">
             <label for="log-level-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Local dev log
             </label>
@@ -901,7 +903,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               id="log-level-select"
               v-model="logLevelSelectValue"
               :disabled="appSettings.saving"
-              class="mt-2 w-full rounded border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
+              class="mt-2 w-full rounded-xl border border-if-hairline bg-if-white p-1.5 text-sm text-if-navy disabled:opacity-50"
             >
               <option v-for="option in LOG_LEVEL_OPTIONS" :key="option.value" :value="option.value">
                 {{ option.label }}
@@ -909,7 +911,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </select>
           </div>
 
-          <div class="rounded border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-3">
             <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Filling a saved login
             </p>
@@ -937,7 +939,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
              Reading/clearing only need the vault already unlocked;
              exporting additionally re-confirms via the passphrase/passkey
              form below. -->
-        <div class="rounded border border-if-hairline p-3">
+        <div class="rounded-xl border border-if-hairline p-3">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">Logs</p>
 
           <VaultLockedNotice
@@ -957,7 +959,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             <p v-if="recentLogEntries.length === 0" class="text-xs text-if-faint">
               Nothing logged yet.
             </p>
-            <ul v-else class="max-h-64 space-y-1 overflow-y-auto rounded border border-if-hairline p-2">
+            <ul v-else class="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-if-hairline p-2">
               <li
                 v-for="(entry, index) in recentLogEntries"
                 :key="`${entry.timestamp}-${index}`"
@@ -967,7 +969,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                   {{ formatLogTimestamp(entry.timestamp) }}
                 </span>
                 <span
-                  class="shrink-0 rounded px-1 font-heading text-[10px] font-bold uppercase tracking-wide"
+                  class="shrink-0 rounded-lg px-1 font-heading text-[10px] font-bold uppercase tracking-wide"
                   :class="logLevelClasses(entry.level)"
                 >
                   {{ entry.level }}
@@ -1002,7 +1004,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
               </UiButton>
             </div>
 
-            <div v-if="showExportConfirm" class="space-y-2 rounded border border-if-hairline p-3">
+            <div v-if="showExportConfirm" class="space-y-2 rounded-xl border border-if-hairline p-3">
               <p class="text-xs text-if-faint">
                 Confirm your vault passphrase or passkey to download the log file.
               </p>

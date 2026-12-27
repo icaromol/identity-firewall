@@ -53,7 +53,7 @@ async function undo(): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-2 rounded border border-if-hairline p-3">
+  <div class="space-y-2 rounded-xl border border-if-hairline p-3">
     <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
       Import a backup into this vault
     </p>
@@ -85,7 +85,7 @@ async function undo(): Promise<void> {
         <UiButton variant="secondary" @click="merge.cancel()">Close</UiButton>
       </template>
       <template v-else>
-        <ul class="max-h-64 space-y-1 overflow-y-auto rounded border border-if-hairline p-2">
+        <ul class="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-if-hairline p-2">
           <li v-for="(change, index) in merge.changes" :key="index" class="break-all text-xs">
             <span class="font-bold text-if-navy">{{ KINDS[change.kind] }}:</span>
             {{ change.label }}
