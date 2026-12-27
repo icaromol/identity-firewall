@@ -33,6 +33,8 @@ import { z } from 'zod';
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
 import {
   Argon2ParamsSchema,
+  type Conflict,
+  ConflictSchema,
   type PersonalData,
   PersonalDataSchema,
   type SitePayload,
@@ -299,32 +301,150 @@ export function initializePersonalDataBlob(data: PersonalData, key: CryptoKey): 
   });
 }
 
-export function updatePersonalDataBlob(
-  mutator: (draft: PersonalData) => PersonalData,
-): Promise<void> {
-  return personalDataQueue(async () => {
-    const key = await getCachedUnlockKey();
-    if (!key) {
-      throw new VaultLockedError();
-    }
-    const current = await readEncryptedBlob(PERSONAL_DATA_STORAGE_KEY, PersonalDataSchema, key);
-    const next = PersonalDataSchema.parse(mutator(current));
-    await persistEncryptedBlob(PERSONAL_DATA_STORAGE_KEY, next, key);
-  });
-}
-
-export function updatePersonalDataBlobWithResult<T>(
-  mutator: (draft: PersonalData) => { next: PersonalData; result: T },
-): Promise<T> {
-  return withResult(updatePersonalDataBlob, mutator);
-}
-
 export async function readPersonalDataBlob(): Promise<PersonalData> {
   const key = await getCachedUnlockKey();
   if (!key) {
     throw new VaultLockedError();
   }
   return readEncryptedBlob(PERSONAL_DATA_STORAGE_KEY, PersonalDataSchema, key);
+}
+
+// --- Differences waiting for the user (ADR-024) ---
+// Its own blob: it holds passwords, so it is decrypted only to list or settle.
+
+const CONFLICTS_STORAGE_KEY = 'if_vault_conflicts_v1';
+const ConflictsSchema = z.array(ConflictSchema);
+const conflictsQueue = createSerialQueue();
+
+export async function readConflicts(): Promise<Conflict[]> {
+  const key = await getCachedUnlockKey();
+  if (!key) {
+    throw new VaultLockedError();
+  }
+  if (!(await blobExists(CONFLICTS_STORAGE_KEY))) return [];
+  return readEncryptedBlob(CONFLICTS_STORAGE_KEY, ConflictsSchema, key);
+}
+
+export function initializeConflicts(conflicts: Conflict[], key: CryptoKey): Promise<void> {
+  return conflictsQueue(() => persistEncryptedBlob(CONFLICTS_STORAGE_KEY, conflicts, key));
+}
+
+export function updateConflicts(mutator: (draft: Conflict[]) => Conflict[]): Promise<void> {
+  return conflictsQueue(async () => {
+    const current = await readConflicts();
+    const next = mutator(current);
+    if (next.length === current.length) return;
+    const key = await getCachedUnlockKey();
+    if (!key) {
+      throw new VaultLockedError();
+    }
+    await persistEncryptedBlob(CONFLICTS_STORAGE_KEY, ConflictsSchema.parse(next), key);
+  });
+}
+
+export interface VaultWrite {
+  index: VaultIndex;
+  personalData: PersonalData;
+  conflicts: Conflict[];
+  sites: { payloadStorageKey: string; payload: SitePayload; siteKey: CryptoKey }[];
+}
+
+// Holds every write queue while `build` reads and computes, then writes all of it
+// in ONE storage.local.set, which lands whole or not at all.
+export function replaceVault(build: () => Promise<VaultWrite>): Promise<void> {
+  return indexQueue(() =>
+    personalDataQueue(() =>
+      conflictsQueue(async () => {
+        const { serviceIdentities } = await readVaultIndex();
+        const write = async () => {
+          const next = await build();
+          const key = await getCachedUnlockKey();
+          if (!key) {
+            throw new VaultLockedError();
+          }
+          const blobs: Record<string, unknown> = {
+            [VAULT_INDEX_STORAGE_KEY]: await encryptJson(VaultIndexSchema.parse(next.index), key),
+            [PERSONAL_DATA_STORAGE_KEY]: await encryptJson(
+              PersonalDataSchema.parse(next.personalData),
+              key,
+            ),
+            [CONFLICTS_STORAGE_KEY]: await encryptJson(ConflictsSchema.parse(next.conflicts), key),
+          };
+          for (const { payloadStorageKey, payload, siteKey } of next.sites) {
+            blobs[sitePayloadStorageKey(payloadStorageKey)] = await encryptJson(
+              SitePayloadSchema.parse(payload),
+              siteKey,
+            );
+          }
+          await browser.storage.local.set(blobs);
+        };
+        await Object.values(serviceIdentities).reduce<() => Promise<void>>(
+          (inner, meta) => () => getSitePayloadQueue(meta.payloadStorageKey)(inner),
+          write,
+        )();
+      }),
+    ),
+  );
+}
+
+// --- A value and its change time, together (ADR-024) ---
+
+export interface SiteBlob {
+  payloadStorageKey: string;
+  siteKey: CryptoKey;
+}
+
+export interface Tiers {
+  index: VaultIndex;
+  personalData: PersonalData;
+  conflicts: Conflict[];
+  /** Null when no site was asked for. */
+  site: SitePayload | null;
+}
+
+// Holds the queues in replaceVault's order and writes what `change` returns in ONE
+// storage.local.set, so no import runs, and no worker stops, between a value and
+// its stamp.
+export function updateTiers(
+  site: SiteBlob | null,
+  change: (tiers: Tiers) => Partial<Tiers>,
+): Promise<void> {
+  const write = async () => {
+    const key = await getCachedUnlockKey();
+    if (!key) {
+      throw new VaultLockedError();
+    }
+    const next = change({
+      index: await readVaultIndex(),
+      personalData: await readPersonalDataBlob(),
+      conflicts: await readConflicts(),
+      site: site ? await readSitePayload(site.payloadStorageKey, site.siteKey) : null,
+    });
+    const blobs: Record<string, unknown> = {};
+    if (next.index) {
+      blobs[VAULT_INDEX_STORAGE_KEY] = await encryptJson(VaultIndexSchema.parse(next.index), key);
+    }
+    if (next.personalData) {
+      const data = PersonalDataSchema.parse(next.personalData);
+      blobs[PERSONAL_DATA_STORAGE_KEY] = await encryptJson(data, key);
+    }
+    if (next.conflicts) {
+      const conflicts = ConflictsSchema.parse(next.conflicts);
+      blobs[CONFLICTS_STORAGE_KEY] = await encryptJson(conflicts, key);
+    }
+    if (site && next.site) {
+      blobs[sitePayloadStorageKey(site.payloadStorageKey)] = await encryptJson(
+        SitePayloadSchema.parse(next.site),
+        site.siteKey,
+      );
+    }
+    if (Object.keys(blobs).length > 0) await browser.storage.local.set(blobs);
+  };
+  return indexQueue(() =>
+    personalDataQueue(() =>
+      conflictsQueue(() => (site ? getSitePayloadQueue(site.payloadStorageKey)(write) : write())),
+    ),
+  );
 }
 
 // --- Tier 3: Site payload ---

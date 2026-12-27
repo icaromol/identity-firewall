@@ -12,6 +12,7 @@ import { normalizeOrigin } from '../../shared/origin';
 import type { SubmissionEntry } from '../../shared/vault-schema';
 import { getAppSettings } from '../settings/storage';
 import { createSerialQueue } from '../vault/serialQueue';
+import { itemKey, stamp } from '../vault/stamps';
 import { readVaultIndex, updateVaultIndex, VaultLockedError } from '../vault/storage';
 
 const PENDING_KEY = 'if_pending_submissions_v1';
@@ -110,11 +111,17 @@ export function deleteRecords(origin: string | null): Promise<void> {
   const keep = (entry: { origin: string }) =>
     origin !== null && normalizeOrigin(entry.origin) !== origin;
   return enqueue(async () => {
-    await updateVaultIndex((draft) => ({
-      ...draft,
-      privacyLedger: draft.privacyLedger.filter(keep),
-      submissionHistory: draft.submissionHistory.filter(keep),
-    }));
+    await updateVaultIndex((draft) =>
+      stamp(
+        {
+          ...draft,
+          privacyLedger: draft.privacyLedger.filter(keep),
+          submissionHistory: draft.submissionHistory.filter(keep),
+        },
+        itemKey.records(origin),
+        { deleted: true },
+      ),
+    );
     // Entries still waiting for an unlock would bring the records back.
     await browser.storage.session.set({ [PENDING_KEY]: (await readPending()).filter(keep) });
   });

@@ -18,12 +18,14 @@
 // template binding, which Biome's <script>-only lint pass can't see,
 // hence the blanket ignore for this whole import block.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
-import { DatabaseBackup, ScrollText, Settings, Shield, UserRound } from '@lucide/vue';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { DatabaseBackup, GitMerge, ScrollText, Settings, Shield, UserRound } from '@lucide/vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
 import AliasList from '../../components/AliasList.vue';
+import BackupImport from '../../components/BackupImport.vue';
 import DataExposure from '../../components/DataExposure.vue';
+import ResolveDifferences from '../../components/ResolveDifferences.vue';
 import SavedLogins from '../../components/SavedLogins.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import UiButton from '../../components/ui/UiButton.vue';
@@ -48,6 +50,7 @@ import { useAliasStore } from '../../stores/alias.store';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
 import { useAppSettingsStore } from '../../stores/appSettings.store';
 import { useLogsStore } from '../../stores/logs.store';
+import { useMergeStore } from '../../stores/merge.store';
 import { usePersonalDataStore } from '../../stores/personalData.store';
 import { usePoliciesStore } from '../../stores/policies.store';
 import { useSavedLoginsStore } from '../../stores/savedLogins.store';
@@ -63,9 +66,9 @@ const appSettings = useAppSettingsStore();
 const policies = usePoliciesStore();
 const logs = useLogsStore();
 const aliasStore = useAliasStore();
+const merge = useMergeStore();
 
-type Tab = 'ledger' | 'personalData' | 'backup' | 'configuration';
-// biome-ignore lint/correctness/noUnusedVariables: read/written from <template> -- Biome only lints the <script> block, it can't see template usage.
+type Tab = 'ledger' | 'personalData' | 'backup' | 'differences' | 'configuration';
 const activeTab = ref<Tab>('ledger');
 
 // biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -73,8 +76,21 @@ const TABS: { value: Tab; label: string; icon: typeof ScrollText }[] = [
   { value: 'ledger', label: 'Who knows what about me', icon: ScrollText },
   { value: 'personalData', label: 'Personal data', icon: UserRound },
   { value: 'backup', label: 'Backup & recovery', icon: DatabaseBackup },
+  { value: 'differences', label: 'Resolve differences', icon: GitMerge },
   { value: 'configuration', label: 'Configuration', icon: Settings },
 ];
+
+// An import or a resolution can change anything the other tabs show.
+// biome-ignore lint/correctness/noUnusedVariables: called from <template>
+function refetchAll(): void {
+  fetchLedgerTab();
+  fetchPersonalDataTab();
+}
+
+// Another surface may have deleted or replaced something since the last look.
+watch(activeTab, (tab) => {
+  if (tab === 'differences') merge.fetchDivergences();
+});
 
 // Same local-reactive-copy pattern as the popup's own personalDataForm --
 // synced from the store once GET_PERSONAL_DATA resolves, so an in-progress
@@ -96,7 +112,11 @@ onVaultLock(() => {
 // event once the tab is reachable through that path too.
 function fetchPersonalDataTab(): void {
   personalData.fetchPersonalData().then(() => {
-    if (personalData.status === 'loaded') Object.assign(personalDataForm, personalData.data);
+    if (personalData.status === 'loaded') {
+      for (const key of Object.keys(personalDataForm))
+        delete personalDataForm[key as keyof PersonalData];
+      Object.assign(personalDataForm, personalData.data);
+    }
   });
   policies.fetchPolicies();
 }
@@ -109,7 +129,8 @@ function fetchLedgerTab(): void {
 
 const LOCAL_ONLY =
   'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
-const KEPT = 'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept.';
+const KEPT =
+  'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept, and which sites got a fake e-mail, so it stays the same.';
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
@@ -159,6 +180,7 @@ onMounted(() => {
   });
   fetchPersonalDataTab();
   appSettings.fetchAppSettings();
+  merge.fetchDivergences();
 });
 
 // Auto-lock is a <select>, not a UiToggle (unlike credentialSaveMode
@@ -457,6 +479,9 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       >
         <component :is="tab.icon" class="h-3.5 w-3.5" aria-hidden="true" />
         {{ tab.label }}
+        <span v-if="tab.value === 'differences' && merge.divergences.length > 0">
+          ({{ merge.divergences.length }})
+        </span>
       </button>
     </nav>
 
@@ -747,7 +772,19 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             Download backup
           </UiButton>
         </form>
+
+        <BackupImport @imported="refetchAll" />
       </div>
+    </section>
+
+    <section v-if="activeTab === 'differences'" class="mt-6 max-w-2xl">
+      <VaultOutdatedNotice v-if="vault.outdated" />
+      <VaultLockedNotice
+        v-else-if="vault.locked || !vault.initialized"
+        description="Sign in to see what differs."
+        @unlocked="merge.fetchDivergences()"
+      />
+      <ResolveDifferences v-else />
     </section>
 
     <section v-if="activeTab === 'configuration'" class="mt-6 max-w-6xl">

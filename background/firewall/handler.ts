@@ -1,5 +1,4 @@
 import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
-import { base64ToBytes } from '../../shared/bytes';
 import { getFieldKey } from '../../shared/fieldKey';
 import type {
   ClassifiedForm,
@@ -17,6 +16,7 @@ import type {
 } from '../../shared/vault-schema';
 import { addyStatus } from '../alias/handler';
 import { findSiteAlias, getOrCreateSiteAlias } from '../alias/storage';
+import { siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
 import { recordDisclosure } from '../policy/ledger';
 import { type PlannedFill, relayAutofill } from '../policy/relayAutofill';
@@ -37,10 +37,8 @@ async function loadPolicyContext() {
     aliasProviderConfigured: index.aliasProviderConfig.provider !== 'none',
     isHighTrustOrigin: (origin: string) =>
       getAutoSafeModeReason(origin) !== null || normalizedHighTrust.has(normalizeOrigin(origin)),
-    // Phase 5 M6 -- ADR-016's deterministic Synthetic derivation needs
-    // this. Extracted from the same already-fetched index, not a second
-    // read.
-    rootSecret: base64ToBytes(index.rootIdentity.rootSecretB64),
+    // ADR-016's Synthetic derivation needs this, per site (ADR-024).
+    siteSecret: (origin: string) => siteSecret(index, normalizeOrigin(origin)),
   };
 }
 
@@ -168,6 +166,7 @@ export async function handleSubmitFieldDecisions(
   });
 
   const [personalData, policyContext] = await Promise.all([getPersonalData(), loadPolicyContext()]);
+  const own = policyContext.siteSecret(origin);
   const fills: PlannedFill[] = [];
   const requestedFields: PersonalDataFieldName[] = [];
   const deniedFields: PersonalDataFieldName[] = [];
@@ -209,7 +208,8 @@ export async function handleSubmitFieldDecisions(
             responseType,
             personalData,
             normalizeOrigin(origin),
-            policyContext.rootSecret,
+            own.rootSecret,
+            own.salt,
           );
     // SECURITY-SENSITIVE LOG CALL -- this log() call sits 6 lines from the
     // real disclosed value (`value`, above). It must NEVER be changed to

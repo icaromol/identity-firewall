@@ -5,7 +5,9 @@
 
 import { normalizeOrigin } from '../../shared/origin';
 import type { PersonalDataFieldName, PolicyRule, PolicyScope } from '../../shared/vault-schema';
+import { itemKey, stamp } from '../vault/stamps';
 import { readVaultIndex, updateVaultIndexWithResult } from '../vault/storage';
+import { forgetConflicts } from '../vault/writes';
 
 // Two scopes are "the same rule slot" when they're both global, or both
 // origin-scoped for the same normalized origin -- used to decide whether
@@ -17,6 +19,9 @@ function scopesMatch(a: PolicyScope, b: PolicyScope): boolean {
   }
   return true;
 }
+
+const ruleKey = (scope: PolicyScope, fieldType: PersonalDataFieldName) =>
+  itemKey.rule(scope.kind === 'origin' ? scope.origin : null, fieldType);
 
 export async function getPolicies(): Promise<PolicyRule[]> {
   return (await readVaultIndex()).policies;
@@ -32,20 +37,30 @@ export function setPolicy(rule: PolicyRule): Promise<PolicyRule[]> {
       (p) => !(scopesMatch(p.scope, rule.scope) && p.fieldType === rule.fieldType),
     );
     const policies = [...withoutExisting, rule];
-    return { next: { ...draft, policies }, result: policies };
+    const previous = draft.policies.find(
+      (p) => scopesMatch(p.scope, rule.scope) && p.fieldType === rule.fieldType,
+    );
+    const next = { ...draft, policies };
+    if (previous?.action === rule.action) return { next, result: policies };
+    const key = ruleKey(rule.scope, rule.fieldType);
+    return { next: stamp(next, key, { replaced: previous !== undefined }), result: policies };
   });
 }
 
-export function deletePolicy(
+export async function deletePolicy(
   scope: PolicyScope,
   fieldType: PersonalDataFieldName,
 ): Promise<PolicyRule[]> {
-  return updateVaultIndexWithResult((draft) => {
+  const remaining = await updateVaultIndexWithResult((draft) => {
     const policies = draft.policies.filter(
       (p) => !(scopesMatch(p.scope, scope) && p.fieldType === fieldType),
     );
-    return { next: { ...draft, policies }, result: policies };
+    const next = { ...draft, policies };
+    if (policies.length === draft.policies.length) return { next, result: policies };
+    return { next: stamp(next, ruleKey(scope, fieldType), { deleted: true }), result: policies };
   });
+  await forgetConflicts(ruleKey(scope, fieldType));
+  return remaining;
 }
 
 export async function getHighTrustOrigins(): Promise<string[]> {
@@ -63,6 +78,13 @@ export function setHighTrustOrigin(origin: string, isHighTrust: boolean): Promis
   return updateVaultIndexWithResult((draft) => {
     const withoutOrigin = draft.highTrustOrigins.filter((o) => normalizeOrigin(o) !== normalized);
     const highTrustOrigins = isHighTrust ? [...withoutOrigin, normalized] : withoutOrigin;
-    return { next: { ...draft, highTrustOrigins }, result: highTrustOrigins };
+    const next = { ...draft, highTrustOrigins };
+    if (highTrustOrigins.length === draft.highTrustOrigins.length) {
+      return { next, result: highTrustOrigins };
+    }
+    return {
+      next: stamp(next, itemKey.trust(normalized), { deleted: !isHighTrust }),
+      result: highTrustOrigins,
+    };
   });
 }

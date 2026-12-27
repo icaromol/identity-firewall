@@ -1,20 +1,37 @@
+import type { Browser } from 'wxt/browser';
 import type {
   AddPasskeyMessage,
   CreateRootIdentityMessage,
+  Divergence,
+  DivergenceSecrets,
   ExportVaultBackupMessage,
   ExportVaultBackupResponse,
+  GetDivergencesMessage,
+  ImportBackupMessage,
+  MergeChange,
+  PreviewBackupImportMessage,
   RemovePasskeyMessage,
+  ResolveDivergencesMessage,
   RestoreVaultBackupMessage,
   RestoreVaultBackupResponse,
+  RevealDivergenceMessage,
   VaultLockMessage,
   VaultStatusMessage,
   VaultStatusResponse,
   VaultUnlockMessage,
   VerifyPassphraseMessage,
 } from '../../shared/messages';
+import { assertExtensionPage } from '../extensionPageGuard';
 import { log } from '../logging/handler';
 import { flushPendingSubmissions } from '../policy/submissions';
 import { exportVaultBackup, restoreVaultBackup } from './export';
+import {
+  importBackup,
+  listDivergences,
+  previewBackupImport,
+  resolveDivergences,
+  revealDivergence,
+} from './importBackup';
 import { addPasskey, removePasskey, verifyPassphrase } from './keyring';
 import { createRootIdentity } from './setup';
 import {
@@ -31,6 +48,10 @@ import { lockVault, unlockVault } from './unlock';
 // (Step 4) now writes the INDEX tier, so the old whole-blob key is never
 // written anymore, and this would have permanently reported
 // initialized: false for every vault ever created.
+interface Context {
+  sender: Browser.runtime.MessageSender;
+}
+
 export async function handleVaultStatus(
   _message: VaultStatusMessage,
 ): Promise<VaultStatusResponse> {
@@ -81,6 +102,46 @@ export async function handleRestoreVaultBackup(
     message.payload.newPassphrase,
   );
   return {};
+}
+
+export async function handlePreviewBackupImport(
+  message: PreviewBackupImportMessage,
+  ctx: Context,
+): Promise<MergeChange[]> {
+  assertExtensionPage(ctx.sender);
+  return previewBackupImport(message.payload.bundle, message.payload.backupPassphrase);
+}
+
+export async function handleImportBackup(
+  message: ImportBackupMessage,
+  ctx: Context,
+): Promise<void> {
+  assertExtensionPage(ctx.sender);
+  await importBackup(message.payload.bundle, message.payload.backupPassphrase);
+}
+
+export async function handleGetDivergences(
+  _message: GetDivergencesMessage,
+  ctx: Context,
+): Promise<Divergence[]> {
+  assertExtensionPage(ctx.sender);
+  return listDivergences();
+}
+
+export async function handleRevealDivergence(
+  message: RevealDivergenceMessage,
+  ctx: Context,
+): Promise<DivergenceSecrets> {
+  assertExtensionPage(ctx.sender);
+  return revealDivergence(message.payload.id);
+}
+
+export async function handleResolveDivergences(
+  message: ResolveDivergencesMessage,
+  ctx: Context,
+): Promise<void> {
+  assertExtensionPage(ctx.sender);
+  await resolveDivergences(message.payload.ids, message.payload.use);
 }
 
 export async function handleVerifyPassphrase(

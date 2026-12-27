@@ -57,6 +57,8 @@ export interface AutoApplyContext {
   // vault index this context's other fields come from -- no extra storage
   // read.
   rootSecret: Uint8Array;
+  /** The salt that goes with rootSecret, when the site came from an import. */
+  salt?: Uint8Array;
 }
 
 export async function computeAutoApply(
@@ -71,6 +73,7 @@ export async function computeAutoApply(
     aliasProviderConfigured,
     autoFillReal,
     rootSecret,
+    salt,
     siteAlias,
   } = context;
 
@@ -166,6 +169,7 @@ export async function computeAutoApply(
       personalData,
       normalizeOrigin(origin),
       rootSecret,
+      salt,
     );
     if (value === null) {
       deniedFields.push(r.field.fieldType);

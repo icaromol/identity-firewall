@@ -121,7 +121,7 @@ function toCredentialDescriptors(credentialIds: string[]): PublicKeyCredentialDe
 
 // A file read from disk is arbitrary, possibly hand-edited content: validated
 // here so the user gets a readable message before anything is sent.
-async function parseAndValidateBundleFile(file: File): Promise<VaultBackupBundle> {
+export async function parseAndValidateBundleFile(file: File): Promise<VaultBackupBundle> {
   const text = await file.text();
   let parsed: unknown;
   try {

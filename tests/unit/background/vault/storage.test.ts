@@ -22,8 +22,6 @@ import {
   readVaultIndex,
   setCachedUnlockKey,
   updateKeyring,
-  updatePersonalDataBlob,
-  updatePersonalDataBlobWithResult,
   updateSitePayload,
   updateSitePayloadWithResult,
   updateVaultIndex,
@@ -238,7 +236,7 @@ describe('vault storage', () => {
     });
   });
 
-  describe('initializePersonalDataBlob / readPersonalDataBlob / updatePersonalDataBlob', () => {
+  describe('initializePersonalDataBlob / readPersonalDataBlob', () => {
     it('throws VaultLockedError from readPersonalDataBlob when no key is cached', async () => {
       await expect(readPersonalDataBlob()).rejects.toThrow(VaultLockedError);
     });
@@ -260,31 +258,6 @@ describe('vault storage', () => {
       await expect(initializePersonalDataBlob({}, key)).rejects.toThrow(
         VaultAlreadyInitializedError,
       );
-    });
-
-    it('persists a mutation made through updatePersonalDataBlob', async () => {
-      const bits = randomBytes(32);
-      const key = await generateAesGcmKeyFromBits(bits);
-      await initializePersonalDataBlob({}, key);
-      await setCachedUnlockKey(bits);
-
-      await updatePersonalDataBlob((draft) => ({ ...draft, email: 'alice@example.com' }));
-
-      expect((await readPersonalDataBlob()).email).toBe('alice@example.com');
-    });
-
-    it('updatePersonalDataBlobWithResult returns the mutator-captured result', async () => {
-      const bits = randomBytes(32);
-      const key = await generateAesGcmKeyFromBits(bits);
-      await initializePersonalDataBlob({}, key);
-      await setCachedUnlockKey(bits);
-
-      const result = await updatePersonalDataBlobWithResult((draft) => ({
-        next: { ...draft, name: 'Bob' },
-        result: 'captured-value',
-      }));
-      expect(result).toBe('captured-value');
-      expect((await readPersonalDataBlob()).name).toBe('Bob');
     });
   });
 

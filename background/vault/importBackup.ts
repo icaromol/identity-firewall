@@ -1,0 +1,171 @@
+// Importing a backup into the vault that already exists, and the screen that
+// settles what differed (ADR-024).
+
+import { base64ToBytes } from '../../shared/bytes';
+import type {
+  Divergence,
+  DivergenceSecrets,
+  MergeChange,
+  VaultBackupBundle,
+} from '../../shared/messages';
+import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
+import type { Conflict, SiteRoot } from '../../shared/vault-schema';
+import { generateSyntheticValue } from '../firewall/syntheticGenerator';
+import { deriveServiceIdentityKeypair } from '../identity/derive';
+import { openBackup } from './export';
+import {
+  addVersions,
+  conflictId,
+  defaultRoot,
+  describeChanges,
+  describeItem,
+  mergeVaults,
+  resolveConflicts,
+  type VaultSnapshot,
+} from './merge';
+import { readSnapshot, transformVault } from './snapshot';
+
+export async function previewBackupImport(
+  bundle: VaultBackupBundle,
+  backupPassphrase: string,
+): Promise<MergeChange[]> {
+  const incoming = await openBackup(bundle, backupPassphrase);
+  const local = addVersions(await readSnapshot(), () => crypto.randomUUID());
+  return describeChanges(local, mergeVaults(local, incoming));
+}
+
+// Each site's public key follows the root that site uses.
+async function withIdentifiers(snapshot: VaultSnapshot): Promise<VaultSnapshot> {
+  const entries = await Promise.all(
+    Object.entries(snapshot.index.serviceIdentities).map(async ([origin, meta]) => {
+      const root = snapshot.index.siteRoots?.[origin] ?? defaultRoot(snapshot);
+      const { identifierB64 } = await deriveServiceIdentityKeypair(
+        base64ToBytes(root.rootSecretB64),
+        origin as CanonicalOrigin,
+        base64ToBytes(root.saltB64),
+      );
+      return [origin, { ...meta, identifierB64 }] as const;
+    }),
+  );
+  return {
+    ...snapshot,
+    index: { ...snapshot.index, serviceIdentities: Object.fromEntries(entries) },
+  };
+}
+
+export async function importBackup(
+  bundle: VaultBackupBundle,
+  backupPassphrase: string,
+): Promise<void> {
+  // Decrypted and validated in full before anything is read for writing.
+  const incoming = await openBackup(bundle, backupPassphrase);
+  await transformVault((local) =>
+    withIdentifiers(
+      mergeVaults(
+        addVersions(local, () => crypto.randomUUID()),
+        incoming,
+      ),
+    ),
+  );
+}
+
+async function fakeEmail(origin: string, root: SiteRoot): Promise<string> {
+  return generateSyntheticValue(
+    'email',
+    normalizeOrigin(origin),
+    base64ToBytes(root.rootSecretB64),
+    base64ToBytes(root.saltB64),
+  );
+}
+
+// Never a password, never an API key.
+async function summarize(item: Conflict['item']): Promise<string> {
+  switch (item.type) {
+    case 'login':
+      return item.value.kind === 'passkey'
+        ? 'passkey'
+        : `user: ${item.value.username ?? '(no username)'}`;
+    case 'alias':
+      return `${item.value.value}${item.value.active ? '' : ' (disabled)'}`;
+    case 'identity':
+      return fakeEmail(item.origin, item.value);
+    case 'addy':
+      return item.value.domain ?? 'connected account';
+    default:
+      return item.value;
+  }
+}
+
+function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict['item'] | null {
+  const { index, personalData, sitePayloads } = snapshot;
+  switch (other.type) {
+    case 'login': {
+      const value = sitePayloads[other.origin]?.credentials.find(
+        (c) => c.kind === other.value.kind,
+      );
+      return value ? { ...other, value } : null;
+    }
+    case 'alias': {
+      const value = sitePayloads[other.origin]?.aliases.find((a) => a.field === other.value.field);
+      return value ? { ...other, value } : null;
+    }
+    case 'personal': {
+      const value = personalData[other.field];
+      return value ? { ...other, value } : null;
+    }
+    case 'rule': {
+      const rule = index.policies.find(
+        (p) =>
+          p.fieldType === other.field &&
+          (p.scope.kind === 'origin' ? p.scope.origin : null) === other.origin,
+      );
+      return rule ? { ...other, value: rule.action } : null;
+    }
+    case 'identity':
+      return { ...other, value: index.siteRoots?.[other.origin] ?? defaultRoot(snapshot) };
+    case 'addy':
+      return index.aliasProviderConfig.provider === 'none'
+        ? null
+        : { ...other, value: index.aliasProviderConfig };
+  }
+}
+
+export async function listDivergences(): Promise<Divergence[]> {
+  const snapshot = await readSnapshot();
+  const list = await Promise.all(
+    snapshot.conflicts.map(async (conflict) => {
+      const current = currentItem(snapshot, conflict.item);
+      if (!current) return [];
+      return [
+        {
+          id: conflictId(conflict),
+          label: describeItem(conflict.item),
+          local: await summarize(current),
+          other: await summarize(conflict.item),
+          hasPassword: conflict.item.type === 'login' && conflict.item.value.kind === 'password',
+        },
+      ];
+    }),
+  );
+  return list.flat().sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** Both passwords of one difference, asked for by the user's click. */
+export async function revealDivergence(id: string): Promise<DivergenceSecrets> {
+  const snapshot = await readSnapshot();
+  const conflict = snapshot.conflicts.find((c) => conflictId(c) === id);
+  const current = conflict && currentItem(snapshot, conflict.item);
+  if (
+    conflict?.item.type !== 'login' ||
+    conflict.item.value.kind !== 'password' ||
+    current?.type !== 'login' ||
+    current.value.kind !== 'password'
+  ) {
+    throw new Error('That difference is no longer there.');
+  }
+  return { local: current.value.password, other: conflict.item.value.password };
+}
+
+export async function resolveDivergences(ids: string[], use: 'local' | 'other'): Promise<void> {
+  await transformVault((snapshot) => withIdentifiers(resolveConflicts(snapshot, ids, use)));
+}

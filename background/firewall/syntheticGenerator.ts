@@ -35,8 +35,9 @@ async function deriveSyntheticToken(
   rootSecret: Uint8Array,
   origin: CanonicalOrigin,
   fieldType: keyof PersonalData,
+  salt?: Uint8Array,
 ): Promise<string> {
-  const fixedAppSalt = await getOrCreateFixedAppSalt();
+  const fixedAppSalt = salt ?? (await getOrCreateFixedAppSalt());
   const infoBytes = new TextEncoder().encode(`synthetic:${normalizeOrigin(origin)}:${fieldType}`);
   const bits = await deriveHkdfBits(rootSecret, fixedAppSalt, infoBytes, 32);
   return Array.from(bits, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -54,6 +55,7 @@ export async function generateSyntheticValue(
   fieldType: keyof PersonalData,
   origin: CanonicalOrigin,
   rootSecret: Uint8Array,
+  salt?: Uint8Array,
 ): Promise<string> {
   switch (fieldType) {
     case 'name':
@@ -62,7 +64,7 @@ export async function generateSyntheticValue(
       // .invalid is the RFC 2606 reserved TLD -- guaranteed
       // non-deliverable, so a Synthetic email can never accidentally
       // route to a real domain.
-      const token = await deriveSyntheticToken(rootSecret, origin, fieldType);
+      const token = await deriveSyntheticToken(rootSecret, origin, fieldType, salt);
       return `synthetic.${token}@example.invalid`;
     }
     case 'phone':

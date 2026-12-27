@@ -1,0 +1,56 @@
+# ADR-024: Importing a backup merges it into the existing vault
+
+## Status
+
+Accepted.
+
+## Context
+
+A backup could only be restored into an empty vault. People with two installs need to join
+them, including vaults created separately, which have different root secrets and salts and so
+produce different fake values and site keys for the same site.
+
+## Decision
+
+- **One pure function** (`background/vault/merge.ts`) joins two decrypted vaults. It has no
+  storage, clock or randomness, and is idempotent. A later sync is expected to use it.
+- **Times and version names, not values.** The index records when each item was written or
+  deleted, and a random name for the version written. A deletion removes the other side's item
+  unless that item was written after it. When a value is replaced, deleted or rejected, that
+  version's name is remembered, so an older copy loses instead of coming back. Rejecting one
+  version drops that one only: any other value is listed. Nothing remembered is derived from a
+  password or personal data.
+- **A choice is a new version.** Resolving a difference gives the chosen value a new name,
+  whichever side it came from. The other device may have rejected the old name, and keeping it
+  would let a later import overwrite the chosen value without asking. If two devices choose
+  opposite values, the difference is listed again. A site's root that was never chosen is named
+  by its salt, which is random.
+- **Names are stable.** Items written before versions had names get one before the first export.
+  In a file with none, they take the file's random IV, so importing it again names them the same.
+- **One write for a value and its time.** Saving or deleting a login, alias or personal data
+  writes the value, its stamp and the dropped differences in a single `storage.local.set`,
+  holding the queues in the import's order.
+- **A damaged or hostile file is refused whole**, before anything is read for writing: a site
+  entry filed under another site, an origin that is not canonical, a secret or salt that is not
+  32 bytes of base64, or a change time more than 24 hours ahead of this device's clock.
+- **Both values are kept** when they differ and neither replaced the other: logins, aliases,
+  personal data, rules, the addy.io account. This device's is used until the user picks. The
+  alternatives live in their own encrypted blob, because they can hold passwords.
+- **A site keeps its root.** The vault keeps one default secret and, per site, another root and
+  salt for sites that arrived with one (`siteRoots`). A site given a synthetic e-mail by only one
+  side uses that side's root. Given one by both, it is a difference like any other. The list of
+  those sites (`syntheticSites`) survives "delete records"; without it, deleting the records
+  would let an import move the value.
+- **One write.** The import holds every write queue, then writes index, personal data,
+  differences and all site payloads in a single `storage.local.set`. Preview writes nothing.
+- Only the extension's own pages may import, list, reveal or resolve.
+
+## Consequences
+
+- Backups carry the change times, version names, extra roots and unresolved differences.
+- The first export of items with no version name writes to the vault.
+- A site still holds one login: choosing between two accounts drops one.
+- Ordering depends on device clocks. A clock more than 24 hours ahead produces files that
+  other devices refuse, including for restore.
+- A vault with many sites is rewritten whole on each import or resolution, within the
+  browser's `storage.local` quota: over it, the write fails and nothing changes.

@@ -1,11 +1,13 @@
 // Reads/writes the top-level PersonalData tier (ADR-015's Tier 2, its own
 // storage key, if_vault_personal_data_v1) via vault/storage.ts's
-// readPersonalDataBlob/updatePersonalDataBlobWithResult -- one write path,
+// readPersonalDataBlob/updateTiers -- one write path,
 // same convention as every other capability module.
 
 import { stripUndefinedValues } from '../../../shared/patch';
-import type { PersonalData } from '../../../shared/vault-schema';
-import { readPersonalDataBlob, updatePersonalDataBlobWithResult } from '../storage';
+import { type PersonalData, PersonalDataFieldNameSchema } from '../../../shared/vault-schema';
+import { itemKey, stamp } from '../stamps';
+import { readPersonalDataBlob, updateTiers } from '../storage';
+import { conflictsWithout } from '../writes';
 
 export async function getPersonalData(): Promise<PersonalData> {
   return readPersonalDataBlob();
@@ -24,8 +26,24 @@ export async function getPersonalData(): Promise<PersonalData> {
 export async function setPersonalData(patch: PersonalData): Promise<PersonalData> {
   const cleanPatch = stripUndefinedValues(patch) as PersonalData;
 
-  return updatePersonalDataBlobWithResult((draft) => {
-    const merged = { ...draft, ...cleanPatch };
-    return { next: merged, result: merged };
+  let saved: PersonalData = {};
+  await updateTiers(null, ({ index, personalData, conflicts }) => {
+    saved = { ...personalData, ...cleanPatch };
+    let next = index;
+    const cleared: string[] = [];
+    for (const field of PersonalDataFieldNameSchema.options) {
+      const previous = personalData[field] ?? '';
+      const value = saved[field] ?? '';
+      if (previous === value) continue;
+      const key = itemKey.personal(field);
+      if (!value) cleared.push(key);
+      next = stamp(next, key, value ? { replaced: previous !== '' } : { deleted: true });
+    }
+    return {
+      personalData: saved,
+      ...(next !== index && { index: next }),
+      ...(cleared.length > 0 && { conflicts: conflictsWithout(conflicts, cleared) }),
+    };
   });
+  return saved;
 }

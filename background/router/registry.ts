@@ -50,8 +50,13 @@ import {
   handleAddPasskey,
   handleCreateRootIdentity,
   handleExportVaultBackup,
+  handleGetDivergences,
+  handleImportBackup,
+  handlePreviewBackupImport,
   handleRemovePasskey,
+  handleResolveDivergences,
   handleRestoreVaultBackup,
+  handleRevealDivergence,
   handleVaultLock,
   handleVaultStatus,
   handleVaultUnlock,
@@ -241,6 +246,26 @@ export const registry: Registry = {
   RESTORE_VAULT_BACKUP: {
     capability: 'vault',
     handle: (message) => handleRestoreVaultBackup(message),
+  },
+  PREVIEW_BACKUP_IMPORT: {
+    capability: 'vault',
+    handle: (message, ctx) => handlePreviewBackupImport(message, ctx),
+  },
+  IMPORT_BACKUP: {
+    capability: 'vault',
+    handle: (message, ctx) => handleImportBackup(message, ctx),
+  },
+  GET_DIVERGENCES: {
+    capability: 'vault',
+    handle: (message, ctx) => handleGetDivergences(message, ctx),
+  },
+  REVEAL_DIVERGENCE: {
+    capability: 'vault',
+    handle: (message, ctx) => handleRevealDivergence(message, ctx),
+  },
+  RESOLVE_DIVERGENCES: {
+    capability: 'vault',
+    handle: (message, ctx) => handleResolveDivergences(message, ctx),
   },
   GET_POLICIES: {
     capability: 'policy',
