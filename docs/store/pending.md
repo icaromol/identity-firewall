@@ -7,7 +7,6 @@ None of these was changed here. Each needs the maintainer's decision.
 | Item | Store | Detail |
 | --- | --- | --- |
 | Version is `0.0.0` | both | Chrome rejects a version made only of zeros (<https://developer.chrome.com/docs/extensions/reference/manifest/version>) |
-| No code asking for the optional data permissions | AMO | `data_collection_permissions` is set with an `optional` list ([firefox-amo.md](firefox-amo.md)), but nothing calls `permissions.request({ data_collection })` when the user connects addy.io |
 | Screenshots | both | Chrome needs at least one |
 
 ## Should be fixed

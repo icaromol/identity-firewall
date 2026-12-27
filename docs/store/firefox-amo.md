@@ -84,7 +84,7 @@ Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and ch
   - Nothing is sent unless the user connects addy.io, hence `required: none`.
   - `authenticationInfo`: the addy.io API key, sent with each request.
   - `browsingActivity`: the site's address, saved as the alias description.
-  - Optional data permissions are not granted by default. The extension has to request them with `permissions.request({ data_collection: [...] })` when the user connects addy.io. That code does not exist yet, so the optional permissions are declared but never granted.
+  - Optional data permissions are not granted by default. The extension requests them with `permissions.request({ origins, data_collection })` when the user presses Authorise for addy.io: one call, so the origin and both data permissions share the same click. Without the data permissions on Firefox, addy.io counts as not authorised, and disconnecting removes both. Chrome requests only the origin.
 - **`strict_min_version` 140.** Below it Firefox has no built-in consent screen and the extension would need its own.
 - **Open question.** Filling a form hands values to the web site the user is on, at the user's direction. This draft does not count it as collection by the add-on. A stricter reading would add `personallyIdentifyingInfo` and `authenticationInfo` to `required`.
 

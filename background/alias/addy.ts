@@ -3,7 +3,7 @@
 
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
-import { ADDY_API, ADDY_PERMISSION } from '../../shared/addy';
+import { ADDY_API, addyPermission } from '../../shared/addy';
 
 const TIMEOUT_MS = 15_000;
 // addy.io rejects a longer `filter[search]` with HTTP 422.
@@ -35,7 +35,7 @@ const STATUS_MESSAGES: Record<number, string> = {
 };
 
 async function call(apiKey: string, path: string, init: RequestInit = {}): Promise<unknown> {
-  if (!(await browser.permissions.contains(ADDY_PERMISSION))) {
+  if (!(await browser.permissions.contains(addyPermission()))) {
     throw new Error('Access to app.addy.io is not allowed. Connect addy.io again.');
   }
   let response: Response;

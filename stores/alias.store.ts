@@ -3,7 +3,7 @@
 
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
-import { ADDY_PERMISSION } from '../shared/addy';
+import { addyPermission } from '../shared/addy';
 import type { AddyStatus, ExtensionMessage, MessageResponse, SiteAlias } from '../shared/messages';
 import { onVaultLock } from '../shared/vaultLock';
 
@@ -55,7 +55,7 @@ export const useAliasStore = defineStore('alias', {
     },
 
     async checkPermission(): Promise<void> {
-      this.permitted = await browser.permissions.contains(ADDY_PERMISSION);
+      this.permitted = await browser.permissions.contains(addyPermission());
     },
 
     // The permission may be granted or removed in another page. Returns the
@@ -71,10 +71,11 @@ export const useAliasStore = defineStore('alias', {
     },
 
     // Call straight from a click: the browser only shows the permission
-    // prompt while the user gesture is still live.
+    // prompt while the user gesture is still live, so the origin and, on
+    // Firefox, the data collection go in one request.
     async authorise(): Promise<boolean> {
       this.error = null;
-      this.permitted = await browser.permissions.request(ADDY_PERMISSION);
+      this.permitted = await browser.permissions.request(addyPermission());
       if (!this.permitted) {
         this.error =
           'Access to app.addy.io was not granted. The extension cannot reach your addy.io account without it. Press Authorise to try again.';

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
-import { ADDY_PERMISSION } from './shared/addy';
+import { ADDY_DATA_COLLECTION, ADDY_ORIGINS } from './shared/addy';
 
 // See https://wxt.dev/api/config.html
 // Permissions are kept minimal on purpose — see docs/security-model.md
@@ -51,8 +51,8 @@ export default defineConfig({
       'Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.',
     permissions: ['storage', 'activeTab', 'idle'],
     ...(manifestVersion === 3
-      ? { optional_host_permissions: ADDY_PERMISSION.origins }
-      : { optional_permissions: ADDY_PERMISSION.origins }),
+      ? { optional_host_permissions: ADDY_ORIGINS }
+      : { optional_permissions: ADDY_ORIGINS }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
@@ -60,7 +60,7 @@ export default defineConfig({
           strict_min_version: '140.0',
           data_collection_permissions: {
             required: ['none'],
-            optional: ['authenticationInfo', 'browsingActivity'],
+            optional: ADDY_DATA_COLLECTION,
           },
         },
       },

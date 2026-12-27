@@ -239,7 +239,7 @@ test('Configuration follows the addy.io permission being granted and removed els
     inBrowser(
       `const [id, method, done] = arguments;
       const { ExtensionPermissions } = ChromeUtils.importESModule('resource://gre/modules/ExtensionPermissions.sys.mjs');
-      ExtensionPermissions[method](id, { permissions: [], origins: ['https://app.addy.io/*'] }, WebExtensionPolicy.getByID(id).extension).then(() => done());`,
+      ExtensionPermissions[method](id, { permissions: [], origins: ['https://app.addy.io/*'], data_collection: ['authenticationInfo', 'browsingActivity'] }, WebExtensionPolicy.getByID(id).extension).then(() => done());`,
       addonId,
       method,
     );
@@ -254,7 +254,7 @@ test('with addy.io connected, a refused alias leaves only the e-mail empty', asy
   await inBrowser(
     `const [id, done] = arguments;
     const { ExtensionPermissions } = ChromeUtils.importESModule('resource://gre/modules/ExtensionPermissions.sys.mjs');
-    ExtensionPermissions.add(id, { permissions: [], origins: ['https://app.addy.io/*'] }, WebExtensionPolicy.getByID(id).extension).then(() => done());`,
+    ExtensionPermissions.add(id, { permissions: [], origins: ['https://app.addy.io/*'], data_collection: ['authenticationInfo', 'browsingActivity'] }, WebExtensionPolicy.getByID(id).extension).then(() => done());`,
     addonId,
   );
   await driver.get(extensionUrl);
