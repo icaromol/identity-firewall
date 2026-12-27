@@ -17,6 +17,7 @@ import {
   handleDisableAlias,
   handleGetAliases,
 } from '../alias/handler';
+import { assertExtensionPage } from '../extensionPageGuard';
 import { handleInPageFillAll } from '../firewall/fillAll';
 import { handleGetPendingRequest, handleSubmitFieldDecisions } from '../firewall/handler';
 import { handleGetInPageFields, handleInPageFill } from '../firewall/inPage';
@@ -155,7 +156,11 @@ export const registry: Registry = {
   },
   SUBMIT_FIELD_DECISIONS: {
     capability: 'firewall',
-    handle: (message) => handleSubmitFieldDecisions(message),
+    // It can write real data, so only the popup may send it (ADR-029).
+    handle: async (message, ctx) => {
+      assertExtensionPage(ctx.sender);
+      return handleSubmitFieldDecisions(message);
+    },
   },
   GET_IN_PAGE_FIELDS: {
     capability: 'firewall',

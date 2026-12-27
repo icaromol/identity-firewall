@@ -114,15 +114,21 @@ A content script runs on every `http` and `https` page. It reads:
 
 Once a vault exists, it also draws a small button beside each field it recognizes, inside a
 closed shadow root the page cannot read. The page can see that the button is there, and so
-that the extension is installed and which of its fields it recognized. The menu never holds a
-value: the one you choose is sent by the extension's background process to that tab only after
-it checks the tab's address, and written only into that field.
+that the extension is installed and which of its fields it recognized. The buttons and their
+menus are the same whatever you have saved. The menu names the data it would fill and never holds
+a value. It offers only an alias or a fake value: the one you choose is sent by the extension's
+background process to that tab only after it checks the tab's address, and written only into that
+field. No button in the page writes real data, and the background process refuses such a request;
+a real value you ask for is written from the toolbar button's popup. The automatic fill is apart
+from this: with "Fill real data automatically" on (off by default), it writes real values as the
+page loads.
 
-It also draws a "Fill with ID Firewall" button above each such form. One click on it writes,
-into the form's visible fields, what your rules and your default behaviour would preselect in
-the popup, never a national ID. The extension then lists in the page which field labels it
-filled, which failed and which required fields you must fill by hand. No value is in that
-list, and the Privacy Ledger records the fill like any other.
+It also draws a "Fill with ID Firewall" button above each such form. One click on it writes, into
+the form's visible fields, the fake values and aliases your rules and your default behaviour would
+preselect in the popup. A field whose answer is real data, and a national ID, are left empty. The
+extension then lists in the page which field labels it filled, which failed, which were left for
+you to fill from the toolbar button and which required fields you must fill by hand. No value is
+in that list, and the Privacy Ledger records the fill like any other.
 
 It writes into the form fields only the values you approved, or that your rules and
 settings allow.

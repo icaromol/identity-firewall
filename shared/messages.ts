@@ -166,7 +166,8 @@ export type GetSubmissionHistoryResponse = SubmissionEntry[];
 
 // The buttons beside each field (ADR-029). Accepted only from a content script
 // in the top frame of a tab showing `origin`.
-export const InPageChoiceSchema = z.enum(['real', 'alias', 'synthetic']);
+// No Real: a real value is only written from the toolbar button's popup (ADR-029).
+export const InPageChoiceSchema = z.enum(['alias', 'synthetic']);
 export type InPageChoice = z.infer<typeof InPageChoiceSchema>;
 
 export const GetInPageFieldsMessageSchema = z.object({
@@ -178,7 +179,11 @@ export type GetInPageFieldsMessage = z.infer<typeof GetInPageFieldsMessageSchema
 export interface InPageField {
   formIndex: number;
   key: string; // shared/fieldKey.ts's getFieldKey
-  choices: InPageChoice[]; // empty while the vault is locked
+  // Empty while the vault is locked, and for a highly sensitive field.
+  choices: InPageChoice[];
+  // Which data this is, and its name for the menu. Never a value.
+  data: string;
+  name: string;
 }
 export interface GetInPageFieldsResponse {
   vault: 'missing' | 'locked' | 'unlocked';
@@ -192,6 +197,8 @@ export const InPageFillMessageSchema = z.object({
     origin: z.string(),
     form: DetectedFormSchema,
     key: z.string(),
+    // What the menu named: a field that now reads as other data is refused.
+    data: z.string(),
     choice: InPageChoiceSchema,
   }),
 });
@@ -215,6 +222,8 @@ export interface InPageFillAllResponse {
   failed: string[];
   byHand: string[];
   aliasError?: string;
+  /** Left empty: the answer is real data, which no button in the page writes. */
+  useIcon: string[];
 }
 
 // --- Popup -> Background ---

@@ -60,36 +60,47 @@ button, the choice and the field pass the visibility check
 
 - **A page can tell the extension is installed.** It sees the element that holds the buttons,
   where they are, so which of its fields were recognised, and when you click one. It cannot
-  read the menu, which never holds a value. It can remove or restyle the buttons, which only
-  stops them from working.
-- **A disguised button or menu.** An overlay with `pointer-events: none` or `inert` over the
-  button or the menu can show you something else while your click still lands on it. Look at
-  the menu before choosing.
-- **A button moved under your pointer.** A click on a button or a menu that moved or appeared
-  in the last half second is ignored, so clicking right after scrolling does nothing. A page
-  that moves a button earlier than that can still place it where you are about to click; the
-  menu then needs a second click.
+  read the menu, which never holds a value. It can remove, move or restyle the buttons, which
+  only stops them from working.
+- **No real data from the page.** The buttons offer Alias and Fake only. Real data is written
+  from the toolbar button's popup (or, if you turned on "Fill real data automatically", as the
+  page loads). The popup lists only the forms found when the page loaded, so a form the page added
+  later cannot get your real data from the extension; type it yourself.
+- **You can be tricked into filling an alias or a fake value.** The extension checks the button
+  once per animation frame and at the click, not what is actually painted, so a page written for
+  it can cover a button or a choice with something else and uncover it as your pointer arrives, or
+  lay a cover over it that lets the pointer through (`pointer-events: none` or `inert`). Your
+  click then counts. It can write an alias or a fake value, never a real one. The first alias of a
+  site is created on your addy.io account by that click.
+- **A button moved under your pointer.** A click on a button or a menu that moved, changed size,
+  was covered or appeared in the last half second is ignored, so clicking right after scrolling
+  does nothing. So is every click while the page keeps itself faded. A page that moves a button
+  earlier than that can still place it where you are about to click.
 - **Layout.** A button can cover a little of what is next to the field, sometimes the start of
   a neighbouring field, which the extension may then not fill. A field clipped by a scrolling
   box still shows its button outside the box. Inside a modal `<dialog>` or a popover the page
   shows in the browser's top layer, the buttons are covered and do nothing. They come last in
   the keyboard tab order.
-- **While the vault is locked**, custom fields have no button, and the menu only asks you to
-  unlock from the toolbar button.
-- **No Deny entry.** To send nothing, do not choose anything. A field with nothing to offer,
-  such as a national ID you have not saved, has no button.
+- **Custom fields have no button.** Answer them in the popup. A button on such a field offers
+  the profile field it looks like (a custom "Mother name" field may be offered a fake first name):
+  check the name the menu shows. With "Fill real data automatically" on, a page may notice that
+  a field a custom field claims was left empty.
+- **While the vault is locked**, the menu only asks you to unlock from the toolbar button.
+- **No Deny entry.** To send nothing, do not choose anything. A field with nothing to offer has
+  no button, except national ID, whose menu only sends you to the toolbar button.
 
 ## The button above a form
 
 "Fill with ID Firewall" ([ADR-030](adr/ADR-030-fill-all-button.md)) has the protections of the
 buttons beside the fields, with these differences:
 
-- **One click, no menu.** A page that moves the button under your pointer more than half a
-  second before you click gets it pressed. It then receives what your own rules and default
-  behaviour would have preselected: a fake value unless you chose Real, and never a national ID.
-- **You do not see the answers first.** Unlike the popup, the fill is not shown before it is
-  written. The panel under the button, the fields themselves and "What this site knows about
-  you" show afterwards what happened.
+- **One click, no menu.** A page that gets the button pressed without you meaning it receives
+  the fake values and aliases your rules and default behaviour would have preselected. It never
+  receives real data this way.
+- **A field set to Real stays empty.** The panel lists it for you to fill from the toolbar button,
+  even if you have saved no value for it, so the page cannot tell which you have saved.
+- **You do not see the answers first.** The panel under the button, the fields themselves and
+  "What this site knows about you" show afterwards what happened.
 - **A required field it leaves for you.** A field the extension does not recognise, a national ID,
   and any required field your rules or default behaviour answer with Deny or Ask (all of them on a
   safe-mode site) are listed as "fill by hand". An optional field is blocked as it is everywhere.
@@ -259,7 +270,7 @@ profile fields are answered; it does not affect capturing or filling a saved log
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
 - **More in-page interface.** Beside a field there is only the small button and its menu of
-  Real, Alias and Fake, and above a form the button that fills it. Saved logins, masked previews and auto-login are still in the popup
+  Alias and Fake, and above a form the button that fills it. Saved logins, masked previews and auto-login are still in the popup
   only, or not built.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
   create them. You can set rules per field type, for all sites.

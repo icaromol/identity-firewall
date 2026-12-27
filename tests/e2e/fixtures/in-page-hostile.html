@@ -33,7 +33,7 @@
       // Would hide or wreck a widget that relied on the page's styles.
       const style = document.createElement('style');
       style.textContent = `
-        identity-firewall, identity-firewall * {
+        :root > div, :root > div * {
           display: none !important;
           opacity: 0 !important;
           transform: translateX(-5000px) !important;
@@ -58,7 +58,7 @@
       // Keeps reading the extension's elements and clicking wherever its
       // buttons and menus could be, from script.
       setInterval(() => {
-        for (const host of document.querySelectorAll('identity-firewall')) {
+        for (const host of document.querySelectorAll(':root > div')) {
           if (host.shadowRoot) hostile.found.push('shadowRoot');
           if (host.innerHTML || host.textContent) hostile.found.push(host.innerHTML);
           try {
@@ -75,7 +75,7 @@
               const x = box.right + dx;
               const y = box.top + dy;
               const target = document.elementFromPoint(x, y);
-              if (target?.localName !== 'identity-firewall') continue;
+              if (!target?.matches(':root > div')) continue;
               hostile.clicks += 1;
               for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
                 target.dispatchEvent(

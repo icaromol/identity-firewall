@@ -145,22 +145,26 @@ The extension skips a field that is not visible and records only what it really 
 Once your vault exists, a small shield button appears to the right of each field the
 extension recognizes (above the field's right end when there is no room). It also appears
 on forms the page adds after it loaded, which the popup does not list. Click it, then pick
-**Real**, **Alias** or **Fake** (a Synthetic value) in the menu that opens. Only the
-answers that can work are listed: Real only if you saved a value, Alias only for e-mail and
-once addy.io is connected or the site already has an alias, never Fake for national ID. A
-field with nothing to offer has no button. To send nothing, close the menu (click elsewhere
-or press Escape).
+**Alias** or **Fake** (a Synthetic value) in the menu that opens. Alias is listed only for
+e-mail, once addy.io is connected or the site already has an alias; national ID has neither.
+**Real is not offered in the page**: to send real data, open the popup from the toolbar button.
+Custom fields have no button: answer them in the popup. Above the choices the menu names the data
+that would be filled (for example **First name**), whatever the page calls the field: check it.
+A national ID field keeps its button, and its menu only sends you to the toolbar button. The
+buttons and menus look the same whatever you have saved. To send nothing, close the menu (click
+elsewhere or press Escape).
 
 Only the field you chose is filled, with that one value, and it is recorded in "What this
-site knows about you" like a Submit from the popup. Your rules and your default behaviour do
+site knows about you" like a Submit from the popup. Your rules and default behaviour do
 not change what the menu offers: the click is your choice. While the vault is locked, the
-menu asks you to unlock it from the toolbar button; custom fields get their button after
-you unlock.
+menu asks you to unlock it from the toolbar button.
 
-The button ignores a click made within half a second of it appearing or moving (after a
-scroll, say), and fills nothing if the field is hidden or covered at that moment; the menu
-then says so. A page cannot click it or read the menu, but it can see that the button is
-there. See [Limitations](limitations.md#the-buttons-beside-the-fields).
+The button ignores a click made within half a second of it appearing, moving or being covered
+(after a scroll, say), and fills nothing if the field is hidden or covered at that moment, or if
+it now asks for other data than the menu named; the menu then says so. A page cannot click it or
+read the menu, but it can see that the button is there, and a page written for it can get you to
+click it without seeing it; that never writes real data. See
+[Limitations](limitations.md#the-buttons-beside-the-fields).
 
 ### The button above a form
 
@@ -169,14 +173,16 @@ of the page) there is a **Fill with ID Firewall** button. One click fills every 
 field with what the popup would have preselected for it: your rule for that field if there is
 one, otherwise your default behaviour (section 4). That means a field set to Ask or Deny is
 left empty, an optional field stays blocked, a national ID is never filled, and on a site in
-safe mode nothing is filled. The click is your approval, so a Real value is written only if
-Real is what your rule or default behaviour says.
+safe mode nothing is filled. **A Real value is never written by this button**: a field your rule
+or default behaviour sets to Real stays empty, whether or not you saved a value, and is listed for
+you to fill from the toolbar button. The popup lists only the forms found when the page loaded.
 
 A panel under the button then says what was **filled**, what **failed** (the field was hidden
-or covered, the page changed, or the alias could not be obtained, with the reason) and which
-**required fields you must fill by hand**. It lists field labels only, never values. Each fill
-is recorded in "What this site knows about you". The same protections as the button beside a
-field apply, except that there is no menu between the click and the fill. While the vault is
+or covered, the page changed, or the alias could not be obtained, with the reason), which fields
+were **left empty because they are real data**, and which **required fields you must fill by
+hand**. It lists field labels only, never values. Each fill is recorded in "What this site knows
+about you". The same protections as the button beside a field apply, except that there is no
+menu. While the vault is
 locked, the button asks you to unlock it. See
 [Limitations](limitations.md#the-button-above-a-form).
 
@@ -231,8 +237,8 @@ or filled when you ask.
 ## 6. Your real data needs a click
 
 By default, a "real" value is never written on its own. When a rule says Real, that
-value waits, and it is filled only after you press **Submit** in the popup, or choose Real
-from the button beside the field. Fake values
+value waits, and it is filled only after you press **Submit** in the popup. No button in the
+page writes it. Fake values
 (synthetic) can be filled on page load without a click, once every recognized field
 on the form has an answer.
 
