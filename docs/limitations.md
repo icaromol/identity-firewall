@@ -119,7 +119,12 @@ frame.
   and the "required or optional" guess is also a guess. It recognizes the seventeen
   fields of your profile (first and last name, birth date, national ID, gender, e-mail,
   phone, website, street, number, complement, city, state, postal code, country, company
-  and job title). A form's other fields are not managed.
+  and job title), and the custom fields you add, matched when the words of a custom
+  label appear in a field's label, name or id. A form's other fields are not managed.
+- **Custom fields always ask.** They are never filled automatically, and no rule or
+  setting changes that. They offer Real and Deny only, are matched only once the vault is
+  unlocked, and the "Who knows what about me" tab does not list them: the Privacy Ledger
+  keeps their labels only.
 - **One field holding several things.** A single full-name field gets first and last name
   joined, and a single address field gets the address parts joined. It is answered
   automatically only when every part would be answered the same way; otherwise it asks.

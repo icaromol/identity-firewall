@@ -46,6 +46,16 @@ birth date, national ID, gender), **Contact** (e-mail, phone, website), **Addres
 number, complement, city, state, postal code, country) and **Work** (company, job title).
 You do not have to fill all of them. A field you leave empty cannot be sent as "real".
 
+Under the profile, **Custom fields** holds values of your own for forms the profile does not
+cover, such as a passport number. Type a label and a value and press **Add**; edit a row and
+press **Save**, or **Delete** it. A form field whose label, name or id contains the words of
+your label is offered that value: "Passport number" is offered to a field named
+`passport_number`, and "Mother's name" to `mother_name` (instead of your own name). A custom
+field is always sensitive. It is never filled automatically, whatever your rules say and even
+if "Fill real data automatically" is on; the popup starts it on Deny and only offers Real
+and Deny. Pressing Submit with Real fills it. It is stored encrypted, is part of the backup
+and is merged like the rest of the profile.
+
 ## 3. Answer per field
 
 On a page with a form, the popup's **Pending request** section lists the fields the

@@ -62,7 +62,12 @@ import {
   handleVaultUnlock,
   handleVerifyPassphrase,
 } from '../vault/handler';
-import { handleGetPersonalData, handleSetPersonalData } from '../vault/personalData/handler';
+import {
+  handleDeleteCustomField,
+  handleGetPersonalData,
+  handleSaveCustomField,
+  handleSetPersonalData,
+} from '../vault/personalData/handler';
 
 export type Capability =
   | 'alias'
@@ -190,6 +195,14 @@ export const registry: Registry = {
   SET_PERSONAL_DATA: {
     capability: 'vault',
     handle: (message) => handleSetPersonalData(message),
+  },
+  SAVE_CUSTOM_FIELD: {
+    capability: 'vault',
+    handle: (message, ctx) => handleSaveCustomField(message, ctx),
+  },
+  DELETE_CUSTOM_FIELD: {
+    capability: 'vault',
+    handle: (message, ctx) => handleDeleteCustomField(message, ctx),
   },
   GET_CREDENTIAL: {
     capability: 'vault',

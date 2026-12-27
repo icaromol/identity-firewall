@@ -16,7 +16,7 @@ import type {
   DetectedField,
   DetectedForm,
 } from '../../shared/messages';
-import type { PersonalDataFieldName } from '../../shared/vault-schema';
+import type { CustomField, PersonalDataFieldName } from '../../shared/vault-schema';
 import { PERSONAL_DATA_FIELD_SENSITIVITY } from '../../shared/vault-schema';
 
 export type { ClassifiedField, ClassifiedForm };
@@ -256,6 +256,62 @@ export function classifyField(field: DetectedField): ClassifiedField {
     ...(match?.parts && { parts: match.parts }),
     sensitivity: fieldType ? PERSONAL_DATA_FIELD_SENSITIVITY[fieldType] : null,
     apparentlyRequired: field.required,
+  };
+}
+
+/** Whether the Firewall answers this field: a profile field or a custom one. */
+export const isManaged = (field: ClassifiedField): boolean =>
+  field.fieldType !== null || field.customField !== undefined;
+
+type CustomLabel = Pick<CustomField, 'id' | 'label'>;
+
+// A possessive is not a word of its own: "Mother's name" is mother + name.
+const customTokens = (text: string) => tokenize(text.replace(/['’`]s\b/gi, ''));
+
+// The custom field whose label's words all appear in the field's own label, name
+// or id. The longest label wins, so "Passport number" beats "Passport".
+function matchCustomField(
+  field: ClassifiedField,
+  customFields: CustomLabel[],
+): CustomLabel | undefined {
+  if (
+    field.type === 'password' ||
+    field.type === 'checkbox' ||
+    field.type === 'radio' ||
+    (field.type !== null && NON_SIGNAL_FIELD_TYPES.has(field.type))
+  ) {
+    return undefined;
+  }
+  const sources = [field.label, field.name, field.id]
+    .filter((text): text is string => Boolean(text))
+    .map(customTokens);
+  return customFields
+    .map((custom) => ({ custom, words: [...customTokens(custom.label)] }))
+    .filter(({ words }) => words.length > 0)
+    .sort((a, b) => b.words.length - a.words.length)
+    .find(({ words }) => sources.some((tokens) => words.every((word) => tokens.has(word))))?.custom;
+}
+
+// A custom field wins over a profile one: "mother_name" is not the user's name.
+// Always sensitive, so it is never answered without a click.
+export function withCustomFields(
+  form: ClassifiedForm,
+  customFields: CustomLabel[],
+): ClassifiedForm {
+  if (customFields.length === 0) return form;
+  return {
+    ...form,
+    fields: form.fields.map((field) => {
+      const custom = matchCustomField(field, customFields);
+      if (!custom) return field;
+      const { parts: _parts, ...rest } = field;
+      return {
+        ...rest,
+        fieldType: null,
+        customField: { id: custom.id, label: custom.label },
+        sensitivity: 'sensitive',
+      };
+    }),
   };
 }
 

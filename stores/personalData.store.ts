@@ -12,13 +12,16 @@
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
 import type {
+  DeleteCustomFieldMessage,
   GetPersonalDataMessage,
   GetPersonalDataResponse,
   MessageResponse,
+  SaveCustomFieldMessage,
+  SaveCustomFieldResponse,
   SetPersonalDataMessage,
   SetPersonalDataResponse,
 } from '../shared/messages';
-import type { PersonalData } from '../shared/vault-schema';
+import type { CustomField, PersonalData, PersonalDataPatch } from '../shared/vault-schema';
 
 export interface PersonalDataStoreState {
   data: PersonalData;
@@ -32,6 +35,7 @@ export interface PersonalDataStoreState {
   // the START of the next save attempt, not on a timer -- the next
   // attempt's own result (success or saveError) is what should replace it.
   justSaved: boolean;
+  customFieldError: string | null;
 }
 
 export const usePersonalDataStore = defineStore('personalData', {
@@ -42,6 +46,7 @@ export const usePersonalDataStore = defineStore('personalData', {
     saving: false,
     saveError: null,
     justSaved: false,
+    customFieldError: null,
   }),
   actions: {
     async fetchPersonalData(): Promise<void> {
@@ -72,7 +77,7 @@ export const usePersonalDataStore = defineStore('personalData', {
     // patch: only the fields actually changed -- SET_PERSONAL_DATA is
     // already patch-style server-side (a key omitted here leaves the
     // stored value untouched), so the caller can pass just what changed.
-    async savePersonalData(patch: PersonalData): Promise<void> {
+    async savePersonalData(patch: PersonalDataPatch): Promise<void> {
       this.saving = true;
       this.saveError = null;
       this.justSaved = false;
@@ -93,6 +98,35 @@ export const usePersonalDataStore = defineStore('personalData', {
       } finally {
         this.saving = false;
       }
+    },
+
+    // Without an id, a new custom field is created. Returns whether it was saved.
+    async saveCustomField(field: Omit<CustomField, 'id'> & { id?: string }): Promise<boolean> {
+      const message: SaveCustomFieldMessage = { type: 'SAVE_CUSTOM_FIELD', payload: field };
+      return this.changeCustomFields(message);
+    },
+
+    async deleteCustomField(id: string): Promise<boolean> {
+      const message: DeleteCustomFieldMessage = { type: 'DELETE_CUSTOM_FIELD', payload: { id } };
+      return this.changeCustomFields(message);
+    },
+
+    async changeCustomFields(
+      message: SaveCustomFieldMessage | DeleteCustomFieldMessage,
+    ): Promise<boolean> {
+      this.customFieldError = null;
+      try {
+        const response: MessageResponse<SaveCustomFieldResponse> =
+          await browser.runtime.sendMessage(message);
+        if (response.ok) {
+          this.data = response.data;
+          return true;
+        }
+        this.customFieldError = response.error;
+      } catch (err) {
+        this.customFieldError = err instanceof Error ? err.message : String(err);
+      }
+      return false;
     },
   },
 });

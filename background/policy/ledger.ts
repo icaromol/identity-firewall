@@ -15,6 +15,7 @@ export async function recordDisclosure(
   requestedFields: PersonalDataFieldName[],
   disclosedFields: Partial<Record<PersonalDataFieldName, ResponseType>>,
   deniedFields: PersonalDataFieldName[],
+  customFields: string[] = [],
 ): Promise<void> {
   const site = normalizeOrigin(origin);
   await updateVaultIndex((draft) => ({
@@ -31,6 +32,7 @@ export async function recordDisclosure(
         requestedFields,
         disclosedFields,
         deniedFields,
+        ...(customFields.length > 0 && { customFields }),
         authorizationMethod: null,
       },
     ],

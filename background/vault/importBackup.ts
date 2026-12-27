@@ -91,6 +91,8 @@ async function summarize(item: Conflict['item']): Promise<string> {
       return fakeEmail(item.origin, item.value);
     case 'addy':
       return item.value.domain ?? 'connected account';
+    case 'custom':
+      return `${item.value.label}: ${item.value.value}`;
     default:
       return item.value;
   }
@@ -111,6 +113,10 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
     }
     case 'personal': {
       const value = personalData[other.field];
+      return value ? { ...other, value } : null;
+    }
+    case 'custom': {
+      const value = personalData.customFields?.find((f) => f.id === other.value.id);
       return value ? { ...other, value } : null;
     }
     case 'rule': {

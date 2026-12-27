@@ -84,7 +84,10 @@ export async function computeAutoApply(
       (entry): entry is typeof entry & { field: { fieldType: PersonalDataFieldName } } =>
         entry.field.fieldType !== null,
     );
-  if (recognized.length === 0) {
+  // A custom field is sensitive: it always asks, even where the user allows
+  // real values to be filled automatically.
+  const customCount = form.fields.filter((field) => field.customField !== undefined).length;
+  if (recognized.length === 0 && customCount === 0) {
     return {
       fullyResolved: false,
       askCount: 0,
@@ -122,7 +125,7 @@ export async function computeAutoApply(
     });
   }
 
-  const askCount = resolved.filter((r) => r.action === 'ask').length;
+  const askCount = resolved.filter((r) => r.action === 'ask').length + customCount;
   if (askCount > 0) {
     return {
       fullyResolved: false,

@@ -19,7 +19,7 @@ const GENDER_WORDS: Record<string, string[]> = {
   female: ['f', 'female', 'woman', 'feminino', 'fem', 'mulher'],
 };
 
-function normalized(fieldType: PersonalDataFieldName, text: string): string {
+function normalized(fieldType: PersonalDataFieldName | null, text: string): string {
   const value = [...tokenize(text)].join(' ');
   if (fieldType !== 'gender') return value;
   return Object.entries(GENDER_WORDS).find(([, words]) => words.includes(value))?.[0] ?? value;
@@ -28,7 +28,7 @@ function normalized(fieldType: PersonalDataFieldName, text: string): string {
 // The option the user's value names, by its value or its label; none when
 // the site offers nothing that matches.
 function optionFor(
-  fieldType: PersonalDataFieldName,
+  fieldType: PersonalDataFieldName | null,
   value: string,
   options: SelectOption[],
 ): string | null {
@@ -38,6 +38,11 @@ function optionFor(
     (o) => normalized(fieldType, o.value) === wanted || normalized(fieldType, o.label) === wanted,
   );
   return option?.value ?? null;
+}
+
+/** A custom field's value for a field: a dropdown takes the option it names, if any. */
+export function customFieldValue(options: SelectOption[] | undefined, value: string) {
+  return options ? optionFor(null, value, options) : value;
 }
 
 const join = (parts: PersonalDataFieldName[], values: string[]): string | null => {

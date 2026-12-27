@@ -28,8 +28,9 @@ import type {
 import {
   Argon2ParamsSchema,
   CredentialRecordSchema,
+  CustomFieldSchema,
   PersonalDataFieldNameSchema,
-  PersonalDataSchema,
+  PersonalDataPatchSchema,
   PolicyRuleSchema,
   PolicyScopeSchema,
   ResponseTypeSchema,
@@ -77,6 +78,8 @@ export const ClassifiedFieldSchema = DetectedFieldSchema.extend({
   // A single full-name or address field holds several profile fields at once:
   // all of them, with fieldType the first. Absent for a field of one type.
   parts: z.array(PersonalDataFieldNameSchema).min(2).optional(),
+  // The user's own custom field this field matched (ADR-026). fieldType is null.
+  customField: CustomFieldSchema.pick({ id: true, label: true }).optional(),
   sensitivity: SensitivityLevelSchema.nullable(),
   apparentlyRequired: z.boolean(),
 });
@@ -400,9 +403,22 @@ export const SetPersonalDataMessageSchema = z.object({
   type: z.literal('SET_PERSONAL_DATA'),
   // Patch-style update, not a full overwrite -- no .partial() needed since
   // every PersonalDataSchema field is already .optional().
-  payload: PersonalDataSchema,
+  payload: PersonalDataPatchSchema,
 });
 export type SetPersonalDataMessage = z.infer<typeof SetPersonalDataMessageSchema>;
+
+// Without an id, a new custom field is created.
+export const SaveCustomFieldMessageSchema = z.object({
+  type: z.literal('SAVE_CUSTOM_FIELD'),
+  payload: CustomFieldSchema.extend({ id: z.string().min(1).optional() }),
+});
+export type SaveCustomFieldMessage = z.infer<typeof SaveCustomFieldMessageSchema>;
+
+export const DeleteCustomFieldMessageSchema = z.object({
+  type: z.literal('DELETE_CUSTOM_FIELD'),
+  payload: z.object({ id: z.string().min(1) }),
+});
+export type DeleteCustomFieldMessage = z.infer<typeof DeleteCustomFieldMessageSchema>;
 
 // --- Options page -> Background: App settings (Phase 7 Part A) ---
 // Deliberately separate from Personal Data/Credentials above -- see
@@ -703,6 +719,8 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   CreateServiceIdentityMessageSchema,
   GetPersonalDataMessageSchema,
   SetPersonalDataMessageSchema,
+  SaveCustomFieldMessageSchema,
+  DeleteCustomFieldMessageSchema,
   GetAppSettingsMessageSchema,
   SetAppSettingsMessageSchema,
   GetLogsMessageSchema,
@@ -762,6 +780,8 @@ export interface PendingRequest {
   forms: ClassifiedForm[];
   autoFilled: FilledField[];
   availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>;
+  // The same, per custom field id: a custom value is never synthetic or an alias.
+  availableCustomResponses: Record<string, ResponseType[]>;
   // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
   // server-side the same way background/policy/autoApply.ts's own
   // automatic path resolves each field, so the popup can pre-fill a
@@ -870,6 +890,8 @@ export type CreateServiceIdentityResponse = ServiceIdentityMeta;
 // ServiceIdentityRecordSchema.credentials).
 export type GetPersonalDataResponse = PersonalData;
 export type SetPersonalDataResponse = PersonalData;
+export type SaveCustomFieldResponse = PersonalData;
+export type DeleteCustomFieldResponse = PersonalData;
 
 // GET_APP_SETTINGS/SET_APP_SETTINGS's response payload shapes
 // (background/settings/handler.ts).

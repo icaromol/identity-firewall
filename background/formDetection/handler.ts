@@ -9,7 +9,7 @@ import type {
 import { normalizeOrigin } from '../../shared/origin';
 import { findSiteAlias } from '../alias/storage';
 import { tryLoadAutoApplyInputs, updateBadgeForTab } from '../badge';
-import { classifyForm } from '../firewall/classifier';
+import { classifyForm, isManaged, withCustomFields } from '../firewall/classifier';
 import { detectLoginForm } from '../firewall/loginDetector';
 import { log } from '../logging/handler';
 import { computeAutoApply } from '../policy/autoApply';
@@ -32,14 +32,15 @@ export async function handleFormDetected(
   ctx: { sender: Browser.runtime.MessageSender },
 ): Promise<{ recorded: true }> {
   const { origin, forms, detectedAt } = message.payload;
-  const classified = forms.map(classifyForm);
+  const autoApplyInputs = await tryLoadAutoApplyInputs();
+  const customFields = autoApplyInputs?.personalData.customFields ?? [];
+  const classified = forms.map((form) => withCustomFields(classifyForm(form), customFields));
   log('info', 'Identity Firewall: classified a detected form set', {
     origin,
     formCount: classified.length,
   });
 
   const tabId = ctx.sender.tab?.id;
-  const autoApplyInputs = await tryLoadAutoApplyInputs();
   const { autoFillReal } = await getAppSettings();
 
   // The actual auto-apply SIDE EFFECTS (relay AUTOFILL_FIELDS, record a
@@ -55,7 +56,7 @@ export async function handleFormDetected(
 
   for (const form of classified) {
     if (!autoApplyInputs) {
-      askCount += form.fields.filter((f) => f.fieldType !== null).length;
+      askCount += form.fields.filter(isManaged).length;
       continue;
     }
 

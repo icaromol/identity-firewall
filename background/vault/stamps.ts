@@ -10,6 +10,7 @@ export const itemKey = {
   login: (origin: string, kind: string) => key('login', origin, kind),
   alias: (origin: string, field: string) => key('alias', origin, field),
   personal: (field: string) => key('personal', field),
+  custom: (id: string) => key('custom', id),
   rule: (scopeOrigin: string | null, field: string) => key('rule', scopeOrigin ?? '', field),
   trust: (origin: string) => key('trust', origin),
   addy: () => key('addy'),

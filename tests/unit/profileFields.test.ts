@@ -18,8 +18,9 @@ import {
   PERSONAL_DATA_FIELD_SENSITIVITY,
   PERSONAL_DATA_GROUPS,
   type PersonalData,
+  type PersonalDataFieldName,
   PersonalDataFieldNameSchema,
-  PersonalDataSchema,
+  PersonalDataPatchSchema,
   type PolicyRule,
 } from '../../shared/vault-schema';
 
@@ -63,7 +64,7 @@ const salt = new Uint8Array(32).fill(3);
 describe('the full profile', () => {
   it('is exactly the seventeen fields, with no name or address', () => {
     expect([...PersonalDataFieldNameSchema.options].sort()).toEqual([...FIELDS].sort());
-    expect(Object.keys(PersonalDataSchema.shape).sort()).toEqual([...FIELDS].sort());
+    expect(Object.keys(PersonalDataPatchSchema.shape).sort()).toEqual([...FIELDS].sort());
     expect(PersonalDataFieldNameSchema.safeParse('name').success).toBe(false);
     expect(PersonalDataFieldNameSchema.safeParse('address').success).toBe(false);
   });
@@ -82,7 +83,7 @@ describe('the full profile', () => {
 
   it('gives every field a label, a sensitivity and a default action', () => {
     for (const fieldType of FIELDS) {
-      const key = fieldType as keyof PersonalData;
+      const key = fieldType as PersonalDataFieldName;
       expect(PERSONAL_DATA_FIELD_LABELS[key]).toBeTruthy();
       expect(PERSONAL_DATA_FIELD_SENSITIVITY[key]).toBeTruthy();
       expect(PERSONAL_DATA_FIELD_DEFAULT_ACTION[key]).toBeTruthy();

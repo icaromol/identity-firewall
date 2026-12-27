@@ -6,7 +6,7 @@
 
 import type { SelectOption } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
-import type { PersonalData } from '../../shared/vault-schema';
+import type { PersonalDataFieldName } from '../../shared/vault-schema';
 import { deriveHkdfBits } from '../vault/crypto';
 import { getOrCreateFixedAppSalt } from '../vault/salt';
 
@@ -26,7 +26,7 @@ import { getOrCreateFixedAppSalt } from '../vault/salt';
 async function deriveSyntheticToken(
   rootSecret: Uint8Array,
   origin: CanonicalOrigin,
-  fieldType: keyof PersonalData,
+  fieldType: PersonalDataFieldName,
   salt?: Uint8Array,
 ): Promise<string> {
   const fixedAppSalt = salt ?? (await getOrCreateFixedAppSalt());
@@ -92,7 +92,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 
 // Each generator gets 32 bits that are stable for this (site, field).
 const GENERATORS: Record<
-  Exclude<keyof PersonalData, 'email' | 'nationalId'>,
+  Exclude<PersonalDataFieldName, 'email' | 'nationalId'>,
   (n: number) => string
 > = {
   firstName: (n) => pick(FIRST_NAMES, n),
@@ -116,7 +116,7 @@ const GENERATORS: Record<
 
 // A <select> only takes one of its own options: the site's token picks which.
 export async function generateSyntheticValue(
-  fieldType: keyof PersonalData,
+  fieldType: PersonalDataFieldName,
   origin: CanonicalOrigin,
   rootSecret: Uint8Array,
   salt?: Uint8Array,

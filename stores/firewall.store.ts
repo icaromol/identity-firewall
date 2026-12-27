@@ -44,6 +44,7 @@ export interface FirewallStoreState {
   forms: ClassifiedForm[];
   autoFilled: FilledField[];
   availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>;
+  availableCustomResponses: Record<string, ResponseType[]>;
   // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
   // server-side by background/firewall/handler.ts's handleGetPendingRequest
   // using the exact same resolvePolicy logic the automatic path uses.
@@ -77,6 +78,7 @@ export const useFirewallStore = defineStore('firewall', {
     forms: [],
     autoFilled: [],
     availableResponses: {},
+    availableCustomResponses: {},
     resolvedActions: {},
     isHighTrustOrigin: false,
     aliasReady: false,
@@ -106,6 +108,7 @@ export const useFirewallStore = defineStore('firewall', {
       this.forms = data.forms ?? [];
       this.autoFilled = data.autoFilled ?? [];
       this.availableResponses = data.availableResponses ?? {};
+      this.availableCustomResponses = data.availableCustomResponses ?? {};
       this.resolvedActions = data.resolvedActions ?? {};
       this.isHighTrustOrigin = data.isHighTrustOrigin ?? false;
       this.aliasReady = data.aliasReady ?? false;
@@ -138,8 +141,16 @@ export const useFirewallStore = defineStore('firewall', {
       // this check.
       for (const form of this.forms) {
         form.fields.forEach((field, index) => {
-          if (!field.fieldType) return;
           const key = compoundKey(form.formIndex, getFieldKey(field, index));
+          if (field.customField) {
+            // Never resolved by a rule: it starts at Deny until the user picks.
+            if (this.decisions[key] === undefined) {
+              this.decisions[key] = 'deny';
+              this.autoFilledKeys.add(key);
+            }
+            return;
+          }
+          if (!field.fieldType) return;
           const resolved = this.resolvedActions[field.fieldType];
 
           if (resolved && resolved !== 'ask') {
@@ -277,7 +288,7 @@ export const useFirewallStore = defineStore('firewall', {
       let count = 0;
       for (const form of this.forms) {
         form.fields.forEach((field, index) => {
-          if (!field.fieldType || field.apparentlyRequired) return;
+          if ((!field.fieldType && !field.customField) || field.apparentlyRequired) return;
           const key = compoundKey(form.formIndex, getFieldKey(field, index));
           if (this.decisions[key] !== 'deny') {
             this.setDecision(form.formIndex, getFieldKey(field, index), 'deny');

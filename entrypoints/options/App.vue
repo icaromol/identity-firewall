@@ -24,6 +24,7 @@ import { browser } from 'wxt/browser';
 import AddyConnect from '../../components/AddyConnect.vue';
 import AliasList from '../../components/AliasList.vue';
 import BackupImport from '../../components/BackupImport.vue';
+import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import ResolveDifferences from '../../components/ResolveDifferences.vue';
 import SavedLogins from '../../components/SavedLogins.vue';
@@ -43,7 +44,11 @@ import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/mes
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { LogThreshold } from '../../shared/settings';
 import { isAutoLockDisabled } from '../../shared/settings';
-import type { PersonalData, PersonalDataFieldName, PolicyAction } from '../../shared/vault-schema';
+import type {
+  PersonalDataFieldName,
+  PersonalDataPatch,
+  PolicyAction,
+} from '../../shared/vault-schema';
 // biome-ignore-start lint/correctness/noUnusedImports: the labels and groups are used in <template> -- Biome only lints the <script> block.
 import {
   PERSONAL_DATA_FIELD_DEFAULT_ACTION,
@@ -101,7 +106,7 @@ watch(activeTab, (tab) => {
 // Same local-reactive-copy pattern as the popup's own personalDataForm --
 // synced from the store once GET_PERSONAL_DATA resolves, so an in-progress
 // edit here isn't clobbered by a refetch.
-const personalDataForm = reactive<PersonalData>({});
+const personalDataForm = reactive<PersonalDataPatch>({});
 
 const exportPassphrase = ref('');
 const restoreFile = ref<File | null>(null);
@@ -120,8 +125,9 @@ function fetchPersonalDataTab(): void {
   personalData.fetchPersonalData().then(() => {
     if (personalData.status === 'loaded') {
       for (const key of Object.keys(personalDataForm))
-        delete personalDataForm[key as keyof PersonalData];
-      Object.assign(personalDataForm, personalData.data);
+        delete personalDataForm[key as keyof PersonalDataPatch];
+      const { customFields: _custom, ...profile } = personalData.data;
+      Object.assign(personalDataForm, profile);
     }
   });
   policies.fetchPolicies();
@@ -622,6 +628,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </p>
         <p v-if="policies.saveError" class="text-xs text-red-600">{{ policies.saveError }}</p>
       </form>
+
+      <CustomFields v-if="personalData.status === 'loaded'" />
     </section>
 
     <section v-if="activeTab === 'backup'" class="mt-6 max-w-md">

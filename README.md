@@ -17,7 +17,8 @@ is a personal project, not a company.
   characters or, once you turn it on, with Windows Hello or another passkey, and locks it again after inactivity (30 seconds by default).
 - **Detects forms and classifies the fields of a full profile**: first and last name,
   birth date, national ID, gender, e-mail, phone, website, address (street, number,
-  complement, city, state, postal code, country) and work (company, job title). It also
+  complement, city, state, postal code, country) and work (company, job title), plus custom
+  fields you name yourself, which are always sensitive and never filled automatically. It also
   guesses which fields the site seems to
   require. Optional fields are denied unless you have a rule saying otherwise.
 - **Asks what to send, per field.** The answers are real, synthetic (a fake value that is

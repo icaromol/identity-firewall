@@ -78,7 +78,19 @@ export type RootIdentity = z.infer<typeof RootIdentitySchema>;
 // All fields optional: a freshly-created vault has none filled in yet --
 // this is "the key itself might not be sent" (established .optional()
 // convention from shared/messages.ts), not "the key exists but is empty."
+export const MAX_CUSTOM_FIELDS = 100;
+
+// A field the user names themselves (ADR-026). `id` is random and never changes,
+// so a rename or a new value is the same item to a merge.
+export const CustomFieldSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().trim().min(1).max(100),
+  value: z.string().min(1).max(1000),
+});
+export type CustomField = z.infer<typeof CustomFieldSchema>;
+
 export const PersonalDataSchema = z.object({
+  customFields: z.array(CustomFieldSchema).max(MAX_CUSTOM_FIELDS).optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   birthDate: z.string().optional(), // ISO 8601 date
@@ -99,7 +111,11 @@ export const PersonalDataSchema = z.object({
 });
 export type PersonalData = z.infer<typeof PersonalDataSchema>;
 
-// The literal set of PersonalDataSchema's own keys -- kept in exact sync
+// What SET_PERSONAL_DATA may write: the profile fields, never the custom ones.
+export const PersonalDataPatchSchema = PersonalDataSchema.omit({ customFields: true });
+export type PersonalDataPatch = z.infer<typeof PersonalDataPatchSchema>;
+
+// The literal set of the profile fields' own keys -- kept in exact sync
 // by hand (zod has no built-in "enum of this object schema's keys"
 // helper); PERSONAL_DATA_FIELD_SENSITIVITY/_DEFAULT_ACTION below are both
 // Record<keyof PersonalData, ...>, so a drift here surfaces as a
@@ -163,7 +179,7 @@ export const PERSONAL_DATA_FIELD_LABELS: Record<PersonalDataFieldName, string> =
 // A static field->sensitivity map mirroring data-model.md's own table --
 // data, not Policy Engine behavior (that stays Phase 4's), so it belongs
 // here alongside the schema it classifies.
-export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<keyof PersonalData, SensitivityLevel> = {
+export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<PersonalDataFieldName, SensitivityLevel> = {
   firstName: 'sensitive',
   lastName: 'sensitive',
   birthDate: 'sensitive',
@@ -378,6 +394,8 @@ export const PrivacyLedgerEntrySchema = z.object({
   // touch a few fields.
   disclosedFields: z.partialRecord(PersonalDataFieldNameSchema, ResponseTypeSchema),
   deniedFields: z.array(PersonalDataFieldNameSchema),
+  // The labels of the custom fields that were filled. Never their values.
+  customFields: z.array(z.string()).optional(),
   // Always null until Phase 5 wires biometric authorization -- shaped now
   // for the same reason Phase 2 shaped Policies/PrivacyLedger themselves
   // ahead of this phase: privacy-model.md's own example entry already
@@ -440,6 +458,7 @@ export const ConflictSchema = z.object({
     }),
     z.object({ type: z.literal('identity'), origin: z.string(), value: SiteRootSchema }),
     z.object({ type: z.literal('addy'), value: AliasProviderConfigSchema }),
+    z.object({ type: z.literal('custom'), value: CustomFieldSchema }),
   ]),
 });
 export type Conflict = z.infer<typeof ConflictSchema>;
