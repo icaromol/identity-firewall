@@ -20,7 +20,7 @@ import { VaultIndexSchema } from '../../../../shared/vault-schema';
 const ORIGIN = 'https://example.com';
 const bits = new Uint8Array(32).fill(7);
 
-const submit = (filledByExtension: boolean, dataType: 'name' | null = null) =>
+const submit = (filledByExtension: boolean, dataType: 'firstName' | null = null) =>
   handleFieldsSubmitted({
     type: 'FIELDS_SUBMITTED',
     payload: { origin: ORIGIN, fields: [{ label: 'Name', filledByExtension, dataType }] },
@@ -94,7 +94,11 @@ describe('submission history', () => {
 });
 
 describe('submission history over the per-site limit', () => {
-  const entry = (at: number, filledByExtension: boolean, dataType: 'name' | 'email' | null) => ({
+  const entry = (
+    at: number,
+    filledByExtension: boolean,
+    dataType: 'firstName' | 'email' | null,
+  ) => ({
     origin: ORIGIN,
     at,
     fields: [{ label: 'Field', filledByExtension, dataType }],
@@ -104,13 +108,13 @@ describe('submission history over the per-site limit', () => {
       ...draft,
       submissionHistory: [
         first,
-        ...Array.from({ length: 499 }, (_, i) => entry(i + 2, false, 'name')),
+        ...Array.from({ length: 499 }, (_, i) => entry(i + 2, false, 'firstName')),
       ],
     }));
 
   it('keeps the only proof that the extension filled the site', async () => {
     await seed(entry(1, true, null));
-    await submit(false, 'name');
+    await submit(false, 'firstName');
 
     const kept = await history();
     expect(kept).toHaveLength(500);
@@ -123,7 +127,7 @@ describe('submission history over the per-site limit', () => {
 
   it('keeps the only proof of a typed data type', async () => {
     await seed(entry(1, false, 'email'));
-    await submit(false, 'name');
+    await submit(false, 'firstName');
 
     const kept = await history();
     expect(kept).toHaveLength(500);

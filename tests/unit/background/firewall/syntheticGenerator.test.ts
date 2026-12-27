@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateSyntheticValue } from '../../../../background/firewall/syntheticGenerator';
 import { normalizeOrigin } from '../../../../shared/origin';
+import { PersonalDataFieldNameSchema } from '../../../../shared/vault-schema';
 
 const rootSecret = new Uint8Array(32).fill(7);
 const originA = normalizeOrigin('https://a.example');
@@ -14,7 +15,8 @@ describe('generateSyntheticValue', () => {
   });
 
   it('generates a non-empty, non-real-looking value for every other field type', async () => {
-    for (const fieldType of ['name', 'phone', 'address', 'birthDate'] as const) {
+    for (const fieldType of PersonalDataFieldNameSchema.options) {
+      if (fieldType === 'email' || fieldType === 'nationalId') continue;
       const value = await generateSyntheticValue(fieldType, originA, rootSecret);
       expect(typeof value).toBe('string');
       expect(value.length).toBeGreaterThan(0);

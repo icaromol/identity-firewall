@@ -11,6 +11,30 @@ import {
   PERSONAL_DATA_FIELD_DEFAULT_ACTION,
   PERSONAL_DATA_FIELD_SENSITIVITY,
 } from '../../shared/vault-schema';
+import { type FieldShape, partsOf } from '../firewall/classifier';
+
+// A field holding several profile fields (a full name, an address) is only
+// answered automatically when every part would be answered the same way.
+export function resolveFieldPolicy(
+  origin: string,
+  field: FieldShape,
+  policies: PolicyRule[],
+  isHighTrustOrigin: boolean,
+  aliasProviderConfigured: boolean,
+  apparentlyRequired = true,
+): PolicyAction {
+  const actions = partsOf(field).map((part) =>
+    resolvePolicy(
+      origin,
+      part,
+      policies,
+      isHighTrustOrigin,
+      aliasProviderConfigured,
+      apparentlyRequired,
+    ),
+  );
+  return actions.every((action) => action === actions[0]) ? (actions[0] as PolicyAction) : 'ask';
+}
 
 export function resolvePolicy(
   origin: string,

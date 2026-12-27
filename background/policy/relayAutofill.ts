@@ -5,7 +5,8 @@ import type { PersonalDataFieldName, ResponseType } from '../../shared/vault-sch
 
 export interface PlannedFill {
   key: string;
-  fieldType: PersonalDataFieldName;
+  // What the value discloses: several for a joined full-name or address field.
+  fieldTypes: PersonalDataFieldName[];
   responseType: ResponseType;
   value: string;
 }
@@ -43,7 +44,7 @@ export async function relayAutofill(
   for (const fill of fills) {
     if (!filled.has(fill.key)) continue;
     result.values[fill.key] = fill.value;
-    result.disclosedFields[fill.fieldType] = fill.responseType;
+    for (const fieldType of fill.fieldTypes) result.disclosedFields[fieldType] = fill.responseType;
   }
   return result;
 }

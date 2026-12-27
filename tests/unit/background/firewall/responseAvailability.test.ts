@@ -6,8 +6,8 @@ describe('availableResponses', () => {
     expect(availableResponses('nationalId', true)).toEqual(['real', 'deny']);
   });
 
-  it('offers Real/Synthetic/Deny for sensitive fields (name, phone, address, birthDate)', () => {
-    for (const fieldType of ['name', 'phone', 'address', 'birthDate'] as const) {
+  it('offers Real/Synthetic/Deny for sensitive fields (first name, phone, street, birthDate)', () => {
+    for (const fieldType of ['firstName', 'phone', 'street', 'birthDate'] as const) {
       expect(availableResponses(fieldType, true)).toEqual(['real', 'synthetic', 'deny']);
     }
   });
@@ -21,7 +21,7 @@ describe('availableResponses', () => {
   });
 
   it('omits Real when there is no real value to disclose', () => {
-    expect(availableResponses('name', false)).toEqual(['synthetic', 'deny']);
+    expect(availableResponses('firstName', false)).toEqual(['synthetic', 'deny']);
     expect(availableResponses('nationalId', false)).toEqual(['deny']);
   });
 });

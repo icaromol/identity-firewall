@@ -41,9 +41,10 @@ async function setUpVault(context: BrowserContext, extensionId: string): Promise
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
   await send(popup, 'SET_APP_SETTINGS', { autoLockSeconds: null });
-  await send(popup, 'SET_PERSONAL_DATA', { name: REAL_NAME, nationalId: '52998224725' });
+  await send(popup, 'SET_PERSONAL_DATA', { firstName: REAL_NAME, nationalId: '52998224725' });
   for (const [fieldType, action] of [
-    ['name', 'real'],
+    ['firstName', 'real'],
+    ['lastName', 'real'],
     ['email', 'synthetic'],
     ['phone', 'synthetic'],
     ['nationalId', 'real'],
@@ -154,7 +155,7 @@ test('on load, visible fields get fake values while the real one waits for a cli
   expect(await ledger(popup)).toMatchObject([
     { disclosedFields: { email: 'synthetic', phone: 'synthetic' }, deniedFields: [] },
   ]);
-  expect((await ledger(popup))[0]?.disclosedFields).not.toHaveProperty('name');
+  expect((await ledger(popup))[0]?.disclosedFields).not.toHaveProperty('firstName');
 });
 
 test('the opt-in toggle fills real data on load, but never hidden or highly sensitive fields', async ({
@@ -178,7 +179,7 @@ test('the opt-in toggle fills real data on load, but never hidden or highly sens
   expect(visible['email-below-fold']).toBe('');
   await expectHiddenEmpty(page);
   expect(await values(page, '[data-sensitive]')).toEqual({ cpf: '' });
-  expect((await ledger(popup))[0]?.disclosedFields).toMatchObject({ name: 'real' });
+  expect((await ledger(popup))[0]?.disclosedFields).toMatchObject({ firstName: 'real' });
 });
 
 test.describe('after a click in the popup', () => {
@@ -214,7 +215,7 @@ test.describe('after a click in the popup', () => {
     await expectHiddenEmpty(page);
     await expect
       .poll(async () => (await ledger(setup)).at(-1)?.disclosedFields)
-      .toMatchObject({ name: 'real' });
+      .toMatchObject({ firstName: 'real' });
   });
 
   for (const { fixture, hidden, onClick } of PAGE_CASES) {

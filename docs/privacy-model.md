@@ -232,13 +232,14 @@ The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.
 | Field | Classification | Baseline |
 |---|---|---|
 | Email | Private | Alias once addy.io is connected, otherwise Ask |
-| Name | Sensitive | Ask |
+| First name, last name, birth date, gender | Sensitive | Ask |
 | Phone | Sensitive | Deny |
-| Address | Sensitive | Ask |
-| Birth date | Sensitive | Ask |
+| Street, number, complement, postal code | Sensitive | Ask |
+| Website, city, company, job title | Private | Ask |
+| State, country | Public | Ask |
 | National ID (CPF) | Highly sensitive | Ask (the planned "+ biometric" gate does not exist) |
 
-Country, language, and official-document fields appeared in the original design table. None of them is a stored field today.
+Language and official-document fields appeared in the original design table. None of them is a stored field today.
 
 A user can in principle set rules per site, e.g. *"this shopping site may receive name + address, but never CPF."* Rules for a whole category of sites ("shopping sites") are planned, not implemented. Once a policy exists for a field/site combination, the flow collapses to:
 

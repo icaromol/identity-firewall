@@ -20,13 +20,14 @@ import { siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
 import { recordDisclosure } from '../policy/ledger';
 import { type PlannedFill, relayAutofill } from '../policy/relayAutofill';
-import { resolvePolicy } from '../policy/resolve';
+import { resolveFieldPolicy } from '../policy/resolve';
 import { getSessionState } from '../session/state';
 import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
 import { getCachedUnlockKey, readVaultIndex, VaultLockedError } from '../vault/storage';
+import { partsOf } from './classifier';
 import { availableResponses } from './responseAvailability';
-import { generateResponseValue } from './responseGenerator';
+import { disclosedParts, generateResponseValue } from './responseGenerator';
 
 async function loadPolicyContext() {
   const index = await readVaultIndex();
@@ -53,7 +54,8 @@ function computeAvailableResponses(
   for (const form of forms) {
     for (const field of form.fields) {
       if (!field.fieldType || result[field.fieldType]) continue;
-      const hasRealValue = personalData[field.fieldType] !== undefined;
+      const recognized = { ...field, fieldType: field.fieldType };
+      const hasRealValue = disclosedParts(recognized, 'real', personalData).length > 0;
       result[field.fieldType] = availableResponses(field.fieldType, hasRealValue);
     }
   }
@@ -77,9 +79,9 @@ function computeResolvedActions(
   for (const form of forms) {
     for (const field of form.fields) {
       if (!field.fieldType || result[field.fieldType]) continue;
-      result[field.fieldType] = resolvePolicy(
+      result[field.fieldType] = resolveFieldPolicy(
         origin,
-        field.fieldType,
+        { ...field, fieldType: field.fieldType },
         policyContext.policies,
         policyContext.isHighTrustOrigin(origin),
         policyContext.aliasProviderConfigured,
@@ -179,7 +181,9 @@ export async function handleSubmitFieldDecisions(
   // finished resolving.
   for (const [fieldIndex, field] of form.fields.entries()) {
     if (!field.fieldType) continue;
-    requestedFields.push(field.fieldType);
+    const recognized = { ...field, fieldType: field.fieldType };
+    const parts = partsOf(recognized);
+    requestedFields.push(...parts);
 
     const key = getFieldKey(field, fieldIndex);
     const responseType = decisions[key];
@@ -187,11 +191,11 @@ export async function handleSubmitFieldDecisions(
     // count as denied for the Privacy Ledger -- "what does this site know
     // about me" should reflect that nothing was handed over either way.
     if (!responseType || responseType === 'deny') {
-      deniedFields.push(field.fieldType);
+      deniedFields.push(...parts);
       continue;
     }
 
-    const hasRealValue = personalData[field.fieldType] !== undefined;
+    const hasRealValue = disclosedParts(recognized, 'real', personalData).length > 0;
     const allowed = availableResponses(field.fieldType, hasRealValue);
     if (!allowed.includes(responseType)) {
       throw new Error(
@@ -205,7 +209,7 @@ export async function handleSubmitFieldDecisions(
     let value: string | null = null;
     if (responseType !== 'alias') {
       value = await generateResponseValue(
-        field.fieldType,
+        recognized,
         responseType,
         personalData,
         normalizeOrigin(origin),
@@ -241,9 +245,14 @@ export async function handleSubmitFieldDecisions(
       disclosed: value !== null,
     });
     if (value !== null) {
-      fills.push({ key, fieldType: field.fieldType, responseType, value });
+      fills.push({
+        key,
+        fieldTypes: disclosedParts(recognized, responseType, personalData),
+        responseType,
+        value,
+      });
     } else {
-      deniedFields.push(field.fieldType);
+      deniedFields.push(...parts);
     }
   }
 

@@ -79,12 +79,23 @@ export type RootIdentity = z.infer<typeof RootIdentitySchema>;
 // this is "the key itself might not be sent" (established .optional()
 // convention from shared/messages.ts), not "the key exists but is empty."
 export const PersonalDataSchema = z.object({
-  name: z.string().optional(),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  birthDate: z.string().optional(), // ISO 8601 date
+  nationalId: z.string().optional(), // CPF or local equivalent
+  gender: z.string().optional(),
   email: z.string().optional(),
   phone: z.string().optional(),
-  nationalId: z.string().optional(), // CPF or local equivalent
-  address: z.string().optional(),
-  birthDate: z.string().optional(), // ISO 8601 date
+  website: z.string().optional(),
+  street: z.string().optional(),
+  number: z.string().optional(),
+  complement: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  postalCode: z.string().optional(),
+  country: z.string().optional(),
+  company: z.string().optional(),
+  jobTitle: z.string().optional(),
 });
 export type PersonalData = z.infer<typeof PersonalDataSchema>;
 
@@ -98,25 +109,78 @@ export type PersonalData = z.infer<typeof PersonalDataSchema>;
 // becoming a circular import -- moved up to this, its natural home
 // alongside the schema it enumerates, once a second file needed it.
 export const PersonalDataFieldNameSchema = z.enum([
-  'name',
+  'firstName',
+  'lastName',
+  'birthDate',
+  'nationalId',
+  'gender',
   'email',
   'phone',
-  'nationalId',
-  'address',
-  'birthDate',
+  'website',
+  'street',
+  'number',
+  'complement',
+  'city',
+  'state',
+  'postalCode',
+  'country',
+  'company',
+  'jobTitle',
 ]);
 export type PersonalDataFieldName = z.infer<typeof PersonalDataFieldNameSchema>;
+
+// How the Dashboard groups the profile.
+export const PERSONAL_DATA_GROUPS: { title: string; fields: PersonalDataFieldName[] }[] = [
+  { title: 'Personal', fields: ['firstName', 'lastName', 'birthDate', 'nationalId', 'gender'] },
+  { title: 'Contact', fields: ['email', 'phone', 'website'] },
+  {
+    title: 'Address',
+    fields: ['street', 'number', 'complement', 'city', 'state', 'postalCode', 'country'],
+  },
+  { title: 'Work', fields: ['company', 'jobTitle'] },
+];
+
+export const PERSONAL_DATA_FIELD_LABELS: Record<PersonalDataFieldName, string> = {
+  firstName: 'First name',
+  lastName: 'Last name',
+  birthDate: 'Birth date',
+  nationalId: 'National ID',
+  gender: 'Gender',
+  email: 'E-mail',
+  phone: 'Phone',
+  website: 'Website',
+  street: 'Street',
+  number: 'Number',
+  complement: 'Complement',
+  city: 'City',
+  state: 'State',
+  postalCode: 'Postal code',
+  country: 'Country',
+  company: 'Company',
+  jobTitle: 'Job title',
+};
 
 // A static field->sensitivity map mirroring data-model.md's own table --
 // data, not Policy Engine behavior (that stays Phase 4's), so it belongs
 // here alongside the schema it classifies.
 export const PERSONAL_DATA_FIELD_SENSITIVITY: Record<keyof PersonalData, SensitivityLevel> = {
-  name: 'sensitive',
+  firstName: 'sensitive',
+  lastName: 'sensitive',
+  birthDate: 'sensitive',
+  nationalId: 'highlySensitive',
+  gender: 'sensitive',
   email: 'private',
   phone: 'sensitive',
-  nationalId: 'highlySensitive',
-  address: 'sensitive',
-  birthDate: 'sensitive',
+  website: 'private',
+  street: 'sensitive',
+  number: 'sensitive',
+  complement: 'sensitive',
+  city: 'private',
+  state: 'public',
+  postalCode: 'sensitive',
+  country: 'public',
+  company: 'private',
+  jobTitle: 'private',
 };
 
 // --- Policy actions (Phase 4) ---
@@ -140,12 +204,23 @@ export type PolicyAction = z.infer<typeof PolicyActionSchema>;
 // background/policy/resolve.ts substitutes 'alias' once one is configured,
 // mirroring responseAvailability.ts's own alias-gating logic exactly.
 export const PERSONAL_DATA_FIELD_DEFAULT_ACTION: Record<PersonalDataFieldName, PolicyAction> = {
-  email: 'ask',
-  name: 'ask',
-  phone: 'deny',
-  nationalId: 'ask',
-  address: 'ask',
+  firstName: 'ask',
+  lastName: 'ask',
   birthDate: 'ask',
+  nationalId: 'ask',
+  gender: 'ask',
+  email: 'ask',
+  phone: 'deny',
+  website: 'ask',
+  street: 'ask',
+  number: 'ask',
+  complement: 'ask',
+  city: 'ask',
+  state: 'ask',
+  postalCode: 'ask',
+  country: 'ask',
+  company: 'ask',
+  jobTitle: 'ask',
 };
 
 // --- Credentials ---
@@ -299,7 +374,7 @@ export const PrivacyLedgerEntrySchema = z.object({
   // z.partialRecord, not z.record -- with an enum key schema, z.record
   // infers a COMPLETE Record requiring every key present (confirmed
   // empirically: z.infer rejected a disclosedFields object missing any of
-  // the six field names). A single disclosure will usually only ever
+  // every field name). A single disclosure will usually only ever
   // touch a few fields.
   disclosedFields: z.partialRecord(PersonalDataFieldNameSchema, ResponseTypeSchema),
   deniedFields: z.array(PersonalDataFieldNameSchema),

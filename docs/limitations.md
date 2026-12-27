@@ -116,16 +116,25 @@ frame.
   captured.
 - **Field recognition is a heuristic.** It looks at a field's type, `autocomplete`, name
   and id, using English and Portuguese words. Fields it does not recognize are left alone,
-  and the "required or optional" guess is also a guess. It recognizes six kinds of data:
-  name, e-mail, phone, national ID, address and birth date. A form's other fields are not
-  managed.
+  and the "required or optional" guess is also a guess. It recognizes the seventeen
+  fields of your profile (first and last name, birth date, national ID, gender, e-mail,
+  phone, website, street, number, complement, city, state, postal code, country, company
+  and job title). A form's other fields are not managed.
+- **One field holding several things.** A single full-name field gets first and last name
+  joined, and a single address field gets the address parts joined. It is answered
+  automatically only when every part would be answered the same way; otherwise it asks.
+- **Dropdowns only take their own options.** For a country, state or gender dropdown, a
+  real value fills the option that matches your value (by its value or its text, ignoring
+  case and accents; "male" and "masculino" count as the same) and nothing when none
+  matches. A synthetic value picks one of the options, the same one every time for a
+  site. Only the first 400 options of a dropdown are looked at.
 
 ## Safe Mode is incomplete
 
 Automatic Safe Mode uses a fixed list of government and financial domains, kept inside the
 extension. It does not look anything up, so many banks, governments and payment sites are
-missing. Turn Safe Mode on by hand for those. It also only changes how the six
-personal-data fields are answered; it does not affect capturing or filling a saved login.
+missing. Turn Safe Mode on by hand for those. It also only changes how the
+profile fields are answered; it does not affect capturing or filling a saved login.
 
 ## E-mail aliases
 

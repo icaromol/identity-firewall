@@ -19,9 +19,10 @@ import type {
   FieldsSubmittedMessage,
   FormDetectedMessage,
   FormSubmittedMessage,
+  SelectOption,
   SubmittedField,
 } from '../shared/messages';
-import { MAX_SUBMITTED_FIELDS } from '../shared/messages';
+import { MAX_SELECT_OPTIONS, MAX_SUBMITTED_FIELDS } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
 import type { PersonalDataFieldName } from '../shared/vault-schema';
 import { fieldLabel, typedValues } from './fieldLabel';
@@ -71,6 +72,13 @@ export function extractField(el: DetectableFieldElement): DetectedField {
   };
 }
 
+function selectOptions(el: HTMLSelectElement): SelectOption[] {
+  return Array.from(el.options)
+    .filter((option) => !option.disabled && option.value !== '')
+    .slice(0, MAX_SELECT_OPTIONS)
+    .map((option) => ({ value: option.value, label: option.text.trim() }));
+}
+
 /**
  * Walks `doc.forms` and reports each form's raw structure: which
  * input/textarea/select fields it contains and their HTML attributes.
@@ -84,7 +92,11 @@ export function extractForms(doc: Document): DetectedForm[] {
       formIndex,
       action: form.getAttribute('action'),
       method: form.getAttribute('method'),
-      fields: fields.map((el) => ({ ...extractField(el), label: fieldLabel(el, typed) })),
+      fields: fields.map((el) => ({
+        ...extractField(el),
+        label: fieldLabel(el, typed),
+        ...(el instanceof HTMLSelectElement && { options: selectOptions(el) }),
+      })),
     };
   });
 }

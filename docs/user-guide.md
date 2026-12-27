@@ -41,15 +41,28 @@ manager until you delete it there.
 ## 2. Fill in your personal data
 
 Dashboard, **Personal data** tab. Enter the values the extension may send when you choose
-"real": name, e-mail, phone, address, birth date and national ID, then press Save. You do
-not have to fill all of them. A field you leave empty cannot be sent as "real".
+"real", then press Save. The fields are grouped as **Personal** (first name, last name,
+birth date, national ID, gender), **Contact** (e-mail, phone, website), **Address** (street,
+number, complement, city, state, postal code, country) and **Work** (company, job title).
+You do not have to fill all of them. A field you leave empty cannot be sent as "real".
 
 ## 3. Answer per field
 
 On a page with a form, the popup's **Pending request** section lists the fields the
-extension recognized. It recognizes six kinds: name, e-mail, phone, national ID, address
-and birth date. Other fields on the form are left alone. Next to each field you see its
-type, its sensitivity and "(optional)" if the form does not seem to require it.
+extension recognized. It recognizes the fields of your profile, from the field's type,
+`autocomplete`, name and id in English and Portuguese. Other fields on the form are left
+alone. Next to each field you see its type, its sensitivity and "(optional)" if the form
+does not seem to require it.
+
+Some fields hold more than one thing. A single full-name field receives your first and
+last name joined with a space, and a single address field receives the address parts
+joined with commas; a field named `given-name` gets only the first name and
+`family-name` only the last. Such a field is answered automatically only when every part
+it holds has the same rule, and asks otherwise.
+
+For a dropdown (country, state, gender), "Real" fills the option that matches your saved
+value and nothing if the site offers no such option. "Synthetic" picks one of the
+dropdown's own options, the same one every time for that site.
 
 For each field you pick one answer:
 
@@ -105,12 +118,9 @@ defaults are:
 
 | Field | Default |
 |---|---|
-| Name | Ask |
 | E-mail | Alias if addy.io is connected and the field is required; Ask without a connection |
 | Phone | Deny |
-| National ID | Ask |
-| Address | Ask |
-| Birth date | Ask |
+| Every other field, National ID included | Ask |
 
 How an answer is chosen for a field, in order:
 
@@ -146,7 +156,7 @@ site. It is meant for sites where a mistake is costly.
 
 The list is not complete, so a bank or government site that is not on it is not
 protected automatically. Turn Safe Mode on by hand for those. Safe Mode only changes how
-the six personal-data fields are answered. It does not stop a login from being captured
+the profile fields are answered. It does not stop a login from being captured
 or filled when you ask.
 
 ## 6. Your real data needs a click

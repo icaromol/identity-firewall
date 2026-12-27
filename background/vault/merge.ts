@@ -8,6 +8,7 @@ import {
   type AliasRecord,
   type Conflict,
   type CredentialRecord,
+  PERSONAL_DATA_FIELD_LABELS,
   type PersonalData,
   PersonalDataFieldNameSchema,
   type PolicyRule,
@@ -380,9 +381,9 @@ export function describeItem(item: Item): string {
     case 'alias':
       return `E-mail alias for ${item.origin}`;
     case 'personal':
-      return `Personal data: ${item.field}`;
+      return `Personal data: ${PERSONAL_DATA_FIELD_LABELS[item.field]}`;
     case 'rule':
-      return `Rule for ${item.field} on ${site(item.origin)}`;
+      return `Rule for ${PERSONAL_DATA_FIELD_LABELS[item.field]} on ${site(item.origin)}`;
     case 'identity':
       return `Fake e-mail for ${item.origin}`;
     case 'addy':

@@ -9,7 +9,7 @@ Conceptually, everything the system stores is this one logical tree:
 ```text
 Vault
 ├── RootIdentity
-├── PersonalData (Name, Email, Phone, CPF/national ID, Address, BirthDate)
+├── PersonalData (the 17-field profile: Personal, Contact, Address, Work)
 ├── ServiceIdentities (one entry per origin, e.g. github.com, reddit.com, discord.com)
 ├── Credentials
 ├── Aliases
@@ -19,7 +19,7 @@ Vault
 ```
 
 - **RootIdentity** — the single root key and derivation material described in [identity-model.md](identity-model.md). Never leaves the vault.
-- **PersonalData** — the user's actual attributes (name, email, phone, CPF/national ID, address, birth date). This is the pool that gets selectively, explicitly disclosed — never handed over wholesale.
+- **PersonalData** — the user's actual attributes (first and last name, birth date, CPF/national ID, gender, email, phone, website, street, number, complement, city, state, postal code, country, company, job title). This is the pool that gets selectively, explicitly disclosed — never handed over wholesale.
 - **ServiceIdentities** — one entry per origin: an identifier, which credential *kinds* exist and how many aliases, and history, for that specific site, as defined in [identity-model.md](identity-model.md). The actual credential/alias *values* are not part of this entry — see "Storage tiers" below.
 - **Credentials** — passwords and passkeys, scoped per service identity.
 - **Aliases** — generated substitute values (email aliases, usernames, etc.) used in place of real personal data where appropriate. An email alias entry round-trips the fields a real alias provider actually needs: `provider` (e.g. `simplelogin`, `addy`, or `none`), `providerAliasId` (the provider's own ID, needed to later toggle/delete it), `value` (the alias address itself), and `note`/`hostname` (the site it was minted for — SimpleLogin has a native `hostname` field for exactly this; addy.io does not, so we own that tagging convention ourselves via its `description` field). See `docs/research/email-alias-integration.md` for the full provider comparison.
@@ -45,12 +45,12 @@ Every attribute the vault might hold is assigned a sensitivity level, and each l
 
 | Level | Examples | Default behavior |
 |---|---|---|
-| **Public** | country, language, timezone (planned; no stored field has this level yet) | Allow automatically |
-| **Private** | email (`username` is planned, not a stored field yet) | Alias once addy.io is connected (`AliasProviderConfig.provider` is `addy`), otherwise Ask |
-| **Sensitive** | full name, phone, address, birth date | Name, address, and birth date: Ask. Phone: Deny |
+| **Public** | country, state (language and timezone are planned, not stored fields) | Ask (the baseline is Ask for every field except phone) |
+| **Private** | email, website, city, company, job title (`username` is planned, not a stored field yet) | Email: alias once addy.io is connected (`AliasProviderConfig.provider` is `addy`), otherwise Ask. The others: Ask |
+| **Sensitive** | first and last name, birth date, gender, phone, street, number, complement, postal code | Phone: Deny. The others: Ask |
 | **Highly Sensitive** | national ID/CPF (implemented). Official documents and financial information are planned | Ask (never auto-resolved to a real or fabricated value). Planned: require biometric authorization |
 
-The stored `PersonalData` fields today are exactly six: name, email, phone, national ID, address, and birth date. The sensitivity levels and default actions above live in `shared/vault-schema.ts` (`PERSONAL_DATA_FIELD_SENSITIVITY`, `PERSONAL_DATA_FIELD_DEFAULT_ACTION`).
+The stored `PersonalData` fields today are exactly seventeen, grouped in the Dashboard as Personal (`firstName`, `lastName`, `birthDate`, `nationalId`, `gender`), Contact (`email`, `phone`, `website`), Address (`street`, `number`, `complement`, `city`, `state`, `postalCode`, `country`) and Work (`company`, `jobTitle`). There is no combined `name` or `address`: a form field that holds several of them (a full name, a single address line) is answered with the parts joined, and only when every part would be answered the same way. The sensitivity levels and default actions above live in `shared/vault-schema.ts` (`PERSONAL_DATA_FIELD_SENSITIVITY`, `PERSONAL_DATA_FIELD_DEFAULT_ACTION`).
 
 These defaults are exactly that — defaults. The Policy Engine (`docs/privacy-model.md`, sibling doc) can override them per field globally or per site (a rule per field type, optionally scoped to one origin), and a site the user has put in safe mode always resolves to Ask regardless of any stored rule — see `docs/privacy-model.md` for that behavior. Rules that bundle several fields (e.g. "name + address but never CPF" for a category of sites) are planned, not implemented.
 

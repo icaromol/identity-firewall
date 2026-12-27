@@ -28,20 +28,20 @@ describe('personalData handlers', () => {
 
     const setMessage: SetPersonalDataMessage = {
       type: 'SET_PERSONAL_DATA',
-      payload: { name: 'Alice' },
+      payload: { firstName: 'Alice' },
     };
     await handleSetPersonalData(setMessage);
 
-    expect(await handleGetPersonalData(getMessage)).toEqual({ name: 'Alice' });
+    expect(await handleGetPersonalData(getMessage)).toEqual({ firstName: 'Alice' });
   });
 
   it('handleSetPersonalData round-trips through the handler as a patch', async () => {
-    await handleSetPersonalData({ type: 'SET_PERSONAL_DATA', payload: { name: 'Alice' } });
+    await handleSetPersonalData({ type: 'SET_PERSONAL_DATA', payload: { firstName: 'Alice' } });
     const result = await handleSetPersonalData({
       type: 'SET_PERSONAL_DATA',
       payload: { email: 'alice@example.com' },
     });
 
-    expect(result).toEqual({ name: 'Alice', email: 'alice@example.com' });
+    expect(result).toEqual({ firstName: 'Alice', email: 'alice@example.com' });
   });
 });

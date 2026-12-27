@@ -123,8 +123,8 @@ before(async () => {
   await driver.get(extensionUrl);
   await send('CREATE_ROOT_IDENTITY', { passphrase: 'correct horse battery staple' });
   await send('SET_APP_SETTINGS', { autoLockSeconds: null });
-  await send('SET_PERSONAL_DATA', { name: REAL_NAME, email: REAL_EMAIL });
-  await send('SET_POLICY', { scope: { kind: 'global' }, fieldType: 'name', action: 'real' });
+  await send('SET_PERSONAL_DATA', { firstName: REAL_NAME, email: REAL_EMAIL });
+  await send('SET_POLICY', { scope: { kind: 'global' }, fieldType: 'firstName', action: 'real' });
 
   await driver.get(site);
   await openPopup();

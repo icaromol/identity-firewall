@@ -38,6 +38,10 @@ import {
 
 const LabelSchema = z.string().transform(sanitizeLabel);
 
+export const MAX_SELECT_OPTIONS = 400;
+export const SelectOptionSchema = z.object({ value: z.string(), label: z.string() });
+export type SelectOption = z.infer<typeof SelectOptionSchema>;
+
 export const DetectedFieldSchema = z.object({
   tagName: z.enum(['input', 'textarea', 'select']),
   type: z.string().nullable(), // input.type; null for textarea/select
@@ -51,6 +55,8 @@ export const DetectedFieldSchema = z.object({
   autocomplete: z.string().nullable(),
   // What the page calls the field -- only reported at detection.
   label: LabelSchema.optional(),
+  // A <select>'s choices, only reported at detection: a fill picks one of them.
+  options: z.array(SelectOptionSchema).max(MAX_SELECT_OPTIONS).optional(),
 });
 export type DetectedField = z.infer<typeof DetectedFieldSchema>;
 
@@ -68,6 +74,9 @@ export type DetectedForm = z.infer<typeof DetectedFormSchema>;
 // vice versa, matching how DetectedField/DetectedForm above already work.
 export const ClassifiedFieldSchema = DetectedFieldSchema.extend({
   fieldType: PersonalDataFieldNameSchema.nullable(),
+  // A single full-name or address field holds several profile fields at once:
+  // all of them, with fieldType the first. Absent for a field of one type.
+  parts: z.array(PersonalDataFieldNameSchema).min(2).optional(),
   sensitivity: SensitivityLevelSchema.nullable(),
   apparentlyRequired: z.boolean(),
 });
@@ -804,7 +813,7 @@ export type DeletePolicyResponse = PolicyRule[];
 // SUBMIT_FIELD_DECISIONS re-validates against -- one source of truth for
 // "what's allowed," not a second client-side copy that could drift.
 // Unlike PendingRequest's version (keyed only by fieldTypes actually
-// present in a form), this covers all six PersonalDataFieldName keys
+// present in a form), this covers every PersonalDataFieldName key
 // unconditionally, since the Personal Data tab's per-field default-policy
 // dropdowns aren't scoped to any one page's forms.
 export interface GetPoliciesResponse {

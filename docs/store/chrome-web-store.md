@@ -27,7 +27,7 @@ Identity Firewall lets you decide what each website gets to know about you. When
 Features
 
 - Encrypted vault kept in your browser, unlocked with a passphrase of at least 12 characters or, once you turn it on, with a passkey. It locks itself after inactivity (30 seconds by default).
-- Recognizes six kinds of personal data in forms: name, e-mail, phone, national ID, address and birth date.
+- Recognizes the fields of a full profile in forms: first and last name, birth date, national ID, gender, e-mail, phone, website, address, company and job title.
 - Your real data is written into a page only after you click, unless you turn on the opt-in setting.
 - National ID numbers are never faked: you either send the real one or nothing.
 - Rules: set a default answer per kind of data.
@@ -96,7 +96,7 @@ Google asks for disclosure even when data stays on the device (<https://develope
 
 | Data type | Tick | Why |
 | --- | --- | --- |
-| Personally identifiable information | Yes | Name, e-mail, phone, address, birth date and national ID the user saves |
+| Personally identifiable information | Yes | The profile the user saves: name, birth date, national ID, gender, e-mail, phone, website, address, company and job title |
 | Health information | No | |
 | Financial and payment information | No | No card or payment field is recognized. Passwords of banking sites count as authentication information |
 | Authentication information | Yes | Saved logins and passwords, the addy.io API key |

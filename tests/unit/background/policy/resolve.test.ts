@@ -5,7 +5,7 @@ import type { PolicyRule } from '../../../../shared/vault-schema';
 describe('resolvePolicy', () => {
   it('falls back to the baseline default when no rule exists', () => {
     expect(resolvePolicy('https://example.com', 'phone', [], false, false)).toBe('deny');
-    expect(resolvePolicy('https://example.com', 'name', [], false, false)).toBe('ask');
+    expect(resolvePolicy('https://example.com', 'firstName', [], false, false)).toBe('ask');
   });
 
   it("returns 'alias' for email once a provider is configured, even with no rule", () => {
@@ -38,11 +38,11 @@ describe('resolvePolicy', () => {
     const policies: PolicyRule[] = [
       {
         scope: { kind: 'origin', origin: 'https://Shop.example:443' },
-        fieldType: 'address',
+        fieldType: 'street',
         action: 'real',
       },
     ];
-    expect(resolvePolicy('https://shop.example', 'address', policies, false, false)).toBe('real');
+    expect(resolvePolicy('https://shop.example', 'street', policies, false, false)).toBe('real');
   });
 
   it('high-trust safe mode always returns "ask", beating any stored rule', () => {
@@ -79,18 +79,18 @@ describe('resolvePolicy', () => {
     // name's baseline (PERSONAL_DATA_FIELD_DEFAULT_ACTION) is 'ask' -- but
     // "optional fields are blocked by default" (data-model.md) takes
     // priority when nothing more specific has been set for this field.
-    expect(resolvePolicy('https://example.com', 'name', [], false, false, false)).toBe('deny');
+    expect(resolvePolicy('https://example.com', 'firstName', [], false, false, false)).toBe('deny');
   });
 
   it('defaults apparentlyRequired to true when the caller omits it, preserving the fieldType baseline', () => {
-    expect(resolvePolicy('https://example.com', 'name', [], false, false)).toBe('ask');
+    expect(resolvePolicy('https://example.com', 'firstName', [], false, false)).toBe('ask');
   });
 
   it('an explicit stored rule still applies to an apparently-optional field, overriding the optional-blocks default', () => {
     const policies: PolicyRule[] = [
-      { scope: { kind: 'global' }, fieldType: 'name', action: 'real' },
+      { scope: { kind: 'global' }, fieldType: 'firstName', action: 'real' },
     ];
-    expect(resolvePolicy('https://example.com', 'name', policies, false, false, false)).toBe(
+    expect(resolvePolicy('https://example.com', 'firstName', policies, false, false, false)).toBe(
       'real',
     );
   });

@@ -1,15 +1,14 @@
 // Phase 3's Field Classifier -- maps a Phase 1 DetectedField's raw
-// structural attributes onto one of PersonalDataSchema's six known
+// structural attributes onto one of the profile's PersonalDataSchema
 // fields, or null when nothing matches. See
 // docs/plans/phase-3-identity-firewall.md's "Key design decisions" for
 // why the heuristic is scoped the way it is (three-tier priority,
-// English+Portuguese synonyms, exactly six field types, apparentlyRequired
-// as a direct passthrough).
+// English+Portuguese synonyms, apparentlyRequired as a direct passthrough).
 //
 // A field this can't confidently classify is left entirely alone by the
 // rest of the Firewall -- not blocked, not asked about -- since there is
-// no vault data model for it and mis-blocking an arbitrary comment/company/
-// country field would break ordinary site functionality.
+// no vault data model for it and mis-blocking an arbitrary comment/message
+// field would break ordinary site functionality.
 
 import type {
   ClassifiedField,
@@ -17,38 +16,135 @@ import type {
   DetectedField,
   DetectedForm,
 } from '../../shared/messages';
-import type { PersonalData } from '../../shared/vault-schema';
+import type { PersonalDataFieldName } from '../../shared/vault-schema';
 import { PERSONAL_DATA_FIELD_SENSITIVITY } from '../../shared/vault-schema';
 
 export type { ClassifiedField, ClassifiedForm };
 
-// Known first/last-name split forms (autocomplete="given-name"/"family-name")
-// both fold onto the single 'name' field, same as PersonalDataSchema itself
-// only ever stores one combined name string -- a known, documented
-// simplification, not an oversight: filling both boxes with the same full
-// name is the best this data model can do without a first/last-name split
-// of its own.
-const FIELD_SYNONYMS: Record<keyof PersonalData, string[]> = {
-  // 'mail', not 'e-mail' -- the tokenizer splits on any non-alphanumeric
-  // character, so a literal hyphenated synonym could never match a token.
-  email: ['email', 'mail'],
-  phone: ['phone', 'tel', 'telefone', 'celular', 'mobile'],
-  nationalId: ['cpf', 'documento', 'nationalid'],
-  name: ['name', 'nome', 'givenname', 'familyname', 'fullname'],
-  address: ['address', 'endereco', 'streetaddress', 'addressline1'],
-  birthDate: ['birthdate', 'birthday', 'bday', 'nascimento', 'dob'],
+interface Match {
+  fieldType: PersonalDataFieldName;
+  // Set when one field holds several profile fields at once; fieldType is its first.
+  parts?: PersonalDataFieldName[];
+}
+
+const FULL_NAME: PersonalDataFieldName[] = ['firstName', 'lastName'];
+const STREET_LINE: PersonalDataFieldName[] = ['street', 'number', 'complement'];
+const FULL_ADDRESS: PersonalDataFieldName[] = [
+  'street',
+  'number',
+  'complement',
+  'city',
+  'state',
+  'postalCode',
+  'country',
+];
+
+const single = (fieldType: PersonalDataFieldName): Match => ({ fieldType });
+const joined = (parts: PersonalDataFieldName[]): Match => ({
+  fieldType: parts[0] as PersonalDataFieldName,
+  parts,
+});
+
+// The last word of an autocomplete attribute names the field; the words before
+// it ("section-x shipping") only say where it belongs.
+const AUTOCOMPLETE: Record<string, Match> = {
+  name: joined(FULL_NAME),
+  'given-name': single('firstName'),
+  'family-name': single('lastName'),
+  bday: single('birthDate'),
+  sex: single('gender'),
+  email: single('email'),
+  tel: single('phone'),
+  'tel-national': single('phone'),
+  'tel-local': single('phone'),
+  url: single('website'),
+  'street-address': joined(STREET_LINE),
+  'address-line1': single('street'),
+  'address-line2': single('complement'),
+  'address-level2': single('city'),
+  'address-level1': single('state'),
+  'postal-code': single('postalCode'),
+  country: single('country'),
+  'country-name': single('country'),
+  organization: single('company'),
+  'organization-title': single('jobTitle'),
 };
 
-// Priority order for the token-matching pass -- only matters when a
-// haystack coincidentally contains synonyms for more than one field type,
-// which the chosen vocabularies make unlikely in practice.
-const FIELD_TYPE_PRIORITY: (keyof PersonalData)[] = [
-  'email',
-  'phone',
-  'nationalId',
-  'name',
-  'address',
-  'birthDate',
+interface Rule extends Match {
+  // Each phrase is words that must all appear in the field's tokens. The
+  // tokenizer splits on any non-alphanumeric character, so a hyphenated
+  // synonym has to be written as its words ("e-mail" is not a token).
+  phrases: string[];
+  blockers?: string[];
+}
+
+// First match wins, so the specific comes before the general: "company_name"
+// is a company, not a name, and "street_number" a number, not a street.
+const RULES: Rule[] = [
+  { fieldType: 'email', phrases: ['email', 'mail', 'emailaddress'] },
+  {
+    fieldType: 'phone',
+    phrases: ['phone', 'tel', 'telephone', 'telefone', 'celular', 'mobile', 'whatsapp', 'fone'],
+  },
+  { fieldType: 'nationalId', phrases: ['cpf', 'documento', 'nationalid', 'national id', 'ssn'] },
+  {
+    fieldType: 'birthDate',
+    phrases: ['birthdate', 'birthday', 'bday', 'birth date', 'date of birth', 'nascimento', 'dob'],
+  },
+  { fieldType: 'gender', phrases: ['gender', 'sex', 'sexo', 'genero'] },
+  { fieldType: 'website', phrases: ['website', 'webpage', 'homepage', 'site'] },
+  { ...joined(STREET_LINE), phrases: ['streetaddress', 'street address'] },
+  {
+    fieldType: 'complement',
+    phrases: [
+      'complement',
+      'complemento',
+      'addressline2',
+      'address line 2',
+      'address2',
+      'apartment',
+      'apto',
+      'suite',
+    ],
+  },
+  {
+    fieldType: 'number',
+    phrases: ['housenumber', 'house number', 'streetnumber', 'street number', 'numero', 'nro'],
+    blockers: ['card', 'cartao', 'credit', 'cvv', 'conta', 'account', 'pedido', 'order'],
+  },
+  {
+    fieldType: 'street',
+    phrases: ['street', 'rua', 'logradouro', 'addressline1', 'address line 1', 'address1'],
+  },
+  {
+    fieldType: 'postalCode',
+    phrases: ['zip', 'zipcode', 'postal', 'postcode', 'postalcode', 'cep'],
+  },
+  { fieldType: 'city', phrases: ['city', 'cidade', 'town', 'municipio'] },
+  { fieldType: 'state', phrases: ['state', 'estado', 'province', 'provincia', 'uf'] },
+  { fieldType: 'country', phrases: ['country', 'pais'] },
+  { ...joined(FULL_ADDRESS), phrases: ['address', 'endereco'] },
+  {
+    fieldType: 'company',
+    phrases: ['company', 'empresa', 'organization', 'organisation', 'employer', 'organizacao'],
+  },
+  {
+    fieldType: 'jobTitle',
+    phrases: ['jobtitle', 'job title', 'cargo', 'occupation', 'profissao'],
+  },
+  {
+    fieldType: 'lastName',
+    phrases: ['lastname', 'last name', 'familyname', 'family name', 'surname', 'sobrenome'],
+  },
+  {
+    fieldType: 'firstName',
+    phrases: ['firstname', 'first name', 'givenname', 'given name', 'primeironome'],
+  },
+  {
+    ...joined(FULL_NAME),
+    phrases: ['name', 'nome', 'fullname', 'full name'],
+    blockers: ['user', 'username', 'login', 'nick', 'nickname', 'file', 'domain', 'host'],
+  },
 ];
 
 // Strips diacritics (NFD-decompose, drop combining marks) so 'endereço'
@@ -64,7 +160,7 @@ const COMBINING_MARK_RANGE_END = 0x036f;
 
 // Exported for loginDetector.ts's own identifier-token matching (Phase 5
 // M3) -- the same word-boundary-aware tokenization this file already
-// relies on for FIELD_SYNONYMS, reused with a different vocabulary rather
+// relies on for the rules above, reused with a different vocabulary rather
 // than reimplemented with a weaker (substring-based) mechanism.
 export function tokenize(raw: string): Set<string> {
   const stripped = Array.from(raw.normalize('NFD'))
@@ -77,31 +173,31 @@ export function tokenize(raw: string): Set<string> {
   return new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
 }
 
-// autocomplete values that say the field holds the person's own name.
-const PERSON_AUTOCOMPLETE = ['name', 'given-name', 'additional-name', 'family-name'];
+export type FieldShape = Pick<ClassifiedField, 'parts' | 'options'> & {
+  fieldType: PersonalDataFieldName;
+};
 
-// "country-name", "organization-name" or "company_name" name a place or a
-// company, not the person -- unless autocomplete says it is the person's.
-const NOT_A_PERSON = ['country', 'pais', 'company', 'organization', 'organisation', 'empresa'];
+// The profile fields one form field holds. A <select> takes a single option,
+// so it never takes a joined value.
+export function partsOf(field: FieldShape): PersonalDataFieldName[] {
+  return field.options || !field.parts ? [field.fieldType] : field.parts;
+}
 
-function classifyByTokens(field: DetectedField): keyof PersonalData | null {
+function classifyByAutocomplete(field: DetectedField): Match | null {
+  const words = field.autocomplete?.toLowerCase().split(/\s+/).filter(Boolean);
+  const last = words?.[words.length - 1];
+  return (last && AUTOCOMPLETE[last]) || null;
+}
+
+function classifyByTokens(field: DetectedField): Match | null {
   const haystack = [field.autocomplete, field.name, field.id].filter(Boolean).join(' ');
   const tokens = tokenize(haystack);
-  // The field name comes last: "section-x shipping given-name".
-  const isPersonName = field.autocomplete
-    ?.toLowerCase()
-    .split(/\s+/)
-    .some((part) => PERSON_AUTOCOMPLETE.includes(part));
-
-  for (const fieldType of FIELD_TYPE_PRIORITY) {
-    if (fieldType === 'name' && !isPersonName && NOT_A_PERSON.some((word) => tokens.has(word))) {
-      continue;
-    }
-    if (FIELD_SYNONYMS[fieldType].some((synonym) => tokens.has(synonym))) {
-      return fieldType;
-    }
-  }
-  return null;
+  const rule = RULES.find(
+    (r) =>
+      !r.blockers?.some((word) => tokens.has(word)) &&
+      r.phrases.some((phrase) => phrase.split(' ').every((word) => tokens.has(word))),
+  );
+  return rule ?? null;
 }
 
 // Input types that can never hold a meaningful PersonalData string value,
@@ -137,23 +233,27 @@ export function classifyField(field: DetectedField): ClassifiedField {
   // genuine email, say) into a <input type="password"> element, or into a
   // hidden field the user never even saw. This is the actual enforcement
   // background/firewall/loginDetector.ts's own header comment refers to.
-  let fieldType: keyof PersonalData | null = null;
+  let match: Match | null;
   if (
     field.type === 'password' ||
     (field.type !== null && NON_SIGNAL_FIELD_TYPES.has(field.type))
   ) {
-    fieldType = null;
+    match = null;
   } else if (field.type === 'email') {
-    fieldType = 'email';
+    match = single('email');
   } else if (field.type === 'tel') {
-    fieldType = 'phone';
+    match = single('phone');
+  } else if (field.type === 'url') {
+    match = single('website');
   } else {
-    fieldType = classifyByTokens(field);
+    match = classifyByAutocomplete(field) ?? classifyByTokens(field);
   }
 
+  const fieldType = match?.fieldType ?? null;
   return {
     ...field,
     fieldType,
+    ...(match?.parts && { parts: match.parts }),
     sensitivity: fieldType ? PERSONAL_DATA_FIELD_SENSITIVITY[fieldType] : null,
     apparentlyRequired: field.required,
   };

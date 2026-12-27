@@ -66,9 +66,10 @@ async function setUp(context: BrowserContext, extensionId: string) {
 
   // The log is on so the leak check below also covers what it records.
   await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null, logLevel: 'debug' });
-  await send(setup, 'SET_PERSONAL_DATA', { name: REAL_NAME });
+  await send(setup, 'SET_PERSONAL_DATA', { firstName: REAL_NAME });
   for (const [fieldType, action] of [
-    ['name', 'real'],
+    ['firstName', 'real'],
+    ['lastName', 'real'],
     ['email', 'synthetic'],
     ['phone', 'synthetic'],
   ]) {
@@ -137,7 +138,7 @@ test('lists what will be and was filled, then records the sent labels and no val
   const [entry] = await history(setup);
   expect(entry?.at).toBeGreaterThanOrEqual(before);
   expect(entry?.fields).toEqual([
-    { label: 'Full name', filledByExtension: true, dataType: 'name' },
+    { label: 'Full name', filledByExtension: true, dataType: 'firstName' },
     { label: 'Work email', filledByExtension: true, dataType: 'email' },
     { label: 'Phone number', filledByExtension: true, dataType: 'phone' },
     { label: 'Message', filledByExtension: false, dataType: null },

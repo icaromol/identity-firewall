@@ -33,14 +33,16 @@ describe('classifyField', () => {
     expect(result.sensitivity).toBe('sensitive');
   });
 
-  it('classifies autocomplete="street-address" as address', () => {
+  it('classifies autocomplete="street-address" as the street line, joined', () => {
     const result = classifyField(field({ autocomplete: 'street-address' }));
-    expect(result.fieldType).toBe('address');
+    expect(result.fieldType).toBe('street');
+    expect(result.parts).toEqual(['street', 'number', 'complement']);
   });
 
-  it('classifies autocomplete="given-name" as name (first/last split folds onto one field)', () => {
+  it('classifies autocomplete="given-name" as the first name alone', () => {
     const result = classifyField(field({ autocomplete: 'given-name' }));
-    expect(result.fieldType).toBe('name');
+    expect(result.fieldType).toBe('firstName');
+    expect(result.parts).toBeUndefined();
   });
 
   it('falls back to a name/id regex when type and autocomplete give no signal: id="cpf" -> nationalId, highlySensitive', () => {
@@ -49,9 +51,18 @@ describe('classifyField', () => {
     expect(result.sensitivity).toBe('highlySensitive');
   });
 
-  it('matches Portuguese synonyms with diacritics: name="endereço" -> address', () => {
+  it('matches Portuguese synonyms with diacritics: name="endereço" -> the whole address, joined', () => {
     const result = classifyField(field({ name: 'endereço' }));
-    expect(result.fieldType).toBe('address');
+    expect(result.fieldType).toBe('street');
+    expect(result.parts).toEqual([
+      'street',
+      'number',
+      'complement',
+      'city',
+      'state',
+      'postalCode',
+      'country',
+    ]);
   });
 
   it('matches Portuguese synonym "telefone" -> phone', () => {
@@ -59,35 +70,37 @@ describe('classifyField', () => {
     expect(result.fieldType).toBe('phone');
   });
 
-  it('matches "full_name" (separator-split tokens) -> name', () => {
+  it('matches "full_name" (separator-split tokens) -> first and last name, joined', () => {
     const result = classifyField(field({ id: 'full_name' }));
-    expect(result.fieldType).toBe('name');
+    expect(result.fieldType).toBe('firstName');
+    expect(result.parts).toEqual(['firstName', 'lastName']);
   });
 
   it.each([
-    { autocomplete: 'country-name' },
-    { autocomplete: 'country-name', name: 'country' },
-    { autocomplete: 'organization', name: 'company-name' },
-    { name: 'company_name' },
-    { id: 'organization-name' },
-    { name: 'nome_empresa' },
-  ])("does not take %o for the person's name", (attributes) => {
-    expect(classifyField(field(attributes)).fieldType).toBeNull();
+    [{ autocomplete: 'country-name' }, 'country'],
+    [{ autocomplete: 'country-name', name: 'country' }, 'country'],
+    [{ autocomplete: 'organization', name: 'company-name' }, 'company'],
+    [{ name: 'company_name' }, 'company'],
+    [{ id: 'organization-name' }, 'company'],
+    [{ name: 'nome_empresa' }, 'company'],
+    [{ name: 'country_name' }, 'country'],
+  ])("does not take %o for the person's name", (attributes, expected) => {
+    expect(classifyField(field(attributes)).fieldType).toBe(expected);
   });
 
   it.each([
-    { autocomplete: 'given-name', name: 'company[first_name]' },
-    { autocomplete: 'name', name: 'organization[owner]' },
-    { autocomplete: 'given-name', id: 'company-signup-first-name' },
-    { autocomplete: 'family-name', name: 'nome', id: 'empresa-sobrenome' },
-    { autocomplete: 'section-a shipping Given-Name', name: 'company_contact' },
-  ])('lets a person autocomplete beat a company word: %o', (attributes) => {
-    expect(classifyField(field(attributes)).fieldType).toBe('name');
+    [{ autocomplete: 'given-name', name: 'company[first_name]' }, 'firstName'],
+    [{ autocomplete: 'name', name: 'organization[owner]' }, 'firstName'],
+    [{ autocomplete: 'given-name', id: 'company-signup-first-name' }, 'firstName'],
+    [{ autocomplete: 'family-name', name: 'nome', id: 'empresa-sobrenome' }, 'lastName'],
+    [{ autocomplete: 'section-a shipping Given-Name', name: 'company_contact' }, 'firstName'],
+  ])('lets a person autocomplete beat a company word: %o', (attributes, expected) => {
+    expect(classifyField(field(attributes)).fieldType).toBe(expected);
   });
 
   it('still classifies a company e-mail and address by what they hold', () => {
     expect(classifyField(field({ name: 'company_email' })).fieldType).toBe('email');
-    expect(classifyField(field({ name: 'company_address' })).fieldType).toBe('address');
+    expect(classifyField(field({ name: 'company_address' })).fieldType).toBe('street');
   });
 
   it('does NOT misclassify "username" as name (no false substring match)', () => {

@@ -56,8 +56,9 @@ under each passkey you add. Three parts, each encrypted separately:
   sent" is on by default and covers **every site** where you send a form, including what you
   typed by hand: on a site the extension never filled, only the fields recognized as personal
   data are recorded.
-- **Personal data:** name, e-mail, phone, address, birth date and national ID, as you
-  entered them.
+- **Personal data:** your profile, as you entered it: first and last name, birth date,
+  national ID, gender, e-mail, phone, website, street, number, complement, city, state,
+  postal code, country, company and job title.
 - **One block per site:** that site's saved logins (username and password) and its e-mail
   alias.
 

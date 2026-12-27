@@ -53,7 +53,8 @@ test('shows which sites have which data, typed or filled, and stores no value', 
   await expect(setup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
   await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null, logLevel: 'debug' });
   for (const [fieldType, action] of [
-    ['name', 'deny'],
+    ['firstName', 'deny'],
+    ['lastName', 'deny'],
     ['email', 'synthetic'],
     ['phone', 'synthetic'],
   ]) {

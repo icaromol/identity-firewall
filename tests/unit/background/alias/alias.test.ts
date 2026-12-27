@@ -483,7 +483,7 @@ describe('with an e-mail to alias rule', () => {
   );
 
   it('fills the other fields when the alias fails, asking addy.io once', async () => {
-    await setPersonalData({ name: 'Fulana Sintetica', email: REAL_EMAIL });
+    await setPersonalData({ firstName: 'Fulana Sintetica', email: REAL_EMAIL });
     await connect();
     const field = {
       tagName: 'input' as const,

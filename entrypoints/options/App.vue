@@ -44,7 +44,13 @@ import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import type { LogThreshold } from '../../shared/settings';
 import { isAutoLockDisabled } from '../../shared/settings';
 import type { PersonalData, PersonalDataFieldName, PolicyAction } from '../../shared/vault-schema';
-import { PERSONAL_DATA_FIELD_DEFAULT_ACTION } from '../../shared/vault-schema';
+// biome-ignore-start lint/correctness/noUnusedImports: the labels and groups are used in <template> -- Biome only lints the <script> block.
+import {
+  PERSONAL_DATA_FIELD_DEFAULT_ACTION,
+  PERSONAL_DATA_FIELD_LABELS,
+  PERSONAL_DATA_GROUPS,
+} from '../../shared/vault-schema';
+// biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 import { onVaultLock } from '../../shared/vaultLock';
 import { useAliasStore } from '../../stores/alias.store';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
@@ -371,6 +377,14 @@ async function submitPersonalData(): Promise<void> {
   if (personalData.justSaved) toast.push('Saved.', 'success');
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: read from <template> -- Biome only lints the <script> block, it can't see template usage.
+const FIELD_INPUT_TYPE: Partial<Record<PersonalDataFieldName, string>> = {
+  birthDate: 'date',
+  email: 'email',
+  phone: 'tel',
+  website: 'url',
+};
+
 // Phase 7 Part A M5 -- the Policy Engine's own global per-field defaults
 // (background/policy/), fully working since Phase 4 with zero UI anywhere
 // until now. One dropdown per field, right next to its own input.
@@ -570,108 +584,37 @@ async function submitRestoreWithPassphrase(): Promise<void> {
           rules (Phase 4), which never had a UI until now.
         </p>
 
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.name" placeholder="Name" class="flex-1" />
-          <select
-            :key="`name-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('name')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('name', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('name')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.email" type="email" placeholder="Email" class="flex-1" />
-          <select
-            :key="`email-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('email')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('email', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('email')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.phone" type="tel" placeholder="Phone" class="flex-1" />
-          <select
-            :key="`phone-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('phone')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('phone', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('phone')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.address" placeholder="Address" class="flex-1" />
-          <select
-            :key="`address-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('address')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('address', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('address')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UiTextInput v-model="personalDataForm.birthDate" type="date" class="flex-1" />
-          <select
-            :key="`birthDate-${policySelectRenderKey}`"
-            :value="currentGlobalPolicyValue('birthDate')"
-            :disabled="policies.saving"
-            class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-            @change="onGlobalPolicyChange('birthDate', $event)"
-          >
-            <option v-for="option in globalPolicyOptions('birthDate')" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div>
-          <div class="flex items-center gap-2">
-            <UiTextInput
-              v-model="personalDataForm.nationalId"
-              placeholder="National ID (e.g. CPF)"
-              class="flex-1"
-            />
-            <select
-              :key="`nationalId-${policySelectRenderKey}`"
-              :value="currentGlobalPolicyValue('nationalId')"
-              :disabled="policies.saving"
-              class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
-              @change="onGlobalPolicyChange('nationalId', $event)"
-            >
-              <option
-                v-for="option in globalPolicyOptions('nationalId')"
-                :key="option.value"
-                :value="option.value"
+        <fieldset v-for="group in PERSONAL_DATA_GROUPS" :key="group.title" class="space-y-2">
+          <legend class="mt-2 text-xs font-medium text-if-muted">{{ group.title }}</legend>
+          <div v-for="fieldType in group.fields" :key="fieldType">
+            <div class="flex items-center gap-2">
+              <UiTextInput
+                v-model="personalDataForm[fieldType]"
+                :type="FIELD_INPUT_TYPE[fieldType]"
+                :placeholder="PERSONAL_DATA_FIELD_LABELS[fieldType]"
+                class="flex-1"
+              />
+              <select
+                :key="`${fieldType}-${policySelectRenderKey}`"
+                :value="currentGlobalPolicyValue(fieldType)"
+                :disabled="policies.saving"
+                class="rounded border border-if-hairline bg-if-white p-1.5 text-xs text-if-navy disabled:opacity-50"
+                @change="onGlobalPolicyChange(fieldType, $event)"
               >
-                {{ option.label }}
-              </option>
-            </select>
+                <option
+                  v-for="option in globalPolicyOptions(fieldType)"
+                  :key="option.value"
+                  :value="option.value"
+                >
+                  {{ option.label }}
+                </option>
+              </select>
+            </div>
+            <p v-if="fieldType === 'nationalId'" class="mt-1 text-xs text-if-faint">
+              Highly sensitive -- Real or Deny only, never Alias/Synthetic.
+            </p>
           </div>
-          <p class="mt-1 text-xs text-if-faint">
-            Highly sensitive -- Real or Deny only, never Alias/Synthetic.
-          </p>
-        </div>
+        </fieldset>
 
         <UiButton type="submit" :loading="personalData.saving">Save</UiButton>
         <p v-if="personalData.saveError" class="text-xs text-red-600">

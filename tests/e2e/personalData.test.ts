@@ -30,8 +30,8 @@ test('entering personal data through the Options page survives a reload (real en
   await options.goto(`chrome-extension://${extensionId}/options.html`);
   await options.getByRole('button', { name: 'Personal data' }).click();
 
-  await options.getByPlaceholder('Name').fill('Ícaro');
-  await options.getByPlaceholder('Email').fill('icaro@example.com');
+  await options.getByPlaceholder('First name').fill('Ícaro');
+  await options.getByPlaceholder('E-mail').fill('icaro@example.com');
   await options.getByPlaceholder('Phone').fill('+55 11 90000-0000');
   await options.getByRole('button', { name: 'Save' }).click();
   await expect(options.getByText('Saved.', { exact: true })).toBeVisible();
@@ -41,8 +41,8 @@ test('entering personal data through the Options page survives a reload (real en
   // right after the save.
   await options.reload();
   await options.getByRole('button', { name: 'Personal data' }).click();
-  await expect(options.getByPlaceholder('Name')).toHaveValue('Ícaro');
-  await expect(options.getByPlaceholder('Email')).toHaveValue('icaro@example.com');
+  await expect(options.getByPlaceholder('First name')).toHaveValue('Ícaro');
+  await expect(options.getByPlaceholder('E-mail')).toHaveValue('icaro@example.com');
   await expect(options.getByPlaceholder('Phone')).toHaveValue('+55 11 90000-0000');
 });
 
@@ -68,13 +68,13 @@ test('a malformed email does not block saving the other fields (/code-review reg
   // too even though it's perfectly valid. This is exactly the bug a
   // /code-review finder caught (in the popup, before the move; the same
   // markup/logic moved verbatim to this page).
-  await options.getByPlaceholder('Name').fill('Ícaro');
-  await options.getByPlaceholder('Email').fill('not-a-valid-email');
+  await options.getByPlaceholder('First name').fill('Ícaro');
+  await options.getByPlaceholder('E-mail').fill('not-a-valid-email');
   await options.getByRole('button', { name: 'Save' }).click();
 
   await options.reload();
   await options.getByRole('button', { name: 'Personal data' }).click();
-  await expect(options.getByPlaceholder('Name')).toHaveValue('Ícaro');
+  await expect(options.getByPlaceholder('First name')).toHaveValue('Ícaro');
 });
 
 test('the Personal data tab shows a graceful error while the vault is locked', async ({

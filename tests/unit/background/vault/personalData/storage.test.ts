@@ -25,31 +25,31 @@ describe('personalData storage', () => {
   });
 
   it('setPersonalData round-trips a single field', async () => {
-    const result = await setPersonalData({ name: 'Alice' });
-    expect(result).toEqual({ name: 'Alice' });
-    expect(await getPersonalData()).toEqual({ name: 'Alice' });
+    const result = await setPersonalData({ firstName: 'Alice' });
+    expect(result).toEqual({ firstName: 'Alice' });
+    expect(await getPersonalData()).toEqual({ firstName: 'Alice' });
   });
 
   it('a second patch preserves fields not included in it', async () => {
-    await setPersonalData({ name: 'Alice' });
+    await setPersonalData({ firstName: 'Alice' });
     const result = await setPersonalData({ email: 'alice@example.com' });
 
-    expect(result).toEqual({ name: 'Alice', email: 'alice@example.com' });
-    expect(await getPersonalData()).toEqual({ name: 'Alice', email: 'alice@example.com' });
+    expect(result).toEqual({ firstName: 'Alice', email: 'alice@example.com' });
+    expect(await getPersonalData()).toEqual({ firstName: 'Alice', email: 'alice@example.com' });
   });
 
   it('a patch overwrites an already-set field with a new value', async () => {
-    await setPersonalData({ name: 'Alice' });
-    const result = await setPersonalData({ name: 'Alicia' });
+    await setPersonalData({ firstName: 'Alice' });
+    const result = await setPersonalData({ firstName: 'Alicia' });
 
-    expect(result).toEqual({ name: 'Alicia' });
+    expect(result).toEqual({ firstName: 'Alicia' });
   });
 
   it('an explicit undefined-valued key in the patch does not clear an existing field', async () => {
-    await setPersonalData({ name: 'Alice', email: 'alice@example.com' });
-    const result = await setPersonalData({ name: 'Alicia', email: undefined });
+    await setPersonalData({ firstName: 'Alice', email: 'alice@example.com' });
+    const result = await setPersonalData({ firstName: 'Alicia', email: undefined });
 
-    expect(result).toEqual({ name: 'Alicia', email: 'alice@example.com' });
+    expect(result).toEqual({ firstName: 'Alicia', email: 'alice@example.com' });
   });
 
   it('getPersonalData rejects with VaultLockedError when locked', async () => {
@@ -59,6 +59,6 @@ describe('personalData storage', () => {
 
   it('setPersonalData rejects with VaultLockedError when locked', async () => {
     await lockVault();
-    await expect(setPersonalData({ name: 'Alice' })).rejects.toThrow(VaultLockedError);
+    await expect(setPersonalData({ firstName: 'Alice' })).rejects.toThrow(VaultLockedError);
   });
 });

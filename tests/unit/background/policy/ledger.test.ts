@@ -34,7 +34,7 @@ describe('recordDisclosure', () => {
   });
 
   it('accumulates multiple entries rather than overwriting', async () => {
-    await recordDisclosure('https://a.example', ['name'], { name: 'real' }, []);
+    await recordDisclosure('https://a.example', ['firstName'], { firstName: 'real' }, []);
     await recordDisclosure('https://b.example', ['phone'], {}, ['phone']);
 
     const { privacyLedger } = await readVaultIndex();

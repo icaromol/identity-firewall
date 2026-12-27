@@ -9,17 +9,13 @@ import type {
   ResponseType,
   SubmissionEntry,
 } from '../../shared/vault-schema';
+import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
 
 export type DataType = PersonalDataFieldName | 'unknown';
 export type Outcome = 'real' | 'fake' | 'denied';
 
 export const DATA_TYPE_LABELS: Record<DataType, string> = {
-  name: 'Name',
-  email: 'E-mail',
-  phone: 'Phone',
-  nationalId: 'National ID',
-  address: 'Address',
-  birthDate: 'Birth date',
+  ...PERSONAL_DATA_FIELD_LABELS,
   unknown: 'Unknown',
 };
 

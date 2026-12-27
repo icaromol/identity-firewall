@@ -100,7 +100,7 @@ export async function handleFormDetected(
       if (!fill || !(key in values)) continue;
       autoFilled.push({
         formIndex: form.formIndex,
-        label: field.label || fill.fieldType,
+        label: field.label || String(fill.fieldTypes[0]),
         responseType: fill.responseType,
       });
     }

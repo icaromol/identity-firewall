@@ -60,12 +60,12 @@ describe('policy storage', () => {
   it('setPolicy normalizes an origin-scoped rule so a non-canonical origin still matches on upsert', async () => {
     await setPolicy({
       scope: { kind: 'origin', origin: 'https://Shop.example:443' },
-      fieldType: 'address',
+      fieldType: 'street',
       action: 'real',
     });
     const updated = await setPolicy({
       scope: { kind: 'origin', origin: 'https://shop.example' },
-      fieldType: 'address',
+      fieldType: 'street',
       action: 'deny',
     });
 
@@ -75,12 +75,12 @@ describe('policy storage', () => {
 
   it('deletePolicy removes only the matching (scope, fieldType) slot', async () => {
     await setPolicy({ scope: { kind: 'global' }, fieldType: 'phone', action: 'deny' });
-    await setPolicy({ scope: { kind: 'global' }, fieldType: 'address', action: 'real' });
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'street', action: 'real' });
 
     const remaining = await deletePolicy({ kind: 'global' }, 'phone');
 
     expect(remaining).toHaveLength(1);
-    expect(remaining[0]?.fieldType).toBe('address');
+    expect(remaining[0]?.fieldType).toBe('street');
   });
 
   it('getHighTrustOrigins/isHighTrustOrigin/setHighTrustOrigin round-trip and normalize', async () => {

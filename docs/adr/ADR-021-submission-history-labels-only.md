@@ -8,7 +8,7 @@ The user wants to see what was sent to each site, and to answer "which sites hav
 
 ## Decision
 - On `submit`, the content script reports only `{ label, filledByExtension, dataType }` per field that carries data (disabled, hidden, button, empty and unchecked fields are left out). No value leaves the page for this.
-- `dataType` is one of the personal-data types (name, e-mail, phone, national ID, address, birth date) or `null`, decided by the same classifier that fills forms, from the field's type, name, id and autocomplete hint. Passwords, checkboxes and radios are always `null`.
+- `dataType` is one of the personal-data types (the seventeen profile fields, such as first name, e-mail, phone, national ID or postal code; a full-name or single address field counts as its first part) or `null`, decided by the same classifier that fills forms, from the field's type, name, id and autocomplete hint. Passwords, checkboxes and radios are always `null`.
 - A site the extension has filled keeps every field sent. Any other site keeps only fields with a data type, and nothing when a form has none.
 - The Dashboard joins this record with the Privacy Ledger. A site has real data of a type if the extension filled the real value (or a saved login), or the user typed into a field of that type and sent it. Typed values are not compared with the stored ones. Entries written before `dataType` existed show as unknown and count as neither real nor fake.
 - The label is untrusted page text: plain, at most 80 characters. It is read the first time the field is seen; markup that can hold a value is skipped; a radio is named by its group.

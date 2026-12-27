@@ -23,10 +23,11 @@ import type {
   PolicyRule,
   ResponseType,
 } from '../../shared/vault-schema';
-import { generateResponseValue } from '../firewall/responseGenerator';
+import { partsOf } from '../firewall/classifier';
+import { disclosedParts, generateResponseValue } from '../firewall/responseGenerator';
 import { log } from '../logging/handler';
 import type { PlannedFill } from './relayAutofill';
-import { resolvePolicy } from './resolve';
+import { resolveFieldPolicy } from './resolve';
 
 export interface AutoApplyResult {
   // true iff every recognized field on this form resolved to a non-'ask'
@@ -83,7 +84,6 @@ export async function computeAutoApply(
       (entry): entry is typeof entry & { field: { fieldType: PersonalDataFieldName } } =>
         entry.field.fieldType !== null,
     );
-
   if (recognized.length === 0) {
     return {
       fullyResolved: false,
@@ -97,9 +97,9 @@ export async function computeAutoApply(
 
   const resolved = recognized.map((entry) => ({
     ...entry,
-    action: resolvePolicy(
+    action: resolveFieldPolicy(
       origin,
-      entry.field.fieldType,
+      entry.field,
       policies,
       isHighTrustOrigin,
       aliasProviderConfigured,
@@ -140,10 +140,11 @@ export async function computeAutoApply(
   const requestedFields: PersonalDataFieldName[] = [];
 
   for (const r of resolved) {
-    requestedFields.push(r.field.fieldType);
+    const parts = partsOf(r.field);
+    requestedFields.push(...parts);
 
     if (r.action === 'deny') {
-      deniedFields.push(r.field.fieldType);
+      deniedFields.push(...parts);
       continue;
     }
 
@@ -159,12 +160,12 @@ export async function computeAutoApply(
     // honest to disclose.
     if (responseType === 'alias' && r.field.fieldType === 'email') {
       if (siteAlias === null) pendingClickCount++;
-      else fills.push({ key: r.key, fieldType: 'email', responseType, value: siteAlias });
+      else fills.push({ key: r.key, fieldTypes: ['email'], responseType, value: siteAlias });
       continue;
     }
 
     const value = await generateResponseValue(
-      r.field.fieldType,
+      r.field,
       responseType,
       personalData,
       normalizeOrigin(origin),
@@ -172,7 +173,7 @@ export async function computeAutoApply(
       salt,
     );
     if (value === null) {
-      deniedFields.push(r.field.fieldType);
+      deniedFields.push(...parts);
       continue;
     }
 
@@ -181,7 +182,12 @@ export async function computeAutoApply(
       continue;
     }
 
-    fills.push({ key: r.key, fieldType: r.field.fieldType, responseType, value });
+    fills.push({
+      key: r.key,
+      fieldTypes: disclosedParts(r.field, responseType, personalData),
+      responseType,
+      value,
+    });
   }
 
   return {

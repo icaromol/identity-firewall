@@ -426,7 +426,7 @@ describe('handleSubmitFieldDecisions', () => {
       },
       noTabCtx,
     );
-    await setPersonalData({ name: 'Fulana Sintetica' });
+    await setPersonalData({ firstName: 'Fulana Sintetica' });
     const sendMessageSpy = vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockResolvedValue([] as never);
     const aliasSpy = vi.spyOn(aliasStorage, 'getOrCreateSiteAlias').mockImplementation(async () => {
       await clearCachedUnlockKey();
