@@ -2,7 +2,7 @@
   "name": "identity-firewall",
   "description": "A local-first, open-source, privacy-first browser extension for per-service digital identity.",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "pnpm build && playwright test",
-    "test:firefox": "pnpm zip:firefox && node --test tests/firefox/popup.test.mjs",
+    "test:firefox": "pnpm zip:firefox && node --test --test-concurrency=1 tests/firefox/popup.test.mjs tests/firefox/vault.test.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",

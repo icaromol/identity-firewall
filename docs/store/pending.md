@@ -2,19 +2,11 @@
 
 None of these was changed here. Each needs the maintainer's decision.
 
-## Blocks submission
-
-| Item | Store | Detail |
-| --- | --- | --- |
-| Version is `0.0.0` | both | Chrome rejects a version made only of zeros (<https://developer.chrome.com/docs/extensions/reference/manifest/version>) |
-| No code asking for the optional data permissions | AMO | `data_collection_permissions` is set with an `optional` list ([firefox-amo.md](firefox-amo.md)), but nothing calls `permissions.request({ data_collection })` when the user connects addy.io |
-| Screenshots | both | Chrome needs at least one |
-
 ## Should be fixed
 
 | Item | Detail |
 | --- | --- |
-| Firefox build is only partly tested in a browser | `pnpm test:firefox` covers the popup, the buttons in the page and addy.io aliases. It does not exercise the Dashboard screens, saving a login, backup or auto-lock, and CI does not run it |
+| Site screenshots show internal names | `site/public/screenshots/popup.png` predates the plain words (`firstName`, `synthetic`); copy `screenshots/02-popup.png` over it (and `01-in-page-menu.png` over `menu.png`) |
 | Firefox build is Manifest V2 | Accepted by AMO today; decide whether to move to V3 before the first release |
 
 ## `web-ext lint` on the Firefox build

@@ -65,8 +65,10 @@ and is merged like the rest of the profile.
 On a page with a form, the popup's **Pending request** section lists the fields the
 extension recognized. It recognizes the fields of your profile, from the field's type,
 `autocomplete`, name and id, and otherwise from its visible label, in English and
-Portuguese. Other fields on the form are left alone. Next to each field you see its type,
-its sensitivity and "(optional)" if the form does not seem to require it. A field counts
+Portuguese. Other fields on the form are left alone. Next to each field you see its type
+in plain words ("First name", "E-mail", left out when it is the page's own label), its sensitivity (Public, Private, Sensitive or
+Highly sensitive) and "(optional)" if the form does not seem to require it. The same words are
+used for the answers everywhere in the popup and the Dashboard: Real, Alias, Fake, Deny and Ask. A field counts
 as required when it has the `required` attribute, `aria-required` or an asterisk in its
 label.
 
@@ -82,7 +84,7 @@ joined with commas; a field named `given-name` gets only the first name and
 it holds has the same rule, and asks otherwise.
 
 For a dropdown (country, state, gender), "Real" fills the option that matches your saved
-value and nothing if the site offers no such option. "Synthetic" picks one of the
+value and nothing if the site offers no such option. "Fake" picks one of the
 dropdown's own options, the same one every time for that site.
 
 For each field you pick one answer:
@@ -90,7 +92,7 @@ For each field you pick one answer:
 | Answer | What the site receives |
 |---|---|
 | Real | The value from your Personal data tab. Only offered if you saved one. |
-| Synthetic | A fake value derived from your vault and the site. It is the same every time for that site and different between sites. |
+| Fake | A made-up value derived from your vault and the site. It is the same every time for that site and different between sites. |
 | Deny | Nothing. The field is left empty. |
 | Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
 
@@ -114,14 +116,14 @@ account per person: addy.io's [terms](https://addy.io/terms/) let it close accou
 
 The popup pre-selects what your rules say. For a field that no rule answers, it
 pre-selects your **default for fields without a rule** (Dashboard, Configuration tab):
-**Alias and fake** (the default: an alias for e-mail, a Synthetic value for everything
+**Alias and fake** (the default: an alias for e-mail, a Fake value for everything
 else), **Real**, **Ask** (the picker is left blank) or **Deny**. This only pre-selects:
 nothing is filled until you press **Submit**, and a Real value still needs that press.
 Your own rules always win. National ID and sites in safe mode are never pre-selected with
 a value: a required field there starts blank, so you choose, and an optional one starts on
 Deny, as do other optional fields. A required field never starts on Deny without a rule
 of yours: if your default is Deny, or the Real answer is not offered, it starts on the
-alias or the Synthetic value instead. An optional field whose Real answer is not offered
+alias or the Fake value instead. An optional field whose Real answer is not offered
 starts on Deny. The setting is kept in your vault, so a backup carries it.
 **Deny optional** sets every optional field on the form to Deny in one click.
 
@@ -150,7 +152,7 @@ Once your vault exists, a small shield button appears to the right of each field
 extension recognizes (when there is no room there, above the field's right end, or below it at the
 top of the window). It also appears
 on forms the page adds after it loaded, which the popup does not list. Click it, then pick
-**Alias** or **Fake** (a Synthetic value) in the menu that opens. Alias is listed only for
+**Alias** or **Fake** in the menu that opens. Alias is listed only for
 e-mail, once addy.io is connected or the site already has an alias; national ID has neither.
 **Real is not offered in the page**: to send real data, open the popup from the toolbar button.
 The buttons do not look at your custom fields: a field that is one of yours but looks like a
@@ -197,7 +199,7 @@ locked, the button asks you to unlock it. See
 ## 4. Rules (automatic answers)
 
 Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used
-for every site: **Default**, Real, Synthetic, Deny or **Ask**. The built-in
+for every site: **Default**, Real, Fake, Deny or **Ask**. The built-in
 defaults are:
 
 | Field | Default |
@@ -247,7 +249,7 @@ or filled when you ask.
 By default, a "real" value is never written on its own. When a rule says Real, that
 value waits, and it is filled only after you press **Submit** in the popup. No button in the
 page writes it. Fake values
-(synthetic) can be filled on page load without a click, once every recognized field
+can be filled on page load without a click, once every recognized field
 on the form has an answer.
 
 The extension also skips any field it cannot confirm is visible: hidden, covered, tiny or
@@ -302,7 +304,7 @@ session storage, which the browser clears when it closes.
 ## 9. What each site knows, and the record of submitted fields
 
 - **What this site knows about you** in the popup lists which fields were sent and with
-  which answer (real, synthetic), which were denied, and the time of the last
+  which answer (Real, Alias or Fake), which were denied, and the time of the last
   access. It holds field names and answers, not the values.
 - **Who knows what about me** in the Dashboard answers "which sites have my data, and which
   data". At the top, how many sites have your real data, have fake data, or were denied (one

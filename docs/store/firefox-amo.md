@@ -1,6 +1,6 @@
 # Firefox Add-ons (AMO) listing (draft)
 
-Draft only. Nothing here is published. Open items are in [pending.md](pending.md); several of them block submission.
+Draft only. Nothing here is published. Open items are in [pending.md](pending.md).
 
 Requirements were read on 2026-12-26 from the pages linked in each section. Check them again before submitting.
 
@@ -84,7 +84,7 @@ Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and ch
   - Nothing is sent unless the user connects addy.io, hence `required: none`.
   - `authenticationInfo`: the addy.io API key, sent with each request.
   - `browsingActivity`: the site's address, saved as the alias description.
-  - Optional data permissions are not granted by default. The extension has to request them with `permissions.request({ data_collection: [...] })` when the user connects addy.io. That code does not exist yet, so the optional permissions are declared but never granted.
+  - Optional data permissions are not granted by default. The extension requests them with `permissions.request({ origins, data_collection })` when the user presses Authorise for addy.io: one call, so the origin and both data permissions share the same click. Without the data permissions on Firefox, addy.io counts as not authorised, and disconnecting removes both. Chrome requests only the origin.
 - **`strict_min_version` 140.** Below it Firefox has no built-in consent screen and the extension would need its own.
 - **Open question.** Filling a form hands values to the web site the user is on, at the user's direction. This draft does not count it as collection by the add-on. A stricter reading would add `personallyIdentifyingInfo` and `authenticationInfo` to `required`.
 
@@ -111,13 +111,6 @@ A build from the sources zip must match the uploaded one. Tailwind scans only `c
 
 State the operating system used for the upload build. The reviewers' default is Ubuntu 24.04 ARM64 with Node 24.14.0.
 
-## Screenshots to take
+## Screenshots
 
-1280x800 recommended (1.6:1). Use made-up data only, in Firefox.
-
-1. Popup on a signup form, with a different answer chosen per field.
-2. The same form filled after Submit.
-3. Dashboard: what each site received.
-4. Dashboard: Personal Data with the default rule per field.
-5. Popup showing Safe Mode on a financial or government domain.
-6. Connect addy.io and an alias created for a site.
+1280x800 recommended (1.6:1). The five images in [screenshots/](screenshots/) (listed in [chrome-web-store.md](chrome-web-store.md#screenshots)) can be used here. They were taken in Chromium, not Firefox.

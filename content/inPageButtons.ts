@@ -22,6 +22,7 @@ import type {
   MessageResponse,
 } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
+import { RESPONSE_LABELS } from '../shared/plainLabels';
 import {
   type DetectableFieldElement,
   extractForms,
@@ -52,8 +53,8 @@ export const STABLE_MS = 500;
 const REFRESH_MS = 500;
 
 export const CHOICE_TEXT: Record<InPageChoice, { name: string; about: string }> = {
-  alias: { name: 'Alias', about: 'Forwards to your own inbox' },
-  synthetic: { name: 'Fake', about: 'Made-up value, just for this site' },
+  alias: { name: RESPONSE_LABELS.alias, about: 'Forwards to your own inbox' },
+  synthetic: { name: RESPONSE_LABELS.synthetic, about: 'Made-up value, just for this site' },
 };
 export const LOCKED_TEXT =
   'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.';

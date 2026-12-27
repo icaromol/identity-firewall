@@ -1,7 +1,7 @@
 // Extension pages only: a content script never connects, lists or disables.
 
 import { type Browser, browser } from 'wxt/browser';
-import { ADDY_PERMISSION } from '../../shared/addy';
+import { addyPermission } from '../../shared/addy';
 import type {
   AddyConnectMessage,
   AddyDisconnectMessage,
@@ -30,7 +30,7 @@ let disconnects = 0;
 
 export async function addyStatus(config: AliasProviderConfig): Promise<AddyStatus> {
   const connected =
-    config.provider === 'addy' && (await browser.permissions.contains(ADDY_PERMISSION));
+    config.provider === 'addy' && (await browser.permissions.contains(addyPermission()));
   return connected
     ? { connected, plan: config.plan ?? null, domain: config.domain ?? null }
     : { connected, plan: null, domain: null };
@@ -80,7 +80,7 @@ export async function handleAddyDisconnect(
     conflicts: conflictsWithout(conflicts, [itemKey.addy()]),
     discardUndo: true,
   }));
-  await browser.permissions.remove(ADDY_PERMISSION);
+  await browser.permissions.remove(addyPermission());
   return addyStatus(config);
 }
 

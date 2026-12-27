@@ -113,14 +113,14 @@ test('lists what will be and was filled, then records the sent labels and no val
 
   // 2. Filled on load, without a click.
   const filled = popup.getByTestId('auto-filled').getByRole('listitem');
-  await expect(filled).toHaveText(['Work email (synthetic)', 'Phone number (synthetic)']);
+  await expect(filled).toHaveText(['Work email (Fake)', 'Phone number (Fake)']);
 
   // 1. Before the click: everything Submit will fill.
   const planned = popup.getByTestId('planned-fills').getByRole('listitem');
   await expect(planned).toHaveText([
-    'Full name (real)',
-    'Work email (synthetic)',
-    'Phone number (synthetic)',
+    'Full name (Real)',
+    'Work email (Fake)',
+    'Phone number (Fake)',
   ]);
   await expect(page.locator('[name=name]')).toHaveValue('');
   await popup.getByRole('button', { name: 'Submit' }).click();

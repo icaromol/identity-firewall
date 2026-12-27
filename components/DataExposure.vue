@@ -3,6 +3,7 @@
 // filtered records either by site or by data type.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { computed, reactive, ref } from 'vue';
+import { RESPONSE_LABELS } from '../shared/plainLabels';
 import type { PrivacyLedgerEntry, SubmissionEntry } from '../shared/vault-schema';
 import {
   countSites,
@@ -53,7 +54,8 @@ function how(record: DataRecord): string {
 
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 function details(record: DataRecord): string {
-  const answer = record.answers.length > 0 ? `answer: ${record.answers.join(', ')} · ` : '';
+  const answers = record.answers.map((answer) => RESPONSE_LABELS[answer]).join(', ');
+  const answer = answers ? `answer: ${answers} · ` : '';
   const first = new Date(record.first).toLocaleString();
   const last = new Date(record.last).toLocaleString();
   return `${answer}${how(record)} · first ${first} · last ${last}`;

@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { ADDY_PERMISSION } from '../../shared/addy';
+import { ADDY_ORIGINS } from '../../shared/addy';
 import { useAliasStore } from '../../stores/alias.store';
 
 const connected = { connected: true, plan: 'free', domain: 'fulana.anonaddy.me' };
@@ -25,7 +25,7 @@ describe('authorising addy.io before the key is pasted', () => {
 
     expect(await store.authorise()).toBe(true);
 
-    expect(request).toHaveBeenCalledWith(ADDY_PERMISSION);
+    expect(request).toHaveBeenCalledWith({ origins: ADDY_ORIGINS });
     expect(store.permitted).toBe(true);
     expect(store.error).toBeNull();
   });
