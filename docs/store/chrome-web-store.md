@@ -12,13 +12,13 @@ Fields and image sizes: <https://developer.chrome.com/docs/webstore/cws-dashboar
 
 Identity Firewall
 
-Taken from the manifest `name`, 75 characters at most (<https://developer.chrome.com/docs/extensions/reference/manifest/name>). The manifest says `identity-firewall` today.
+Taken from the manifest `name`, 75 characters at most (<https://developer.chrome.com/docs/extensions/reference/manifest/name>).
 
 ### Summary
 
 Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.
 
-110 of 132 characters. Taken from the manifest `description` (<https://developer.chrome.com/docs/extensions/reference/manifest/description>), which holds a different text today.
+110 of 132 characters. Taken from the manifest `description` (<https://developer.chrome.com/docs/extensions/reference/manifest/description>).
 
 ### Description
 

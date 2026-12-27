@@ -61,9 +61,9 @@ What it does not do
 
 Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
 
-## Manifest keys to add
+## Manifest keys
 
-Not applied: this draft does not change the manifest.
+Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and checked in `tests/unit/manifestStore.test.ts`. The declaration was compared with the code: the only request that leaves the browser is `background/alias/addy.ts`, which sends the API key in the `Authorization` header and the site address in the alias description (`Identity Firewall: <address>`).
 
 ```json
 "browser_specific_settings": {
@@ -83,7 +83,7 @@ Not applied: this draft does not change the manifest.
   - Nothing is sent unless the user connects addy.io, hence `required: none`.
   - `authenticationInfo`: the addy.io API key, sent with each request.
   - `browsingActivity`: the site's address, saved as the alias description.
-  - Optional data permissions are not granted by default. The extension has to request them with `permissions.request({ data_collection: [...] })` when the user connects addy.io. That code does not exist yet.
+  - Optional data permissions are not granted by default. The extension has to request them with `permissions.request({ data_collection: [...] })` when the user connects addy.io. That code does not exist yet, so the optional permissions are declared but never granted.
 - **`strict_min_version` 140.** Below it Firefox has no built-in consent screen and the extension would need its own.
 - **Open question.** Filling a form hands values to the web site the user is on, at the user's direction. This draft does not count it as collection by the add-on. A stricter reading would add `personallyIdentifyingInfo` and `authenticationInfo` to `required`.
 
