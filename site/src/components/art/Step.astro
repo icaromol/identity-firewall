@@ -1,0 +1,72 @@
+---
+// One drawing per step of "How it works": vault, form, fake or alias, ledger.
+import Bricks from './Bricks.astro';
+import Mask from './Mask.astro';
+
+const { step } = Astro.props as { step: number };
+---
+
+<svg class="art" viewBox="0 0 400 240" aria-hidden="true" focusable="false">
+  <rect class="blob" width="400" height="240" rx="24" />
+  {
+    step === 0 && (
+      <>
+        <Bricks x={80} y={28} width={240} height={184} cuts={[0.62, 0.3, 0.7, 0.4]} />
+        <rect class="panel" x="142" y="62" width="116" height="116" rx="58" />
+        <circle class="ink" cx="200" cy="108" r="17" />
+        <path class="ink" d="M192 116h16l8 36h-32z" />
+        <Mask x={250} y={150} width={112} wink />
+      </>
+    )
+  }
+  {
+    step === 1 && (
+      <>
+        <rect class="panel" x="46" y="34" width="250" height="172" rx="18" />
+        <path class="rule" d="M48 68H294" />
+        <circle class="blue" cx="66" cy="52" r="5" />
+        <circle class="sky" cx="82" cy="52" r="5" />
+        <rect class="field" x="68" y="86" width="150" height="26" rx="9" />
+        <rect class="field" x="68" y="124" width="150" height="26" rx="9" />
+        <rect class="field" x="68" y="162" width="100" height="26" rx="9" />
+        <rect class="sky" x="80" y="95" width="62" height="8" rx="4" />
+        <rect class="sky" x="80" y="133" width="88" height="8" rx="4" />
+        <rect class="sky" x="80" y="171" width="44" height="8" rx="4" />
+        <Bricks x={266} y={36} width={104} height={170} />
+        <Mask x={214} y={92} width={150} />
+      </>
+    )
+  }
+  {
+    step === 2 && (
+      <>
+        <rect class="panel" x="34" y="44" width="156" height="152" rx="18" />
+        <circle class="sky" cx="112" cy="94" r="24" />
+        <rect class="sky" x="62" y="134" width="100" height="10" rx="5" />
+        <rect class="sky" x="76" y="156" width="72" height="10" rx="5" />
+        <path class="line" d="M198 120h28m-10-11l11 11-11 11" />
+        <rect class="panel" x="236" y="44" width="134" height="152" rx="18" />
+        <Mask x={253} y={66} width={100} tone="blue" wink />
+        <rect class="blue" x="262" y="136" width="82" height="34" rx="17" />
+        <circle class="stroke-white" cx="303" cy="153" r="4" />
+        <path class="stroke-white" d="M307 153v2c0 4 7 3 7-2a11 11 0 1 0-5 9" />
+      </>
+    )
+  }
+  {
+    step === 3 && (
+      <>
+        <rect class="panel" x="58" y="30" width="230" height="180" rx="18" />
+        {[58, 100, 142, 184].map((y, i) => (
+          <>
+            <rect class={i === 2 ? 'sky' : 'blue'} x="78" y={y - 10} width="26" height="20" rx="6" />
+            <rect class="sky" x="116" y={y - 5} width={[118, 92, 132, 76][i]} height="10" rx="5" />
+          </>
+        ))}
+        <path class="handle" d="M312 164l34 36" />
+        <circle class="lens" cx="276" cy="126" r="56" />
+        <Mask x={234} y={104} width={84} />
+      </>
+    )
+  }
+</svg>

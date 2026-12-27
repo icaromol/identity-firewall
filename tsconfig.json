@@ -1,3 +1,5 @@
 {
-  "extends": "./.wxt/tsconfig.json"
+  "extends": "./.wxt/tsconfig.json",
+  // site/ is its own package, with its own tooling.
+  "exclude": ["**/node_modules", ".output", "site"]
 }

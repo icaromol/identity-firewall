@@ -1,0 +1,225 @@
+---
+# sha256 of the PRIVACY.md this translates; the site test fails when it changes.
+source: 66fb3673ee216766f6799c25834b54ec2e76b2a8ef17bbbe56006b2a08cf4a24
+---
+
+# Privacidade
+
+O Identity Firewall roda inteiramente dentro do seu navegador. O projeto não opera servidor, não
+tem contas e não coleta nada. Esta página diz o que a extensão armazena, onde, e o que sai do seu
+dispositivo. Ela descreve o código deste repositório; se você mudar o código, confira por conta
+própria.
+
+Ela protege seus dados de identidade dos formulários que você preenche, não o seu tráfego de rede.
+Veja as [Limitações](https://github.com/icaromol/identity-firewall/blob/main/docs/limitations.md)
+(em inglês).
+
+## Uso limitado
+
+O uso das informações recebidas das APIs do Google seguirá a Política de Dados do Usuário da Chrome
+Web Store, incluindo os requisitos de Uso Limitado.
+
+Em termos simples: os dados que a extensão manipula são usados apenas para sua única finalidade,
+escolher o que os formulários de cada site recebem de você. Eles não são vendidos, não são
+transferidos a ninguém, não são usados para publicidade, para avaliar capacidade de crédito ou para
+empréstimos, e nenhuma pessoa os lê: o projeto não recebe nada deles. A única exceção é o addy.io,
+se você conectar sua própria conta (veja abaixo).
+
+## Primeira execução
+
+Antes de poder criar um cofre, ou restaurar um a partir de um backup, a extensão mostra um
+comunicado em palavras simples: o que ela armazena, que isso fica no seu dispositivo, e o que vai
+para `app.addy.io` se você conectar uma conta. Um botão, **I understand and accept**, é o único
+caminho adiante, e a extensão se recusa a criar ou restaurar um cofre até você apertá-lo. A resposta
+é guardada nas configurações abaixo. Remover a extensão a remove, e uma nova instalação pergunta de
+novo. Até você aceitar, o content script ainda olha a estrutura dos formulários (veja abaixo): a
+lista de sites com formulários, e a estrutura desses formulários, ficam em memória até o navegador
+fechar. Logins enviados e campos enviados não são guardados antes de você aceitar, e nada é
+transmitido.
+
+## O que sai do seu dispositivo
+
+**O projeto não recebe nada.** Não há telemetria, analytics, relatórios de falha, verificação de
+atualização própria nem configuração remota. A lista de sites do Safe Mode é embutida na extensão e
+não é baixada.
+
+A extensão não faz **nenhuma requisição de rede, a menos que você conecte uma conta addy.io** para
+aliases de e-mail. Depois disso, ela fala com `https://app.addy.io` e mais nada.
+
+Dados saem do seu dispositivo apenas destas formas, todas iniciadas por você ou pela página em que
+você está:
+
+- **O que um site recebe.** Quando a extensão preenche um formulário, a página pode ler os valores
+  que ela escreveu, do mesmo jeito que se você os tivesse digitado. Esse é o propósito da extensão,
+  e é por isso que você escolhe campo a campo o que enviar. Os scripts de uma página também podem
+  ler o que você digita.
+- **Aliases de e-mail (opcional).** Se você conectar sua própria conta
+  [addy.io](https://addy.io/privacy/), o addy.io recebe sua chave de API a cada requisição, e o
+  endereço de um site quando você cria um alias para ele: o endereço é salvo como descrição do alias
+  (`Identity Firewall: https://site.example`). A extensão também lê o nome de usuário, o plano e os
+  domínios da sua conta, procura essa descrição nos seus aliases, e lê ou desativa um alias que ela
+  criou. Ela nunca envia seu cofre, seu e-mail real nem qualquer outro dado pessoal. O addy.io
+  encaminha os e-mails, então trata essas mensagens conforme a política dele. Aliases novos usam o
+  subdomínio do seu nome de usuário (`x@you.anonaddy.me`), então sites que comparam endereços podem
+  perceber que eles pertencem à mesma pessoa.
+- **Arquivo de backup.** Quando você aperta Download backup, o navegador salva um arquivo
+  criptografado onde você indicar. O que você faz com esse arquivo é por sua conta. Veja
+  [Backup e recuperação](https://github.com/icaromol/identity-firewall/blob/main/docs/backup-and-recovery.md)
+  (em inglês).
+- **Arquivo de log.** A aba Configuration pode baixar o log de desenvolvimento local, depois que
+  você confirma sua frase-senha ou passkey. O arquivo não é criptografado.
+- **Área de transferência.** O botão Copy em uma senha gerada a coloca na área de transferência do
+  sistema.
+- **Passkey.** Se você desbloqueia com uma passkey, o navegador e o seu sistema operacional ou
+  gerenciador de senhas cuidam dela, como com qualquer passkey. Nada sobre ela é enviado ao projeto.
+
+## O que é armazenado, e onde
+
+### Criptografado: o cofre (`storage.local`)
+
+Fica no armazenamento local de extensões do navegador, criptografado com AES-GCM sob uma chave obtida de uma
+chave de dados aleatória. Essa chave só é armazenada criptografada, uma vez sob a sua frase-senha e uma vez
+sob cada passkey que você adiciona. São três partes, cada uma criptografada separadamente:
+
+- **Índice:** o segredo raiz, a lista de sites que têm uma identidade, suas regras, os sites de Safe
+  Mode que você escolheu, sua chave de API, subdomínio e plano do addy.io (se conectado), o Privacy
+  Ledger (por site: quais campos foram enviados com qual resposta, quais foram negados, os rótulos
+  dos campos personalizados enviados, nunca os valores, e quando) e o registro de campos enviados
+  (rótulos e o tipo de dado, como e-mail ou telefone, nunca valores, no máximo 500 por site; veja
+  [ADR-021](https://github.com/icaromol/identity-firewall/blob/main/docs/adr/ADR-021-submission-history-labels-only.md)).
+  "Record which fields are sent" vem ligado e cobre **todos os sites** onde você envia um
+  formulário, inclusive o que você digitou à mão: em um site que a extensão nunca preencheu, só os
+  campos reconhecidos como dados pessoais são registrados.
+- **Dados pessoais:** seu perfil, como você o digitou: nome e sobrenome, data de nascimento,
+  documento de identificação, gênero, e-mail, telefone, site, rua, número, complemento, cidade,
+  estado, CEP, país, empresa e cargo, e os campos personalizados que você adicionou (um rótulo e um
+  valor cada).
+- **Seu comportamento padrão:** qual resposta o popup pré-seleciona para um campo que nenhuma regra
+  responde (Alias and fake, Real, Ask ou Deny). Ele só pré-seleciona; nada é preenchido até você
+  apertar Submit.
+- **Um bloco por site:** os logins salvos daquele site (uma ou mais contas, cada uma com usuário e
+  senha) e seu alias de e-mail.
+
+### Não criptografado (`storage.local`)
+
+Estes ficam em forma simples porque o cofre não pode ser aberto sem eles ou porque não são segredos:
+
+- O salt fixo do app e o chaveiro: os parâmetros de derivação de chave da frase-senha, as cópias
+  embrulhadas da chave de dados, e o credential ID de cada passkey (não a passkey em si).
+- **Configurações:** tempo de auto-lock, modo de salvamento automático, "Fill real data
+  automatically", "Record which fields are sent", o nível de log e se você aceitou o comunicado de
+  primeira execução.
+- **O log de desenvolvimento local.** Vem desligado: nada é registrado até você colocá-lo em Info ou
+  Debug em Configuration. Quando ligado, mantém as últimas 500 entradas. As entradas guardam coisas
+  como origens de sites, quantos formulários foram encontrados, tipos de campo e qual resposta uma
+  regra escolheu, além de detalhes de erros. A intenção é que não guardem seus valores pessoais nem
+  senhas. Elas revelam, sim, quais sites com formulários você visitou, a qualquer pessoa que consiga
+  ler seu perfil do navegador. Voltar o nível para Off interrompe novas entradas, e Clear logs apaga
+  o que está guardado. Ler e limpar o log na extensão exige o cofre desbloqueado, mas isso não
+  criptografa os dados no disco.
+
+### Em memória (`storage.session`)
+
+O navegador mantém isto só enquanto está aberto e apaga quando fecha:
+
+- A chave que desbloqueia o cofre, enquanto ele está desbloqueado, até travar.
+- A lista de sites em que formulários foram encontrados nesta sessão, com a estrutura de cada
+  formulário: nomes, ids, tipos e rótulos dos campos. Não os valores.
+- Um login capturado no envio, incluindo a senha em texto puro, até você apertar Save ou Discard (ou
+  até o navegador fechar).
+- Registros de campos enviados e o aviso de "salvo automaticamente", quando o cofre estava travado e
+  eles esperam para ser gravados.
+
+## O que a extensão lê das páginas
+
+Um content script roda em toda página `http` e `https`. Ele lê:
+
+- A estrutura de cada formulário: tipos, nomes e ids dos campos, dicas de autocomplete e rótulos
+  visíveis. Rótulos são texto não confiável da página e têm endereços de e-mail e números longos
+  removidos antes de serem registrados.
+- No envio, apenas para o registro de campos enviados: o rótulo de cada campo que carrega dado, seu
+  tipo de dado pessoal se reconhecido, e se a extensão o preencheu. Isso acontece também para o que
+  você digita à mão. Os valores não são enviados.
+- No envio de um formulário com campo de senha: os valores digitados, para oferecer salvar um login.
+  Eles vão para o processo em segundo plano da própria extensão, não para a página nem para a rede.
+- Quando a página muda, e quando você clica no botão ao lado de um campo ou acima de um formulário:
+  a mesma estrutura, de novo, para que formulários adicionados depois ganhem seus botões. Nenhum
+  valor.
+
+Depois que existe um cofre, ele também desenha um pequeno botão ao lado de cada campo que reconhece,
+dentro de um shadow root fechado que a página não consegue ler. A página consegue ver que o botão
+está lá, e portanto que a extensão está instalada e quais dos seus campos ela reconheceu. Os botões e
+seus menus são iguais, não importa o que você salvou. O menu diz qual dado preencheria e nunca
+contém um valor. Ele oferece apenas um alias ou um valor falso: o que você escolhe é enviado pelo
+processo em segundo plano da extensão para aquela aba só depois que ele confere o endereço da aba, e
+é escrito apenas naquele campo. Nenhum botão na página escreve dados reais, e o processo em segundo
+plano recusa um pedido desses; um valor real que você pede é escrito a partir do popup do botão da
+barra de ferramentas. O preenchimento automático é separado disso: com "Fill real data
+automatically" ligado (vem desligado), ele escreve valores reais quando a página carrega.
+
+Ele também desenha um botão "Fill with ID Firewall" acima de cada formulário desses. Um clique nele
+escreve, nos campos visíveis do formulário, os valores falsos e aliases que suas regras e seu
+comportamento padrão pré-selecionariam no popup. Um campo cuja resposta é dado real, e um documento
+de identificação, ficam vazios. A extensão então lista na página quais rótulos de campo preencheu,
+quais falharam, quais ficaram para você preencher pelo botão da barra de ferramentas e quais campos
+obrigatórios você precisa preencher à mão. Nenhum valor está nessa lista, e o Privacy Ledger registra
+o preenchimento como qualquer outro.
+
+Ele escreve nos campos do formulário apenas os valores que você aprovou, ou que suas regras e
+configurações permitem.
+
+## O que a extensão não armazena
+
+- Nenhum histórico de navegação além do listado acima (sites com formulários, sites com uma
+  identidade, o ledger, o registro de campos enviados e o log de desenvolvimento).
+- Nenhum valor de campos que ela não gerencia.
+- Nenhuma conta, endereço de e-mail ou identificador seu em qualquer servidor.
+
+## Apagando seus dados
+
+Remover a extensão remove do navegador os dados que ela armazenou. Dentro da extensão, você pode
+limpar o log de desenvolvimento e mudar seus dados pessoais e regras. No Dashboard, com o cofre
+desbloqueado, você pode apagar os registros de um site ou de todos (o Privacy Ledger e o registro de
+campos enviados) e qualquer login salvo. Desligar o registro de campos enviados interrompe novas
+entradas, mas não remove as antigas.
+
+Aliases são desativados pelo Dashboard e apagados no site do addy.io; apagar registros não mexe
+neles. **Disconnect addy.io** em Configuration remove a chave armazenada e a permissão. Arquivos de
+backup feitos enquanto conectado ainda contêm a chave.
+
+A exclusão é local. Um site guarda o que já recebeu. O log de desenvolvimento é limpo separadamente,
+e a lista de sites que têm uma identidade não é removida. Apagar todos os registros também limpa a
+lista de sites que receberam valores falsos. Do usuário de um login apagado, só fica um código que
+não pode ser revertido (veja Importando backups). Apagar dados também descarta a cópia guardada para
+**Undo last merge** (veja Importando backups). Um arquivo de backup que você salvou continua onde
+você o salvou, com o que ele continha na época.
+
+Relate um problema de privacidade como descrito em
+[SECURITY.md](https://github.com/icaromol/identity-firewall/blob/main/SECURITY.md) (em inglês).
+
+## Importando backups
+
+A importação lê o arquivo que você escolhe, dentro do seu navegador. Nada é enviado a lugar nenhum.
+Para juntar corretamente, o cofre criptografado guarda:
+
+- quando cada item foi alterado ou apagado pela última vez, com o site ou campo a que pertence,
+  nunca um usuário, senha ou valor de dado pessoal. Duas contas de um mesmo site são diferenciadas
+  por um **código** do usuário, feito com uma chave do seu cofre. O código não pode ser transformado
+  de volta no usuário. **Depois que você apaga um login, o código permanece no cofre, criptografado,
+  e vai em todo arquivo de backup**, para que uma importação futura saiba qual conta foi apagada.
+  Quem consegue abrir seu cofre ou um backup ainda pode conferir se um usuário que ele adivinhar é
+  aquele. Um backup feito antes da exclusão ainda contém o usuário;
+- as chaves de código dos cofres que você importou, para que as exclusões deles sejam reconhecidas;
+- a lista de sites que receberam valores falsos, para que cada um continue recebendo os mesmos.
+  **Ela permanece depois que você apaga os registros de um site. Apagar todos os registros a limpa**,
+  e um backup mais antigo importado depois não a traz de volta;
+- até você resolvê-los, os dois valores de tudo que diferiu, senhas incluídas.
+
+- o estado do cofre logo antes da última importação ou resolução, para que **Undo last merge** possa
+  colocá-lo de volta. É uma cópia criptografada de tudo que o cofre contém, senhas incluídas, e só a
+  mais recente, com uma descrição curta da ação (pode nomear sites e usuários). Um login que uma
+  importação removeu fica nela até então. Ela é apagada quando você desfaz, quando apaga registros,
+  um login, um campo personalizado, um campo de dado pessoal ou a conexão com o addy.io, quando
+  desativa um alias, e quando remove a extensão. Os arquivos de backup não a carregam.
+
+Um arquivo de backup carrega todo o resto, e sua chave de API do addy.io, criptografados.

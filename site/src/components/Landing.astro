@@ -1,0 +1,160 @@
+---
+import Base from '../layouts/Base.astro';
+import Divider from './art/Divider.astro';
+import Hero from './art/Hero.astro';
+import Icon from './art/Icon.astro';
+import Step from './art/Step.astro';
+import { landing, REPO, type Lang } from '../i18n';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = landing[lang];
+const shots = [
+  ['popup', 720, 1000],
+  ['menu', 1360, 920],
+  ['dashboard', 2000, 1080],
+] as const;
+// In the order of the texts in i18n.ts.
+const whatIcons = ['choose', 'vault', 'offline'] as const;
+const alsoIcons = ['rules', 'safe', 'key', 'backup'] as const;
+const limitIcons = ['anon', 'trap', 'eye', 'form', 'guess', 'gap', 'plain', 'missing', 'window'] as const;
+---
+
+<Base lang={lang} page="" title={t.title} description={t.description}>
+  <div class="wrap hero">
+    <div>
+      <h1>{t.headline}</h1>
+      <p class="lead">{t.lead}</p>
+      <p class="actions">
+        <a class="button" href="#install">{t.installCta}</a>
+        <a class="button ghost" href={REPO}>{t.sourceCta}</a>
+      </p>
+      <p class="status">{t.status}</p>
+    </div>
+    <Hero />
+  </div>
+
+  <section id="what" class="band" aria-labelledby="what-title">
+    <div class="wrap">
+      <div class="heading">
+        <Icon name="what" />
+        <h2 id="what-title">{t.whatTitle}</h2>
+      </div>
+      <div class="cards three">
+        {
+          t.what.map((text, i) => (
+            <div class="card">
+              <Icon name={whatIcons[i]} />
+              <p>{text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="heading">
+        <Icon name="how" />
+        <h2 id="how-title">{t.howTitle}</h2>
+      </div>
+      <ol class="cards steps">
+        {
+          t.steps.map(([title, text], i) => (
+            <li class="card">
+              <Step step={i} />
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <h3 class="sub">{t.alsoTitle}</h3>
+      <ul class="cards four">
+        {
+          t.also.map((text, i) => (
+            <li class="card">
+              <Icon name={alsoIcons[i]} />
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="shots-title">
+    <div class="wrap">
+      <div class="heading">
+        <Icon name="shots" />
+        <h2 id="shots-title">{t.shotsTitle}</h2>
+      </div>
+      <p>{t.shotsNote}</p>
+      <div class="shots">
+        {
+          shots.map(([name, width, height]) => (
+            <figure class={name}>
+              <img
+                src={`/screenshots/${name}.png`}
+                alt={t.shots[name][1]}
+                width={width}
+                height={height}
+                loading="lazy"
+              />
+              <figcaption>{t.shots[name][0]}</figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <div class="heading">
+        <Icon name="install" />
+        <h2 id="install-title">{t.installTitle}</h2>
+      </div>
+      <p>{t.installNeeds}</p>
+      <pre tabindex="0"><code>git clone {REPO}.git
+cd identity-firewall
+pnpm install
+pnpm build</code></pre>
+      <div class="cards two">
+        <div class="card">
+          <h3>{t.chromeTitle}</h3>
+          <p>{t.chrome}</p>
+        </div>
+        <div class="card">
+          <h3>{t.firefoxTitle}</h3>
+          <p>{t.firefox}</p>
+        </div>
+      </div>
+      <p>{t.installAfter} <a href={`${REPO}/blob/main/docs/user-guide.md`}>{t.guide}</a>.</p>
+    </div>
+  </section>
+
+  <Divider />
+
+  <section id="limitations" class="band" aria-labelledby="limits-title">
+    <div class="wrap">
+      <div class="heading">
+        <Icon name="limits" />
+        <h2 id="limits-title">{t.limitsTitle}</h2>
+      </div>
+      <ul class="cards three">
+        {
+          t.limits.map(([lead, rest], i) => (
+            <li class="card">
+              <Icon name={limitIcons[i]} />
+              <p>
+                <strong>{lead}</strong> {rest}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+      <p><a href={`${REPO}/blob/main/docs/limitations.md`}>{t.limitsFull}</a>.</p>
+    </div>
+  </section>
+</Base>
