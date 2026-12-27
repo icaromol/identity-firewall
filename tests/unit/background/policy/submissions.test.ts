@@ -31,6 +31,7 @@ const history = () =>
 
 beforeEach(async () => {
   fakeBrowser.reset();
+  await setAppSettings({ consentAccepted: true });
   await initializeVaultIndex(
     // Written without submissionHistory, like a vault from before the field.
     VaultIndexSchema.parse({

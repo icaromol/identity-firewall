@@ -27,7 +27,9 @@ statement in plain words: what it stores, that it stays on your device, and what
 way forward, and the extension refuses to create or restore a vault until you press it. The
 answer is stored in the settings below. Removing the extension removes it, and a new
 install asks again. Until you accept, the content script still looks at the structure of
-forms (see below) but nothing is stored or sent.
+forms (see below): the list of sites with forms, and the structure of those forms, are held
+in memory until the browser closes. Submitted logins and submitted fields are not kept
+before you accept, and nothing is sent.
 
 ## What leaves your device
 

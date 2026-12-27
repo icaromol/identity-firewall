@@ -20,10 +20,11 @@ None of these was changed here. Each needs the maintainer's decision.
 
 ## `web-ext lint` on the Firefox build
 
-`web-ext` 10.10.0 on `.output/firefox-mv2`, 2026-12-26: 0 errors, 6 warnings. Recorded only. The two manifest warnings (`MISSING_ADDON_ID`, `MISSING_DATA_COLLECTION_PERMISSIONS`) were fixed afterwards by setting the gecko ID and the data declaration; the lint was not run again.
+`web-ext` 10.10.0 on `.output/firefox-mv2`, 2026-12-27: 0 errors, 0 notices, 5 warnings. Recorded only.
 
 | Warning | Where | Origin |
 | --- | --- | --- |
+| `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION` | `manifest.json` | `strict_min_version` allows Firefox for Android 140, and `data_collection_permissions` is supported there only from 142 |
 | `DANGEROUS_EVAL` (3) | `content-scripts/content.js`, `background.js`, interface chunk | `zod`: the probe in `v4/core/util.js` (`allowsEval`) that tests whether `Function` can be called |
 | `UNSAFE_VAR_ASSIGNMENT` (`innerHTML`) | interface chunk | `@vue/runtime-dom`: `insertStaticContent` |
 

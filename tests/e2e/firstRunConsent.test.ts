@@ -1,7 +1,9 @@
 import { expect, test } from './fixtures/extension';
+import { startFixtureServer } from './fixtures/server';
 
 declare const chrome: {
   runtime: { sendMessage: (message: unknown) => Promise<unknown> };
+  storage: { session: { get: (keys: null) => Promise<object> } };
 };
 
 test.use({ consentAccepted: false });
@@ -29,4 +31,54 @@ test('no vault can be set up before the privacy statement is accepted', async ({
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+});
+
+test('a form sent before the statement is accepted leaves nothing behind', async ({
+  context,
+  extensionId,
+}) => {
+  const passphrase = 'correct horse battery staple';
+  const email = 'before@consent.example';
+  const password = 'typed-password-asdfgh';
+  const site = await startFixtureServer('submission.html');
+  try {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const send = (type: string, payload: object = {}) =>
+      popup.evaluate((message) => chrome.runtime.sendMessage(message), { type, payload });
+    const session = async () =>
+      JSON.stringify(await popup.evaluate(() => chrome.storage.session.get(null)));
+
+    const page = await context.newPage();
+    await page.goto(site.origin);
+    // The content script is running once the form is known to the background.
+    await expect.poll(session).toContain(site.origin);
+    await page.locator('[name=email]').fill(email);
+    await page.locator('[name=pass]').fill(password);
+    await page.getByRole('button', { name: 'Send' }).click();
+    // Nothing should happen, so there is nothing to poll for.
+    await page.waitForTimeout(1000);
+
+    const held = await session();
+    expect.soft(held).not.toContain(email);
+    expect.soft(held).not.toContain(password);
+    expect.soft(held).not.toContain('if_pending_');
+
+    await popup.bringToFront();
+    await popup.getByRole('button', { name: 'I understand and accept' }).click();
+    await popup.getByPlaceholder('Choose a passphrase').fill(passphrase);
+    await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
+    await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+    await send('VAULT_LOCK');
+    await send('VAULT_UNLOCK', { unlockMethod: 'passphrase', passphrase });
+    // The held records are written after the unlock answers.
+    await popup.waitForTimeout(1000);
+
+    expect(await send('GET_SUBMISSION_HISTORY', { origin: site.origin })).toEqual({
+      ok: true,
+      data: [],
+    });
+  } finally {
+    await site.close();
+  }
 });

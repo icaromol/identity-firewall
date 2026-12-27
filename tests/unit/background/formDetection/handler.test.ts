@@ -312,8 +312,9 @@ describe('handleFormDetected -- Phase 4 automation path (vault unlocked)', () =>
 });
 
 describe('handleFormSubmitted (Phase 5 M4)', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     fakeBrowser.reset();
+    await setAppSettings({ consentAccepted: true });
   });
 
   function loginSubmission(
@@ -467,8 +468,9 @@ describe('handleFormSubmitted -- credentialSaveMode: "auto" (Phase 7 Part A M4)'
     };
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     fakeBrowser.reset();
+    await setAppSettings({ consentAccepted: true });
   });
 
   it('saves straight to the vault and skips staging when the vault is unlocked', async () => {

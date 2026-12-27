@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { setAppSettings } from '../../../../background/settings/storage';
 import { base64ToBytes, bytesToBase64 } from '../../../../shared/bytes';
 import type { VaultBackupBundle } from '../../../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../../../shared/origin';
@@ -38,6 +39,7 @@ let vault: Awaited<ReturnType<typeof load>>;
 /** A brand new profile with its own vault: nothing is shared with the last one. */
 async function newVault() {
   fakeBrowser.reset();
+  await setAppSettings({ consentAccepted: true });
   vault = await load();
   await vault.createRootIdentity(PASS);
 }

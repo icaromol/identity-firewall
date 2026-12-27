@@ -84,7 +84,8 @@ export function handleFieldsSubmitted(
   message: FieldsSubmittedMessage,
 ): Promise<{ recorded: boolean }> {
   return enqueue(async () => {
-    if (!(await getAppSettings()).recordSubmissions) return { recorded: false };
+    const { consentAccepted, recordSubmissions } = await getAppSettings();
+    if (!consentAccepted || !recordSubmissions) return { recorded: false };
     const entry: SubmissionEntry = {
       origin: normalizeOrigin(message.payload.origin),
       at: Date.now(),

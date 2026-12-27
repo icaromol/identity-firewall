@@ -24,12 +24,14 @@ passphrase and nothing else.
 2. **Enforced in the background, not only drawn.** A new setting, `consentAccepted`
    (default `false`, in the plain settings of [ADR-018](ADR-018-settings-module-boundary.md)), is set by that button.
    `CREATE_ROOT_IDENTITY` and `RESTORE_VAULT_BACKUP` fail with `CONSENT_REQUIRED` while it is
-   false, so no other page or message can create a vault around the screen.
+   false, so no other page or message can create a vault around the screen. `SET_APP_SETTINGS`
+   is accepted only from the extension's own pages, so a content script cannot set it.
 3. **Once.** The choice is kept like any other setting. There is no way to take it back inside the
    extension: removing the extension removes it, and a new install asks again.
-4. **Not a gate on the content script.** Form detection still starts at installation, as the
-   privacy page says; it records nothing in the vault and sends nothing anywhere. The statement
-   says so.
+4. **Not a gate on form detection.** Detection still starts at installation. The list of sites
+   with forms, and the structure of those forms, are held in memory (`storage.session`) until the
+   browser closes. Submitted logins and submitted fields are not kept before the accept: the
+   background drops them. Nothing is recorded in the vault or sent anywhere. `PRIVACY.md` says so.
 5. **Same words in `PRIVACY.md`.** `PRIVACY.md` carries the Limited Use statement the Chrome Web
    Store policy requires, and describes this screen.
 

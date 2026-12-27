@@ -6,9 +6,12 @@ import {
 } from '../../../../background/settings/handler';
 import { DEFAULT_APP_SETTINGS } from '../../../../shared/settings';
 
+const PAGE = { sender: { url: 'chrome-extension://self/options.html' } };
+
 describe('app settings handlers', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.runtime, 'getURL').mockReturnValue('chrome-extension://self/');
     // fake-browser doesn't implement chrome.idle at all (throws
     // MockNotImplementedError on any call) -- handleSetAppSettings calls
     // applyDetectionInterval as a side effect, so this needs stubbing
@@ -22,10 +25,13 @@ describe('app settings handlers', () => {
   });
 
   it('handleSetAppSettings round-trips a patch through handleGetAppSettings', async () => {
-    await handleSetAppSettings({
-      type: 'SET_APP_SETTINGS',
-      payload: { autoLockSeconds: 300 },
-    });
+    await handleSetAppSettings(
+      {
+        type: 'SET_APP_SETTINGS',
+        payload: { autoLockSeconds: 300 },
+      },
+      PAGE,
+    );
 
     const result = await handleGetAppSettings({ type: 'GET_APP_SETTINGS', payload: {} });
     expect(result).toEqual({ ...DEFAULT_APP_SETTINGS, autoLockSeconds: 300 });
@@ -39,10 +45,13 @@ describe('app settings handlers', () => {
   it('does not touch chrome.idle when the patch never mentions autoLockSeconds', async () => {
     const intervalSpy = vi.spyOn(fakeBrowser.idle, 'setDetectionInterval');
 
-    await handleSetAppSettings({
-      type: 'SET_APP_SETTINGS',
-      payload: { credentialSaveMode: 'auto' },
-    });
+    await handleSetAppSettings(
+      {
+        type: 'SET_APP_SETTINGS',
+        payload: { credentialSaveMode: 'auto' },
+      },
+      PAGE,
+    );
 
     expect(intervalSpy).not.toHaveBeenCalled();
   });
@@ -57,10 +66,13 @@ describe('app settings handlers', () => {
       new Error('chrome.idle unavailable'),
     );
 
-    const result = await handleSetAppSettings({
-      type: 'SET_APP_SETTINGS',
-      payload: { autoLockSeconds: 120 },
-    });
+    const result = await handleSetAppSettings(
+      {
+        type: 'SET_APP_SETTINGS',
+        payload: { autoLockSeconds: 120 },
+      },
+      PAGE,
+    );
 
     expect(result).toEqual({ ...DEFAULT_APP_SETTINGS, autoLockSeconds: 120 });
     expect(await handleGetAppSettings({ type: 'GET_APP_SETTINGS', payload: {} })).toEqual(result);
@@ -83,17 +95,23 @@ describe('app settings handlers', () => {
     );
 
     const order: string[] = [];
-    const callA = handleSetAppSettings({
-      type: 'SET_APP_SETTINGS',
-      payload: { autoLockSeconds: 3600 },
-    }).then((result) => {
+    const callA = handleSetAppSettings(
+      {
+        type: 'SET_APP_SETTINGS',
+        payload: { autoLockSeconds: 3600 },
+      },
+      PAGE,
+    ).then((result) => {
       order.push('A');
       return result;
     });
-    const callB = handleSetAppSettings({
-      type: 'SET_APP_SETTINGS',
-      payload: { credentialSaveMode: 'auto' },
-    }).then((result) => {
+    const callB = handleSetAppSettings(
+      {
+        type: 'SET_APP_SETTINGS',
+        payload: { credentialSaveMode: 'auto' },
+      },
+      PAGE,
+    ).then((result) => {
       order.push('B');
       return result;
     });
