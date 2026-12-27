@@ -1,16 +1,20 @@
 // Takes the store screenshots from the built extension (run `pnpm build` first), with a
 // throwaway profile and made-up data only. Output: docs/store/screenshots/*.png, 1280x800.
-import { mkdir } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { buttonBox, formButtonBox } from '../content/inPageLayout.ts';
 
-const extensionPath = resolve('.output/chrome-mv3');
+const builtPath = resolve('.output/chrome-mv3');
 const outDir = resolve('docs/store/screenshots');
 const size = { width: 1280, height: 800 };
 const PASSPHRASE = 'correct horse battery staple';
 const SETTLE_MS = 800;
+const POPUP_MARGIN = 24;
+const ADDY_KEY = 'addy_screenshot_fake_key';
+const ADDY_ALIAS = 'q1w2e3r4@alex.anonaddy.me';
 
 const PROFILE = {
   firstName: 'Alex',
@@ -45,7 +49,8 @@ const page = (title) => `<!doctype html>
     <style>
       body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; color: #1d2733; }
       header { background: #fff; border-bottom: 1px solid #dde3ea; padding: 18px 48px; font-weight: 700; font-size: 20px; }
-      main { max-width: 440px; margin: 48px auto 0 120px; background: #fff; border: 1px solid #dde3ea; border-radius: 12px; padding: 56px 32px 32px; }
+      main { max-width: 440px; margin: 48px auto 0 120px; background: #fff; border: 1px solid #dde3ea; border-radius: 12px; padding: 40px 32px 32px; }
+      form { padding-top: 36px; }
       h1 { margin: 0 0 4px; font-size: 24px; }
       p { margin: 0 0 24px; color: #5b6877; }
       label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 16px; }
@@ -97,6 +102,45 @@ async function serviceWorkerOf(context) {
   return worker ?? context.waitForEvent('serviceworker');
 }
 
+// A copy of the build that already holds the addy.io host permission, which a script cannot
+// click to grant. The page-side network stays local: see fakeAddy.
+async function extensionWithAddyHost() {
+  const copy = await mkdtemp(join(tmpdir(), 'idfw-shots-'));
+  await cp(builtPath, copy, { recursive: true });
+  const manifestPath = join(copy, 'manifest.json');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
+  manifest.optional_host_permissions = undefined;
+  manifest.host_permissions = ['https://app.addy.io/*'];
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  return copy;
+}
+
+// addy.io answered locally: nothing leaves the machine.
+async function fakeAddy(context) {
+  await context.route('https://app.addy.io/**', async (route) => {
+    const request = route.request();
+    const call = `${request.method()} ${new URL(request.url()).pathname.replace('/api/v1', '')}`;
+    if (request.headers().authorization !== `Bearer ${ADDY_KEY}`) {
+      return route.fulfill({ status: 401 });
+    }
+    if (call === 'GET /account-details') {
+      return route.fulfill({ json: { data: { username: 'alex', subscription: null } } });
+    }
+    if (call === 'GET /domain-options') {
+      return route.fulfill({ json: { data: ['anonaddy.me', 'alex.anonaddy.me'] } });
+    }
+    if (call === 'GET /aliases') {
+      return route.fulfill({ json: { data: [], meta: { last_page: 1 } } });
+    }
+    if (call === 'POST /aliases') {
+      const { description } = request.postDataJSON();
+      const alias = { id: 'id-1', email: ADDY_ALIAS, active: true, description };
+      return route.fulfill({ status: 201, json: { data: alias } });
+    }
+    return route.fulfill({ status: 404 });
+  });
+}
+
 async function acceptConsent(context) {
   const worker = await serviceWorkerOf(context);
   await worker.evaluate(async () => {
@@ -120,6 +164,7 @@ async function main() {
     'MAP app.addy.io ~NOTFOUND',
   ].join(', ');
 
+  const extensionPath = await extensionWithAddyHost();
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     viewport: size,
@@ -131,6 +176,7 @@ async function main() {
     ],
   });
   try {
+    await fakeAddy(context);
     await acceptConsent(context);
     const worker = await serviceWorkerOf(context);
     const extensionId = worker.url().split('/')[2];
@@ -159,7 +205,8 @@ async function main() {
       await site.close();
     }
 
-    // 1. The menu beside a field.
+    // 1. The menu beside a field, with addy.io connected so it offers Alias and Fake.
+    await send(admin, 'ADDY_CONNECT', { apiKey: ADDY_KEY });
     const signup = await context.newPage();
     await signup.goto(`http://${SITES[0]}/`);
     await signup.waitForTimeout(SETTLE_MS * 2);
@@ -186,18 +233,15 @@ async function main() {
     await answers.nth(0).selectOption('real');
     await answers.nth(1).selectOption('synthetic');
     await answers.nth(2).selectOption('synthetic');
-    // The popup's own 600 px height, cut after the last section that fits whole.
-    const popupHeight = await popup.evaluate((max) => {
-      const top = document.body.getBoundingClientRect().top;
-      const bottoms = [...document.querySelectorAll('body section')]
-        .map((section) => section.getBoundingClientRect().bottom - top)
-        .filter((bottom) => bottom <= max);
-      return Math.max(...bottoms);
-    }, 600);
+    // The whole popup at its content's height, scaled down when that is taller than the window.
     await popup.addStyleTag({
       content: `html { display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; background: #fff; }
-        body { margin: 0; height: ${popupHeight}px; box-shadow: 0 0 0 1px #dde3ea, 0 12px 40px rgb(15 23 42 / 0.12); }`,
+        body { margin: 0; height: auto; overflow: visible; box-shadow: 0 0 0 1px #dde3ea, 0 12px 40px rgb(15 23 42 / 0.12); }`,
     });
+    await popup.waitForTimeout(SETTLE_MS);
+    const popupHeight = await popup.evaluate(() => document.body.getBoundingClientRect().height);
+    const popupZoom = Math.min(1, (size.height - 2 * POPUP_MARGIN) / popupHeight);
+    await popup.addStyleTag({ content: `body { zoom: ${popupZoom}; }` });
     await popup.waitForTimeout(SETTLE_MS);
     await shot(popup, '02-popup.png');
 

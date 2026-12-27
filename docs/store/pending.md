@@ -12,7 +12,7 @@ None of these was changed here. Each needs the maintainer's decision.
 
 | Item | Detail |
 | --- | --- |
-| Popup screenshot shows internal names | `screenshots/02-popup.png` (and `site/public/screenshots/popup.png`) predate the plain words (`firstName`, `synthetic`); retake them with `scripts/store-screenshots.mjs` |
+| Site screenshots show internal names | `site/public/screenshots/popup.png` predates the plain words (`firstName`, `synthetic`); copy `screenshots/02-popup.png` over it (and `01-in-page-menu.png` over `menu.png`) |
 | Firefox build is Manifest V2 | Accepted by AMO today; decide whether to move to V3 before the first release |
 
 ## `web-ext lint` on the Firefox build
