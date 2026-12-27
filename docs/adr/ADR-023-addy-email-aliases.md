@@ -8,7 +8,7 @@ The "alias" answer existed in the design (ADR-007 already allowed a third party 
 
 ## Decision
 - **addy.io only.** No SimpleLogin, no provider interface, no self-hosted URL. Each user connects their own account by pasting an API key, when an alias is first needed or in Configuration.
-- **First network calls.** `https://app.addy.io` is an optional host permission, requested when the user connects. Nothing else is contacted. Requests are made by the background only, without cookies, and do not follow redirects.
+- **First network calls.** `https://app.addy.io` is an optional host permission, requested by an "Authorise access to app.addy.io" button, the first of two steps; the API key field stays disabled until it is granted. Nothing else is contacted. Requests are made by the background only, without cookies, and do not follow redirects.
 - **The key lives in the encrypted vault index**, so it is in backups too. It is never logged, and error messages carry neither it nor a response body.
 - **Only a click creates an alias.** A page load never calls addy.io. It may fill an alias the site already has; otherwise the field waits for Submit in the popup.
 - **One alias per site (origin)**, stored in that site's encrypted payload. Creation goes through one queue, so repeated clicks find the first result. Before creating, the extension looks for an active alias with the site's exact description, so a lost reply or a lock in between does not leave a second one.

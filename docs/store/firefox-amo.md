@@ -91,7 +91,7 @@ Not applied: this draft does not change the manifest.
 
 Testing: no account is needed. Open the popup, create a vault, fill in personal data in the Dashboard, open a page with a signup form and answer per field. Aliases need a free addy.io account and its API key.
 
-Permissions: `storage` (vault, settings, log, session state), `activeTab` (address of the current tab when the popup is opened), `idle` (auto-lock), `https://app.addy.io/*` (optional, requested on "Connect addy.io"), content script on `http` and `https` pages (read form structure, fill approved values, record field labels on submit, capture the login typed; by default the user is asked before it is saved, and an option that is off by default saves it without asking).
+Permissions: `storage` (vault, settings, log, session state), `activeTab` (address of the current tab when the popup is opened), `idle` (auto-lock), `https://app.addy.io/*` (optional, requested on "Authorise access to app.addy.io"), content script on `http` and `https` pages (read form structure, fill approved values, record field labels on submit, capture the login typed; by default the user is asked before it is saved, and an option that is off by default saves it without asking).
 
 ## Source code submission
 

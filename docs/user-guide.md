@@ -93,8 +93,11 @@ For each field you pick one answer:
 National ID is highly sensitive: it only offers Real or Deny, never a fake.
 
 **E-mail aliases.** Choosing Alias before you have connected shows a box in the popup:
-create a free addy.io account, create an API key there, paste it and allow access to
-app.addy.io. You can also connect in the Dashboard under Configuration. The alias is
+create a free addy.io account and an API key there, press **Authorise access to
+app.addy.io** and allow it, then paste the key. The key field stays disabled until access
+is allowed; if you refuse, the box says why and you can press the button again. The popup
+also offers **Open the Dashboard to connect**. You can connect in the Dashboard under
+Configuration too. The alias is
 created when you press **Submit**, never just by opening a page. A saved, active alias is
 reused on later visits without calling addy.io. If a call to addy.io fails (unreachable,
 key refused or limit hit), the e-mail field is not filled, the other fields you approved

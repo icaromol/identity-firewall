@@ -221,8 +221,9 @@ profile fields are answered; it does not affect capturing or filling a saved log
   filled from the vault.
 - **Another account.** After connecting a different account, older aliases are still filled
   but cannot be disabled from the extension.
-- **The permission prompt** may close the popup in some browsers. Open it again and press
-  Connect, or connect from the Dashboard's Configuration tab.
+- **The permission prompt** may close the popup in some browsers. Open it again (the
+  permission is remembered, so the key field is already enabled), or use **Open the
+  Dashboard to connect**.
 - A restored backup holds the key but not the permission: connect again.
 - There is no button to delete an alias or to replace a disabled one.
 - Opening and saving the vault with an earlier version of the extension drops an alias's

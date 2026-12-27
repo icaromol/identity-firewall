@@ -3,6 +3,7 @@
 // when an alias is needed, and in Configuration.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { onMounted, onUnmounted, ref } from 'vue';
+import { browser } from 'wxt/browser';
 import { ADDY_KEYS_URL, ADDY_SIGNUP_URL } from '../shared/addy';
 import { onVaultLock } from '../shared/vaultLock';
 import { useAliasStore } from '../stores/alias.store';
@@ -11,9 +12,16 @@ import UiTextInput from './ui/UiTextInput.vue';
 
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 
+defineProps<{ inPopup?: boolean }>();
 const emit = defineEmits<{ connected: [] }>();
 const alias = useAliasStore();
 const apiKey = ref('');
+
+// A Firefox popup may close on the permission prompt, so the Dashboard is offered.
+// biome-ignore lint/correctness/noUnusedVariables: called from <template>
+function openDashboard(): void {
+  browser.runtime.openOptionsPage();
+}
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template>
 async function submit(): Promise<void> {
@@ -22,7 +30,10 @@ async function submit(): Promise<void> {
   emit('connected');
 }
 
-onMounted(() => alias.fetchStatus());
+onMounted(() => {
+  alias.checkPermission();
+  alias.fetchStatus();
+});
 onUnmounted(
   onVaultLock(() => {
     apiKey.value = '';
@@ -67,9 +78,31 @@ onUnmounted(
         Don't mark forwarded e-mails as spam (disable the alias instead) and keep only one free
         account per person. addy.io may close accounts for either.
       </p>
+      <div class="space-y-1">
+        <p class="text-xs font-bold text-if-navy">1. Authorise access</p>
+        <p v-if="alias.permitted" class="text-xs text-if-faint" data-testid="addy-authorised">
+          The extension may reach app.addy.io.
+        </p>
+        <UiButton v-else variant="secondary" @click="alias.authorise()">
+          Authorise access to app.addy.io
+        </UiButton>
+        <UiButton v-if="inPopup && !alias.permitted" variant="secondary" @click="openDashboard">
+          Open the Dashboard to connect
+        </UiButton>
+      </div>
       <form class="space-y-2" @submit.prevent="submit">
-        <UiTextInput v-model="apiKey" type="password" placeholder="addy.io API key" />
-        <UiButton type="submit" :disabled="apiKey.trim().length === 0" :loading="alias.busy">
+        <p class="text-xs font-bold text-if-navy">2. Paste your API key</p>
+        <UiTextInput
+          v-model="apiKey"
+          type="password"
+          placeholder="addy.io API key"
+          :disabled="!alias.permitted"
+        />
+        <UiButton
+          type="submit"
+          :disabled="!alias.permitted || apiKey.trim().length === 0"
+          :loading="alias.busy"
+        >
           Connect addy.io
         </UiButton>
       </form>

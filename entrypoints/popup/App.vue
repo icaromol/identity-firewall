@@ -714,7 +714,7 @@ async function submitUnlockPassphrase() {
           </div>
 
           <template v-if="plannedFills(form).some((fill) => fill.response === 'alias')">
-            <AddyConnect v-if="!firewall.aliasReady" @connected="firewall.aliasReady = true" />
+            <AddyConnect v-if="!firewall.aliasReady" in-popup @connected="firewall.aliasReady = true" />
             <p v-else class="text-xs text-if-faint">
               If this site has no alias yet, Submit creates one in your addy.io account.
             </p>
