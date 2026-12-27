@@ -116,13 +116,29 @@ What happens to the data:
 
 ### Resolve differences
 
-When the two hold different values for the same thing (the login or alias of a site, a personal
+When the two hold different values for the same thing (the password of one username on a site, the alias of a site, a personal
 data field, a rule, the fake values of a site both had sent some, the addy.io account), both are
 kept and **this device's is used**. The **Resolve differences** tab lists them: choose one by
 one or all at once. Passwords are shown only when you press **Show passwords**. The value you
 leave out is discarded; a different value arriving later is listed again. When two files gave
 different values for the same thing, taking all of the other ones uses one and leaves the next
 listed. An alias left out is not deleted on addy.io.
+
+### Undo last merge
+
+Before an import or a resolution writes, the vault keeps its previous state, encrypted, on this
+device ([ADR-028](adr/ADR-028-undo-last-merge.md)). Only the latest one is kept: the next import
+or resolution replaces it. One that changes nothing leaves the previous state in place. **Undo last
+merge**, under **Import a backup into this vault**, shows which action it will undo and when it was
+done, asks you to confirm and puts that state back in one step. **Everything changed since the merge is
+lost**, including logins, personal data and records saved afterwards. A site created by the merge
+is removed again. Undoing keeps nothing: it cannot be undone itself.
+
+The kept state is discarded when you delete all records or the records of one site, delete a
+login or a custom field, clear a personal data field, disconnect addy.io or disable an alias, so
+undoing never brings back what you deleted or turned off. It also disappears when you remove the
+extension. A value that undo brought back, if it differs from the one in a file you import later,
+is listed under **Resolve differences** instead of being replaced.
 
 ## Updating from a version before the data key
 

@@ -94,12 +94,12 @@ describe('SitePayloadSchema', () => {
     }
   });
 
-  it('rejects two credentials of the same kind for one site payload', () => {
+  it('rejects two passwords with the same username for one site payload', () => {
     const result = SitePayloadSchema.safeParse({
       origin: 'https://example.com',
       credentials: [
         { kind: 'password', username: 'alice', password: 'hunter2' },
-        { kind: 'password', username: 'bob', password: 'swordfish' },
+        { kind: 'password', username: 'alice', password: 'swordfish' },
       ],
       aliases: [],
     });

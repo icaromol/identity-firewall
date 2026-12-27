@@ -18,7 +18,7 @@ defineEmits<{ delete: [login: SavedLogin] }>();
     <ul v-else class="space-y-2">
       <li
         v-for="login in logins"
-        :key="`${login.origin} ${login.kind}`"
+        :key="`${login.origin} ${login.kind} ${login.username ?? ''}`"
         data-testid="saved-login"
         class="flex items-center justify-between gap-2 rounded border border-if-hairline p-3"
       >

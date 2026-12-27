@@ -57,11 +57,11 @@ describe('credentials storage', () => {
     expect(credentials).toEqual(expect.arrayContaining([passwordCredential, passkeyCredential]));
   });
 
-  it('saving the same kind again replaces the previous one, not appends', async () => {
+  it('saving the same account again replaces the previous one, not appends', async () => {
     await saveCredential(origin, passwordCredential);
     const replacement: CredentialRecord = {
       kind: 'password',
-      username: 'bob',
+      username: 'alice',
       password: 'newpass',
     };
     await saveCredential(origin, replacement);
@@ -94,19 +94,19 @@ describe('credentials storage', () => {
     await saveCredential(origin, passwordCredential);
     await saveCredential(origin, passkeyCredential);
 
-    await deleteCredential(origin, 'password');
+    await deleteCredential(origin, 'password', 'alice');
 
     expect(await getCredentials(origin)).toEqual([passkeyCredential]);
   });
 
   it('deleteCredential on a nonexistent credential is a silent no-op', async () => {
-    await expect(deleteCredential(origin, 'password')).resolves.toBeUndefined();
+    await expect(deleteCredential(origin, 'password', 'alice')).resolves.toBeUndefined();
     expect(await getCredentials(origin)).toEqual([]);
   });
 
   it('deleteCredential on a nonexistent origin is a silent no-op', async () => {
     await expect(
-      deleteCredential(normalizeOrigin('https://never-seen.example'), 'password'),
+      deleteCredential(normalizeOrigin('https://never-seen.example'), 'password', 'alice'),
     ).resolves.toBeUndefined();
   });
 
@@ -123,6 +123,6 @@ describe('credentials storage', () => {
   it('deleteCredential rejects with VaultLockedError when locked and a credential exists', async () => {
     await saveCredential(origin, passwordCredential);
     await lockVault();
-    await expect(deleteCredential(origin, 'password')).rejects.toThrow(VaultLockedError);
+    await expect(deleteCredential(origin, 'password', 'alice')).rejects.toThrow(VaultLockedError);
   });
 });

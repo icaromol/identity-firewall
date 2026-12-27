@@ -49,7 +49,10 @@ export async function setPersonalData(patch: PersonalDataPatch): Promise<Persona
     return {
       personalData: saved,
       ...(next !== index && { index: next }),
-      ...(cleared.length > 0 && { conflicts: conflictsWithout(conflicts, cleared) }),
+      ...(cleared.length > 0 && {
+        conflicts: conflictsWithout(conflicts, cleared),
+        discardUndo: true,
+      }),
     };
   });
   return saved;
@@ -99,7 +102,7 @@ export async function deleteCustomField(id: string): Promise<PersonalData> {
   await updateTiers(null, ({ index, personalData, conflicts }) => {
     saved = personalData;
     const { customFields = [], ...others } = personalData;
-    if (!customFields.some((f) => f.id === id)) return {};
+    if (!customFields.some((f) => f.id === id)) return { discardUndo: true };
 
     const rest = customFields.filter((f) => f.id !== id);
     saved = rest.length > 0 ? { ...others, customFields: rest } : others;
@@ -108,6 +111,7 @@ export async function deleteCustomField(id: string): Promise<PersonalData> {
       personalData: saved,
       index: stamp(index, key, { deleted: true }),
       conflicts: conflictsWithout(conflicts, [key]),
+      discardUndo: true,
     };
   });
   return saved;

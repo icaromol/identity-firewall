@@ -30,7 +30,12 @@ async function readAlias(index: VaultIndex, origin: CanonicalOrigin): Promise<Al
   return aliases.find((alias) => alias.field === 'email') ?? null;
 }
 
-async function writeAlias(origin: CanonicalOrigin, record: AliasRecord): Promise<void> {
+async function writeAlias(
+  origin: CanonicalOrigin,
+  record: AliasRecord,
+  // A disabled alias must not come back through an undo (ADR-028).
+  { discardUndo = false } = {},
+): Promise<void> {
   const site = await openSite(await readVaultIndex(), origin);
   if (!site) throw new Error(`No identity for ${origin}`);
   const blob = { payloadStorageKey: site.meta.payloadStorageKey, siteKey: site.siteKey };
@@ -42,6 +47,7 @@ async function writeAlias(origin: CanonicalOrigin, record: AliasRecord): Promise
     });
     const meta = draft.serviceIdentities[origin];
     return {
+      discardUndo,
       site: {
         ...rest,
         aliases: [...aliases.filter((alias) => alias.field !== record.field), record],
@@ -100,7 +106,8 @@ export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
             'Disabling the alias for this site did not finish. Press Disable again on the Dashboard.',
           );
         }
-        await writeAlias(origin, { ...record, active: false, pendingDisable: undefined });
+        const off = { ...record, active: false, pendingDisable: undefined };
+        await writeAlias(origin, off, { discardUndo: true });
       }
       if (!remote.active) throw new Error(DISABLED);
       await writeAlias(origin, { ...record, active: true });
@@ -148,8 +155,10 @@ export function disableSiteAlias(origin: CanonicalOrigin): Promise<void> {
     if (!record?.providerAliasId) throw new Error(`No alias for ${origin}`);
     const { apiKey } = requireAccount(index);
     // Saved first: the reply to the DELETE may never arrive.
-    await writeAlias(origin, { ...record, pendingDisable: true });
+    await writeAlias(origin, { ...record, pendingDisable: true }, { discardUndo: true });
     await deactivateAlias(apiKey, record.providerAliasId);
-    await writeAlias(origin, { ...record, active: false, pendingDisable: undefined });
+    // Again: an import may have kept a new state while addy.io was answering.
+    const off = { ...record, active: false, pendingDisable: undefined };
+    await writeAlias(origin, off, { discardUndo: true });
   });
 }

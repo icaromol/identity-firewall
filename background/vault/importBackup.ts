@@ -9,7 +9,7 @@ import type {
   VaultBackupBundle,
 } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
-import type { Conflict, SiteRoot } from '../../shared/vault-schema';
+import { type Conflict, isAccount, type SiteRoot, usernameOf } from '../../shared/vault-schema';
 import { generateSyntheticValue } from '../firewall/syntheticGenerator';
 import { deriveServiceIdentityKeypair } from '../identity/derive';
 import { openBackup } from './export';
@@ -23,7 +23,8 @@ import {
   resolveConflicts,
   type VaultSnapshot,
 } from './merge';
-import { readSnapshot, transformVault } from './snapshot';
+import { readSnapshot, transformVaultWithUndo } from './snapshot';
+import { codeKeyOf } from './stamps';
 
 export async function previewBackupImport(
   bundle: VaultBackupBundle,
@@ -59,14 +60,25 @@ export async function importBackup(
 ): Promise<void> {
   // Decrypted and validated in full before anything is read for writing.
   const incoming = await openBackup(bundle, backupPassphrase);
-  await transformVault((local) =>
-    withIdentifiers(
-      mergeVaults(
-        addVersions(local, () => crypto.randomUUID()),
-        incoming,
+  await transformVaultWithUndo(
+    (local) =>
+      withIdentifiers(
+        mergeVaults(
+          addVersions(local, () => crypto.randomUUID()),
+          incoming,
+        ),
       ),
-    ),
+    (changes) =>
+      `Import of a backup file: ${listed(changes.map(({ kind, label }) => `${VERBS[kind]} ${label}`))}`,
   );
+}
+
+const VERBS = { add: 'add', update: 'change', remove: 'remove', conflict: 'to resolve:' };
+
+/** The first few of a list, to name an action without filling the screen. */
+function listed(labels: string[]): string {
+  const shown = labels.slice(0, 3).join('; ');
+  return labels.length > 3 ? `${shown}; and ${labels.length - 3} more` : shown;
 }
 
 // Two of the fake values a root gives a site, to tell two roots apart.
@@ -108,8 +120,8 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
   const { index, personalData, sitePayloads } = snapshot;
   switch (other.type) {
     case 'login': {
-      const value = sitePayloads[other.origin]?.credentials.find(
-        (c) => c.kind === other.value.kind,
+      const value = sitePayloads[other.origin]?.credentials.find((c) =>
+        isAccount(c, other.value.kind, usernameOf(other.value)),
       );
       return value ? { ...other, value } : null;
     }
@@ -144,13 +156,14 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
 
 export async function listDivergences(): Promise<Divergence[]> {
   const snapshot = await readSnapshot();
+  const codeKey = codeKeyOf(snapshot.index);
   const list = await Promise.all(
     snapshot.conflicts.map(async (conflict) => {
       const current = currentItem(snapshot, conflict.item);
       if (!current) return [];
       return [
         {
-          id: conflictId(conflict),
+          id: conflictId(conflict, codeKey),
           label: describeItem(conflict.item),
           local: await summarize(current),
           other: await summarize(conflict.item),
@@ -165,7 +178,8 @@ export async function listDivergences(): Promise<Divergence[]> {
 /** Both passwords of one difference, asked for by the user's click. */
 export async function revealDivergence(id: string): Promise<DivergenceSecrets> {
   const snapshot = await readSnapshot();
-  const conflict = snapshot.conflicts.find((c) => conflictId(c) === id);
+  const codeKey = codeKeyOf(snapshot.index);
+  const conflict = snapshot.conflicts.find((c) => conflictId(c, codeKey) === id);
   const current = conflict && currentItem(snapshot, conflict.item);
   if (
     conflict?.item.type !== 'login' ||
@@ -179,5 +193,13 @@ export async function revealDivergence(id: string): Promise<DivergenceSecrets> {
 }
 
 export async function resolveDivergences(ids: string[], use: 'local' | 'other'): Promise<void> {
-  await transformVault((snapshot) => withIdentifiers(resolveConflicts(snapshot, ids, use)));
+  await transformVaultWithUndo(
+    (snapshot) => withIdentifiers(resolveConflicts(snapshot, ids, use)),
+    (_changes, before) => {
+      const codeKey = codeKeyOf(before.index);
+      const settled = before.conflicts.filter((c) => ids.includes(conflictId(c, codeKey)));
+      const choice = use === 'local' ? "Kept this device's value" : 'Took the other value';
+      return `${choice}: ${listed(settled.map((c) => describeItem(c.item)))}`;
+    },
+  );
 }

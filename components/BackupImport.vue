@@ -8,13 +8,14 @@ import UiTextInput from './ui/UiTextInput.vue';
 
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 
-const emit = defineEmits<{ imported: [] }>();
+const emit = defineEmits<{ imported: []; undone: [] }>();
 
 const merge = useMergeStore();
 const toast = useToastStore();
 const file = ref<File | null>(null);
 const passphrase = ref('');
 merge.cancel();
+merge.fetchUndoAction();
 
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 const KINDS = { add: 'Add', update: 'Change', remove: 'Remove', conflict: 'To resolve' };
@@ -36,6 +37,18 @@ async function confirm(): Promise<void> {
   passphrase.value = '';
   toast.push('Backup imported.', 'success');
   emit('imported');
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: used in <template>
+async function undo(): Promise<void> {
+  // Another extension page may have merged since this one was drawn.
+  await merge.fetchUndoAction();
+  if (!merge.undoAction) return;
+  const question = `Undo this action?\n\n${merge.undoAction.label}\n\nThe vault goes back to how it was just before it. Everything you changed since then is lost, including logins, personal data and records saved after it.`;
+  if (!window.confirm(question)) return;
+  if (!(await merge.undo())) return;
+  toast.push('Last merge undone.', 'success');
+  emit('undone');
 }
 </script>
 
@@ -85,6 +98,19 @@ async function confirm(): Promise<void> {
         <UiButton :loading="merge.busy" @click="confirm">Import</UiButton>
         <UiButton variant="secondary" @click="merge.cancel()">Cancel</UiButton>
       </template>
+    </div>
+
+    <div v-if="merge.undoAction" class="space-y-2 border-t border-if-hairline pt-2">
+      <p class="break-all text-xs text-if-muted" data-testid="undo-action">
+        <span class="font-bold text-if-navy">Undo will revert</span>
+        ({{ new Date(merge.undoAction.at).toLocaleString() }}): {{ merge.undoAction.label }}
+      </p>
+      <p class="text-xs text-if-faint">
+        Only the latest import or resolution can be undone. Anything changed since is lost.
+      </p>
+      <UiButton variant="secondary" :disabled="merge.busy" @click="undo">
+        Undo last merge
+      </UiButton>
     </div>
 
     <p v-if="merge.error" class="text-xs text-red-600">{{ merge.error }}</p>

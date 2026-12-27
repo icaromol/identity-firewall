@@ -264,7 +264,7 @@ describe('credential messages', () => {
   it('accepts DELETE_CREDENTIAL with an origin and kind', () => {
     const result = ExtensionMessageSchema.safeParse({
       type: 'DELETE_CREDENTIAL',
-      payload: { origin: 'https://example.com', kind: 'password' },
+      payload: { origin: 'https://example.com', kind: 'password', username: 'alice' },
     });
     expect(result.success).toBe(true);
   });
@@ -272,7 +272,7 @@ describe('credential messages', () => {
   it('rejects DELETE_CREDENTIAL with a kind outside the enum', () => {
     const result = ExtensionMessageSchema.safeParse({
       type: 'DELETE_CREDENTIAL',
-      payload: { origin: 'https://example.com', kind: 'otp' },
+      payload: { origin: 'https://example.com', kind: 'otp', username: null },
     });
     expect(result.success).toBe(false);
   });

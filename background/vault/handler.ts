@@ -7,6 +7,7 @@ import type {
   ExportVaultBackupMessage,
   ExportVaultBackupResponse,
   GetDivergencesMessage,
+  GetUndoActionMessage,
   ImportBackupMessage,
   MergeChange,
   PreviewBackupImportMessage,
@@ -15,6 +16,8 @@ import type {
   RestoreVaultBackupMessage,
   RestoreVaultBackupResponse,
   RevealDivergenceMessage,
+  UndoAction,
+  UndoMergeMessage,
   VaultLockMessage,
   VaultStatusMessage,
   VaultStatusResponse,
@@ -34,10 +37,12 @@ import {
 } from './importBackup';
 import { addPasskey, removePasskey, verifyPassphrase } from './keyring';
 import { createRootIdentity } from './setup';
+import { undoLastMerge } from './snapshot';
 import {
   getCachedUnlockKey,
   getPasskeyCredentialIds,
   isVaultFormatOutdated,
+  readUndoState,
   vaultIndexExists,
 } from './storage';
 import { lockVault, unlockVault } from './unlock';
@@ -142,6 +147,19 @@ export async function handleResolveDivergences(
 ): Promise<void> {
   assertExtensionPage(ctx.sender);
   await resolveDivergences(message.payload.ids, message.payload.use);
+}
+
+export async function handleGetUndoAction(
+  _message: GetUndoActionMessage,
+  ctx: Context,
+): Promise<UndoAction | null> {
+  assertExtensionPage(ctx.sender);
+  return (await readUndoState())?.action ?? null;
+}
+
+export async function handleUndoMerge(_message: UndoMergeMessage, ctx: Context): Promise<void> {
+  assertExtensionPage(ctx.sender);
+  await undoLastMerge();
 }
 
 export async function handleVerifyPassphrase(

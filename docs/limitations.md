@@ -233,8 +233,23 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 ## Importing a backup
 
 - There is no automatic sync. A vault learns about the other only when you import its file.
-- A site holds one login. Where two vaults have different accounts for the same site, you keep
-  one of them when resolving.
+- Only the latest merge or resolution can be undone, and undoing restores the whole vault:
+  anything changed since, on this device, is lost. The Dashboard says which action that is. Deleting data or disabling an alias discards
+  the stored state, so after that there is nothing to undo. The stored state is a second encrypted copy of the
+  vault, within the browser's `storage.local` quota.
+- Accounts with different usernames on the same site are all kept. Where two vaults have the
+  same username with different passwords, you keep one of the passwords when resolving.
+  Changing a username is a new account: the old one stays until you delete it.
+- A two-step login (a screen with the password alone) is saved with no username. A second account
+  saved that way on the same site replaces the first, without a warning when saving is automatic.
+- A deleted login leaves a code of its username in the vault and in every backup file made
+  afterwards, so that a later import does not bring the account back. The code cannot be
+  reversed, but the key that made it travels with it: whoever can open the vault or the backup can
+  check a guessed username (your e-mail address, for example) against it, and sees on which site
+  an account was deleted. Backup files made before the deletion still hold the username and the
+  password.
+- When an import removes a login, the state kept for **Undo last merge** still holds it, username
+  and password, until you undo, delete something or merge something else.
 - A site that both vaults had sent fake values knows two sets. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older

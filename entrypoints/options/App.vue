@@ -151,13 +151,16 @@ function fetchLedgerTab(): void {
 
 const LOCAL_ONLY =
   'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
-const KEPT =
-  'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept, and which sites got fake values, so they stay the same.';
+const KEPT = 'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept.';
+const KEPT_SITE = `${KEPT} So is the list of sites that got fake values, so they stay the same.`;
+const CLEARED_ALL =
+  'The list of sites that got fake values is cleared too: importing an older backup could then give such a site different fake values.';
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
   const what = origin === null ? 'all records of every site' : `all records of ${origin}`;
-  const question = `Delete ${what}?\n\nThis removes the disclosure ledger and the history of forms sent. ${KEPT}\n\n${LOCAL_ONLY}`;
+  const kept = origin === null ? `${KEPT} ${CLEARED_ALL}` : KEPT_SITE;
+  const question = `Delete ${what}?\n\nThis removes the disclosure ledger and the history of forms sent. ${kept}\n\n${LOCAL_ONLY}`;
   if (!window.confirm(question)) return;
   if (await allSitesLedger.deleteRecords(origin)) toast.push('Records deleted.', 'success');
 }
@@ -742,7 +745,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
           </UiButton>
         </form>
 
-        <BackupImport @imported="refetchAll" />
+        <BackupImport @imported="refetchAll" @undone="refetchAll" />
       </div>
     </section>
 

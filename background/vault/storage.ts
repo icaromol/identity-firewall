@@ -31,6 +31,7 @@
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
+import type { UndoAction } from '../../shared/messages';
 import {
   Argon2ParamsSchema,
   type Conflict,
@@ -44,6 +45,7 @@ import {
 } from '../../shared/vault-schema';
 import { UNLOCK_KEY_STORAGE_KEY } from '../../shared/vaultLock';
 import { decryptBlob, encryptBlob, generateAesGcmKeyFromBits } from './crypto';
+import type { VaultSnapshot } from './merge';
 import { createSerialQueue } from './serialQueue';
 
 const KEYRING_STORAGE_KEY = 'if_vault_keyring_v1';
@@ -342,11 +344,46 @@ export function updateConflicts(mutator: (draft: Conflict[]) => Conflict[]): Pro
   });
 }
 
+// --- The state before the last merge or resolve-all (ADR-028) ---
+// One blob, only the latest. It holds everything the vault holds, so it is
+// encrypted with the vault key like any other tier and written in the same
+// storage.local.set as the change it undoes.
+
+const UNDO_STORAGE_KEY = 'if_vault_undo_v1';
+const UndoStateSchema = z.object({
+  index: VaultIndexSchema,
+  personalData: PersonalDataSchema,
+  sitePayloads: z.record(z.string(), SitePayloadSchema),
+  conflicts: ConflictsSchema,
+  fixedAppSaltB64: z.string(),
+  action: z.object({ label: z.string(), at: z.number() }),
+});
+type UndoState = VaultSnapshot & { action: UndoAction };
+
+export function hasUndoState(): Promise<boolean> {
+  return blobExists(UNDO_STORAGE_KEY);
+}
+
+export async function readUndoState(): Promise<UndoState | null> {
+  const key = await getCachedUnlockKey();
+  if (!key) {
+    throw new VaultLockedError();
+  }
+  if (!(await hasUndoState())) return null;
+  return readEncryptedBlob(UNDO_STORAGE_KEY, UndoStateSchema, key);
+}
+
+function discardUndoState(): Promise<void> {
+  return browser.storage.local.remove(UNDO_STORAGE_KEY);
+}
+
 export interface VaultWrite {
   index: VaultIndex;
   personalData: PersonalData;
   conflicts: Conflict[];
   sites: { payloadStorageKey: string; payload: SitePayload; siteKey: CryptoKey }[];
+  /** What to keep for an undo; null discards the one kept. Absent leaves it alone. */
+  undo?: UndoState | null;
 }
 
 // Holds every write queue while `build` reads and computes, then writes all of it
@@ -376,7 +413,16 @@ export function replaceVault(build: () => Promise<VaultWrite>): Promise<void> {
               siteKey,
             );
           }
+          if (next.undo) {
+            blobs[UNDO_STORAGE_KEY] = await encryptJson(UndoStateSchema.parse(next.undo), key);
+          }
           await browser.storage.local.set(blobs);
+          const kept = new Set(next.sites.map((site) => site.payloadStorageKey));
+          const gone = Object.values(serviceIdentities)
+            .filter((meta) => !kept.has(meta.payloadStorageKey))
+            .map((meta) => sitePayloadStorageKey(meta.payloadStorageKey));
+          if (next.undo === null) gone.push(UNDO_STORAGE_KEY);
+          if (gone.length > 0) await browser.storage.local.remove(gone);
         };
         await Object.values(serviceIdentities).reduce<() => Promise<void>>(
           (inner, meta) => () => getSitePayloadQueue(meta.payloadStorageKey)(inner),
@@ -402,12 +448,18 @@ export interface Tiers {
   site: SitePayload | null;
 }
 
+export interface TiersWrite extends Partial<Tiers> {
+  /** The change removes data: the state kept for an undo goes first (ADR-028). */
+  discardUndo?: boolean;
+}
+
 // Holds the queues in replaceVault's order and writes what `change` returns in ONE
 // storage.local.set, so no import runs, and no worker stops, between a value and
-// its stamp.
+// its stamp. A discarded undo state is removed before that write, under the same
+// queues: a stop in between leaves the data in place, never deleted and undoable.
 export function updateTiers(
   site: SiteBlob | null,
-  change: (tiers: Tiers) => Partial<Tiers>,
+  change: (tiers: Tiers) => TiersWrite,
 ): Promise<void> {
   const write = async () => {
     const key = await getCachedUnlockKey();
@@ -438,6 +490,7 @@ export function updateTiers(
         site.siteKey,
       );
     }
+    if (next.discardUndo) await discardUndoState();
     if (Object.keys(blobs).length > 0) await browser.storage.local.set(blobs);
   };
   return indexQueue(() =>

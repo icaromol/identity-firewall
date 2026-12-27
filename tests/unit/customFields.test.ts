@@ -21,7 +21,7 @@ import {
   saveCustomField,
 } from '../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../background/vault/setup';
-import { itemKey } from '../../background/vault/stamps';
+import { codeKeyOf, itemKey } from '../../background/vault/stamps';
 import { readVaultIndex } from '../../background/vault/storage';
 import type { ClassifiedForm, DetectedField, FormDetectedMessage } from '../../shared/messages';
 import type { CustomField, PersonalData } from '../../shared/vault-schema';
@@ -401,7 +401,11 @@ describe('merging custom fields', () => {
     expect(merged.conflicts).toHaveLength(1);
     expect(merged.conflicts[0]?.item).toEqual({ type: 'custom', value: other });
 
-    const resolved = resolveConflicts(merged, merged.conflicts.map(conflictId), 'other');
+    const resolved = resolveConflicts(
+      merged,
+      merged.conflicts.map((c) => conflictId(c, codeKeyOf(merged.index))),
+      'other',
+    );
     expect(resolved.personalData.customFields).toEqual([other]);
     expect(resolved.conflicts).toEqual([]);
   });

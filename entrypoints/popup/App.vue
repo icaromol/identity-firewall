@@ -830,10 +830,22 @@ async function submitUnlockPassphrase() {
       </p>
 
       <div v-else class="mt-2 space-y-2">
+        <select
+          v-if="savedCredentials.passwords.length > 1"
+          data-testid="login-account"
+          aria-label="Account to fill"
+          class="w-full rounded border border-if-line bg-if-biscuit px-1 py-0.5 text-xs text-if-navy"
+          :value="savedCredentials.selected"
+          @change="savedCredentials.select(Number(($event.target as HTMLSelectElement).value))"
+        >
+          <option v-for="(account, index) in savedCredentials.passwords" :key="index" :value="index">
+            {{ account.username ?? '(no username)' }}
+          </option>
+        </select>
         <ul class="space-y-2">
           <li
-            v-for="credential in savedCredentials.credentials"
-            :key="credential.kind"
+            v-for="credential in savedCredentials.shown"
+            :key="credential.kind === 'password' ? credential.username ?? '' : credential.kind"
             class="space-y-1 rounded border border-if-hairline p-2"
           >
             <template v-if="credential.kind === 'password'">

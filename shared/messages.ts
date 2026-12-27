@@ -514,7 +514,11 @@ export type SaveCredentialMessage = z.infer<typeof SaveCredentialMessageSchema>;
 
 export const DeleteCredentialMessageSchema = z.object({
   type: z.literal('DELETE_CREDENTIAL'),
-  payload: z.object({ origin: z.string(), kind: z.enum(['password', 'passkey']) }),
+  payload: z.object({
+    origin: z.string(),
+    kind: z.enum(['password', 'passkey']),
+    username: z.string().nullable(),
+  }),
 });
 export type DeleteCredentialMessage = z.infer<typeof DeleteCredentialMessageSchema>;
 
@@ -581,10 +585,10 @@ export const FillCredentialMessageSchema = z.object({
 });
 export type FillCredentialMessage = z.infer<typeof FillCredentialMessageSchema>;
 
-// The labels of the fields that Fill would write on this site, before the click.
+// The labels of the fields that Fill would write for one account of this site, before the click.
 export const PreviewCredentialFillMessageSchema = z.object({
   type: z.literal('PREVIEW_CREDENTIAL_FILL'),
-  payload: z.object({ origin: z.string() }),
+  payload: z.object({ origin: z.string(), username: z.string().nullable() }),
 });
 export type PreviewCredentialFillMessage = z.infer<typeof PreviewCredentialFillMessageSchema>;
 export type PreviewCredentialFillResponse = string[];
@@ -674,6 +678,18 @@ export const ResolveDivergencesMessageSchema = z.object({
 });
 export type ResolveDivergencesMessage = z.infer<typeof ResolveDivergencesMessageSchema>;
 
+export const GetUndoActionMessageSchema = z.object({ type: z.literal('GET_UNDO_ACTION') });
+export type GetUndoActionMessage = z.infer<typeof GetUndoActionMessageSchema>;
+
+/** What "Undo last merge" would revert, and when it was done. */
+export interface UndoAction {
+  label: string;
+  at: number;
+}
+
+export const UndoMergeMessageSchema = z.object({ type: z.literal('UNDO_MERGE') });
+export type UndoMergeMessage = z.infer<typeof UndoMergeMessageSchema>;
+
 export interface MergeChange {
   kind: 'add' | 'update' | 'remove' | 'conflict';
   label: string;
@@ -698,6 +714,8 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   GetDivergencesMessageSchema,
   RevealDivergenceMessageSchema,
   ResolveDivergencesMessageSchema,
+  GetUndoActionMessageSchema,
+  UndoMergeMessageSchema,
   AddyStatusMessageSchema,
   AddyConnectMessageSchema,
   AddyDisconnectMessageSchema,
