@@ -2,8 +2,10 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { codeKeyOf, itemKey } from '../../background/vault/stamps';
 import type { VaultBackupBundle } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
+import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
 
 const PASS = 'correct horse battery staple';
 const FILE_PASS = 'backup-passphrase-1234';
@@ -23,6 +25,10 @@ async function load() {
     ...(await import('../../background/vault/personalData/storage')),
     ...(await import('../../background/policy/ledger')),
     ...(await import('../../background/policy/submissions')),
+    ...(await import('../../background/alias/storage')),
+    ...(await import('../../background/alias/handler')),
+    ...(await import('../../background/policy/storage')),
+    ...(await import('../../background/vault/handler')),
   };
 }
 
@@ -42,6 +48,7 @@ const logins = async (origin: CanonicalOrigin) =>
   (await vault.getCredentials(origin)).map((c) => (c.kind === 'password' ? c.password : ''));
 
 const importFile = (file: VaultBackupBundle) => vault.importBackup(file, FILE_PASS);
+const undoAction = () => vault.handleGetUndoAction({ type: 'GET_UNDO_ACTION' }, extensionPage());
 const storageKeys = async () => Object.keys(await fakeBrowser.storage.local.get(null)).sort();
 
 async function contents() {
@@ -93,16 +100,53 @@ describe('undo last merge', () => {
 
   it('keeps only the latest state: a second import replaces the first', async () => {
     const file = await otherVaultFile();
+    await newVault();
+    await save(LATER, 'another-password');
+    const second = await vault.exportVaultBackup(FILE_PASS);
     await thisDevice();
 
     await importFile(file);
     await save(LATER, 'later-password');
     const afterFirst = await contents();
-    await importFile(file);
+    await importFile(second);
     await vault.undoLastMerge();
 
     expect(await contents()).toEqual(afterFirst);
     expect(await vault.hasUndoState()).toBe(false);
+  });
+
+  it('keeps the state before it when an import changes nothing', async () => {
+    const file = await otherVaultFile();
+    await thisDevice();
+    const before = await contents();
+    await importFile(file);
+    const action = await undoAction();
+
+    await importFile(file);
+
+    expect(await undoAction()).toEqual(action);
+    await vault.undoLastMerge();
+    expect(await contents()).toEqual(before);
+  });
+
+  it('has nothing to undo after importing what it already holds', async () => {
+    await thisDevice();
+    await importFile(await vault.exportVaultBackup(FILE_PASS));
+
+    expect(await vault.hasUndoState()).toBe(false);
+  });
+
+  it('says which action undo would revert', async () => {
+    const file = await otherVaultFile();
+    await thisDevice();
+    expect(await undoAction()).toBeNull();
+
+    await importFile(file);
+    expect((await undoAction())?.label).toMatch(/^Import of a backup file: .*Login for /);
+
+    const ids = (await vault.listDivergences()).map((d) => d.id);
+    await vault.resolveDivergences(ids, 'local');
+    expect((await undoAction())?.label).toBe(`Kept this device's value: Login for ${MINE} (me)`);
   });
 
   it('undoes a resolution', async () => {
@@ -119,7 +163,28 @@ describe('undo last merge', () => {
 
     await vault.undoLastMerge();
 
-    expect(await contents()).toEqual(withDifference);
+    // The restored password and the difference it brings back get a new name, so
+    // that a device which rejected the old ones cannot drop either without asking.
+    // Nothing else moves.
+    const { index } = await vault.readSnapshot();
+    const key = itemKey.login(codeKeyOf(index), MINE, 'password', 'me');
+    const restored = await contents();
+    const id = restored.index.stamps?.[key]?.id;
+    expect(id).not.toBe(withDifference.index.stamps?.[key]?.id);
+    expect(restored).toEqual({
+      ...withDifference,
+      conflicts: withDifference.conflicts.map((conflict) => ({
+        ...conflict,
+        versions: [expect.any(String), ...conflict.versions],
+      })),
+      index: {
+        ...withDifference.index,
+        stamps: {
+          ...withDifference.index.stamps,
+          [key]: { at: withDifference.index.stamps?.[key]?.at, id },
+        },
+      },
+    });
     expect(await logins(MINE)).toEqual(['my-password']);
     expect((await vault.listDivergences()).length).toBe(1);
   });
@@ -184,5 +249,249 @@ describe('undo last merge', () => {
       await vault.setPersonalData({ city: 'Porto' });
       expect(await vault.hasUndoState()).toBe(true);
     });
+  });
+});
+
+/** The whole browser storage, to switch between two devices. */
+async function dump() {
+  return {
+    local: await fakeBrowser.storage.local.get(null),
+    session: await fakeBrowser.storage.session.get(null),
+  };
+}
+
+async function swap(device: Awaited<ReturnType<typeof dump>>) {
+  fakeBrowser.reset();
+  await fakeBrowser.storage.local.set(device.local);
+  await fakeBrowser.storage.session.set(device.session);
+  vault = await load();
+}
+
+describe('a value brought back by undo, then merged again (ADR-028)', () => {
+  beforeEach(() => newVault());
+
+  /** A holds "mine", settles B's "theirs", B hears of it, and A undoes. */
+  async function undoAfterTheOtherDeviceHeard<T>(
+    write: (value: T) => Promise<unknown>,
+    read: () => Promise<unknown>,
+    mine: T,
+    theirs: T,
+    use: 'local' | 'other' = 'other',
+    base?: T,
+  ) {
+    // With a base, both devices start from one vault and change the same item.
+    if (base !== undefined) await write(base);
+    const common = await dump();
+    await write(mine);
+    const a0 = await dump();
+    if (base === undefined) await newVault();
+    else await swap(common);
+    await write(theirs);
+    const b0 = await dump();
+    const fromB = await vault.exportVaultBackup(FILE_PASS);
+
+    await swap(a0);
+    await importFile(fromB);
+    const ids = (await vault.listDivergences()).map((d) => d.id);
+    await vault.resolveDivergences(ids, use);
+    const fromA = await vault.exportVaultBackup(FILE_PASS);
+    const a1 = await dump();
+
+    await swap(b0);
+    await importFile(fromA);
+    const newFromB = await vault.exportVaultBackup(FILE_PASS);
+
+    await swap(a1);
+    await vault.undoLastMerge();
+    expect(await read()).toEqual(mine);
+    await importFile(newFromB);
+  }
+
+  const differences = async () => (await vault.listDivergences()).map((d) => d.label);
+
+  it('lists a password as a difference and keeps it', async () => {
+    const read = async () => (await logins(MINE))[0];
+    await undoAfterTheOtherDeviceHeard((v: string) => save(MINE, v), read, 'mine', 'theirs');
+
+    expect(await read()).toBe('mine');
+    expect(await differences()).toEqual([`Login for ${MINE} (me)`]);
+  });
+
+  it('lists a personal data field as a difference and keeps it', async () => {
+    const read = async () => (await vault.getPersonalData()).city;
+    await undoAfterTheOtherDeviceHeard(
+      (city: string) => vault.setPersonalData({ city }),
+      read,
+      'Lisbon',
+      'Porto',
+    );
+
+    expect(await read()).toBe('Lisbon');
+    expect(await differences()).toEqual(['Personal data: City']);
+  });
+
+  const offered = async () =>
+    (await vault.readSnapshot()).conflicts.map((conflict) => JSON.stringify(conflict.item.value));
+
+  // Keeping one's own value rejects the other one, which the undo offers again.
+  it('keeps offering the other password after undoing "keep mine"', async () => {
+    const read = async () => (await logins(MINE))[0];
+    const write = (v: string) => save(MINE, v);
+    await undoAfterTheOtherDeviceHeard(write, read, 'mine', 'theirs', 'local');
+
+    expect(await read()).toBe('mine');
+    expect(await differences()).toEqual([`Login for ${MINE} (me)`]);
+    expect(await offered()).toEqual([expect.stringContaining('theirs')]);
+  });
+
+  it('keeps offering the other personal data after undoing "keep mine"', async () => {
+    const read = async () => (await vault.getPersonalData()).city;
+    const write = (city: string) => vault.setPersonalData({ city });
+    await undoAfterTheOtherDeviceHeard(write, read, 'Lisbon', 'Porto', 'local');
+
+    expect(await read()).toBe('Lisbon');
+    expect(await differences()).toEqual(['Personal data: City']);
+    expect(await offered()).toEqual(['"Porto"']);
+  });
+
+  it('keeps offering the other custom field after undoing "keep mine"', async () => {
+    const field = async () => (await vault.getPersonalData()).customFields?.[0];
+    const read = async () => (await field())?.value;
+    const write = async (value: string) =>
+      vault.saveCustomField({ id: (await field())?.id, label: 'Badge', value });
+    await undoAfterTheOtherDeviceHeard(write, read, 'mine', 'theirs', 'local', 'base');
+
+    expect(await read()).toBe('mine');
+    expect(await differences()).toEqual(['Custom field: Badge']);
+    expect(await offered()).toEqual([expect.stringContaining('theirs')]);
+  });
+
+  it('keeps offering the other rule after undoing "keep mine"', async () => {
+    const read = async () => (await vault.readSnapshot()).index.policies[0]?.action;
+    const write = (action: 'ask' | 'real' | 'alias') =>
+      vault.setPolicy({ scope: { kind: 'origin', origin: MINE }, fieldType: 'email', action });
+    await undoAfterTheOtherDeviceHeard(write, read, 'real', 'alias', 'local', 'ask');
+
+    expect(await read()).toBe('real');
+    expect(await differences()).toEqual([
+      `Rule for ${PERSONAL_DATA_FIELD_LABELS.email} on ${MINE}`,
+    ]);
+    expect(await offered()).toEqual(['"alias"']);
+  });
+});
+
+it('takes no username and an empty one for the same account', async () => {
+  const login = (username: string | null) =>
+    ({ kind: 'password', username, password: 'same' }) as const;
+  await newVault();
+  await vault.saveCredential(MINE, login(''));
+  const file = await vault.exportVaultBackup(FILE_PASS);
+  await newVault();
+  await vault.saveCredential(MINE, login(null));
+
+  await importFile(file);
+
+  expect(await vault.listDivergences()).toEqual([]);
+});
+
+const addy = () =>
+  vault.updateVaultIndex((draft) => ({
+    ...draft,
+    aliasProviderConfig: { provider: 'addy', apiKey: 'key', domain: 'me.addy.io' },
+  }));
+
+/** addy.io with one alias that can be created and disabled. */
+function fakeAddy() {
+  fakeBrowser.permissions.contains = async () => true;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+      const alias = { id: 'id1', email: 'z@me.addy.io', active: true, description: '' };
+      if (init?.method === 'POST') return Response.json({ data: alias }, { status: 201 });
+      return Response.json({ data: [], meta: { current_page: 1, last_page: 1 } });
+    }),
+  );
+}
+
+async function mergedWithDataToDelete() {
+  const file = await otherVaultFile();
+  await thisDevice();
+  await addy();
+  fakeAddy();
+  await vault.getOrCreateSiteAlias(MINE);
+  await vault.setPersonalData({ nationalId: '123' });
+  await vault.saveCustomField({ id: undefined, label: 'Badge', value: '7' });
+  await vault.recordDisclosure(MINE, ['email'], { email: 'real' }, []);
+  await importFile(file);
+  expect(await vault.hasUndoState()).toBe(true);
+}
+
+it('does not undo the disabling of an alias', async () => {
+  await mergedWithDataToDelete();
+
+  await vault.disableSiteAlias(MINE);
+
+  expect(await vault.hasUndoState()).toBe(false);
+  expect(await vault.findSiteAlias(MINE)).toBeNull();
+});
+
+const extensionPage = () => ({
+  sender: { id: fakeBrowser.runtime.id, url: fakeBrowser.runtime.getURL('/options.html') },
+});
+
+const DELETIONS: [string, () => Promise<unknown>][] = [
+  ['a login', () => vault.deleteCredential(MINE, 'password', 'me')],
+  ['all records', () => vault.deleteRecords(null)],
+  ['a personal data field', () => vault.setPersonalData({ nationalId: '' })],
+  [
+    'a custom field',
+    async () => {
+      const { customFields } = await vault.getPersonalData();
+      await vault.deleteCustomField(customFields?.[0]?.id as string);
+    },
+  ],
+  [
+    'the addy.io account',
+    async () => {
+      fakeBrowser.permissions.remove = async () => true;
+      await vault.handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, extensionPage());
+    },
+  ],
+  ['an alias', () => vault.disableSiteAlias(MINE)],
+];
+
+/** What the deletions above remove, to tell whether one of them landed. */
+async function deletable() {
+  const { index, personalData, sitePayloads } = await vault.readSnapshot();
+  return JSON.stringify([
+    sitePayloads[MINE],
+    personalData,
+    index.privacyLedger,
+    index.aliasProviderConfig,
+  ]);
+}
+
+describe.each(DELETIONS)('a worker stopped while deleting %s', (_name, remove) => {
+  // The worker dies at the n-th storage write of the deletion.
+  it.each([1, 2, 3, 4])('before write %i never leaves it undoable', async (n) => {
+    await mergedWithDataToDelete();
+    const before = await deletable();
+    const { set, remove: drop } = fakeBrowser.storage.local;
+    let writes = 0;
+    const stopping = <A>(real: (arg: A) => Promise<void>) =>
+      (async (arg: A) => {
+        if (++writes >= n) throw new Error('worker stopped');
+        await real.call(fakeBrowser.storage.local, arg);
+      }) as never;
+    fakeBrowser.storage.local.set = stopping(set);
+    fakeBrowser.storage.local.remove = stopping(drop);
+
+    await remove().catch(() => {});
+    fakeBrowser.storage.local.set = set;
+    fakeBrowser.storage.local.remove = drop;
+
+    const deleted = (await deletable()) !== before;
+    expect(deleted && (await vault.hasUndoState())).toBe(false);
   });
 });

@@ -197,9 +197,6 @@ frame.
   recognised or has nothing but Deny to answer with. A field Submit leaves empty for
   another reason (hidden, a Deny you chose, a dropdown with no option matching your
   value) is not listed.
-- **Two fields of one type share an answer.** When a page has the same kind of field
-  twice (an optional e-mail in a newsletter form and a required one in a signup form), the
-  popup starts both on the answer worked out for the first one.
 - **One field holding several things.** A single full-name field gets first and last name
   joined, and a single address field gets the address parts joined. It is answered
   automatically only when every part would be answered the same way; otherwise it asks.
@@ -295,13 +292,23 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 
 - There is no automatic sync. A vault learns about the other only when you import its file.
 - Only the latest merge or resolution can be undone, and undoing restores the whole vault:
-  anything changed since, on this device, is lost. Deleting data discards the stored state, so
-  after a deletion there is nothing to undo. The stored state is a second encrypted copy of the
+  anything changed since, on this device, is lost. The Dashboard says which action that is. Deleting data or disabling an alias discards
+  the stored state, so after that there is nothing to undo. The stored state is a second encrypted copy of the
   vault, within the browser's `storage.local` quota.
 - Accounts with different usernames on the same site are all kept. Where two vaults have the
   same username with different passwords, you keep one of the passwords when resolving.
   Changing a username is a new account: the old one stays until you delete it.
-- A site that both vaults had sent a fake e-mail knows two. Only one is used from then on:
+- A two-step login (a screen with the password alone) is saved with no username. A second account
+  saved that way on the same site replaces the first, without a warning when saving is automatic.
+- A deleted login leaves a code of its username in the vault and in every backup file made
+  afterwards, so that a later import does not bring the account back. The code cannot be
+  reversed, but the key that made it travels with it: whoever can open the vault or the backup can
+  check a guessed username (your e-mail address, for example) against it, and sees on which site
+  an account was deleted. Backup files made before the deletion still hold the username and the
+  password.
+- When an import removes a login, the state kept for **Undo last merge** still holds it, username
+  and password, until you undo, delete something or merge something else.
+- A site that both vaults had sent fake values knows two sets. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older
   deletion or change win.

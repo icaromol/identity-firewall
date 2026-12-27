@@ -20,8 +20,8 @@ export async function recordDisclosure(
   const site = normalizeOrigin(origin);
   await updateVaultIndex((draft) => ({
     ...draft,
-    // Outlives "delete records": the site keeps the value it was sent.
-    ...(disclosedFields.email === 'synthetic' && {
+    // Outlives "delete records": the site keeps the values it was sent.
+    ...(Object.values(disclosedFields).includes('synthetic') && {
       syntheticSites: [...new Set([...(draft.syntheticSites ?? []), site])],
     }),
     privacyLedger: [

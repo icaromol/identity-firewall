@@ -105,6 +105,14 @@ watch(activeTab, (tab) => {
   if (tab === 'differences') merge.fetchDivergences();
 });
 
+// Any tab can unlock the vault, and the default behaviour lives inside it.
+watch(
+  () => vault.initialized && !vault.locked,
+  (open) => {
+    if (open) policies.fetchPolicies();
+  },
+);
+
 // Same local-reactive-copy pattern as the popup's own personalDataForm --
 // synced from the store once GET_PERSONAL_DATA resolves, so an in-progress
 // edit here isn't clobbered by a refetch.
@@ -144,9 +152,9 @@ function fetchLedgerTab(): void {
 const LOCAL_ONLY =
   'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
 const KEPT = 'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept.';
-const KEPT_SITE = `${KEPT} So is the list of sites that got a fake e-mail, so it stays the same.`;
+const KEPT_SITE = `${KEPT} So is the list of sites that got fake values, so they stay the same.`;
 const CLEARED_ALL =
-  'The list of sites that got a fake e-mail is cleared too: importing an older backup could then give such a site a different fake e-mail.';
+  'The list of sites that got fake values is cleared too: importing an older backup could then give such a site different fake values.';
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
@@ -797,7 +805,10 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </select>
           </div>
 
-          <div v-if="!vault.locked && vault.initialized" class="rounded border border-if-hairline p-3">
+          <div
+            v-if="!vault.locked && vault.initialized && policies.status === 'loaded'"
+            class="rounded border border-if-hairline p-3"
+          >
             <label for="default-behaviour-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Default for fields without a rule
             </label>

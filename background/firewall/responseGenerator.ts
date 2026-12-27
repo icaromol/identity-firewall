@@ -1,7 +1,7 @@
 import type { SelectOption } from '../../shared/messages';
 import type { CanonicalOrigin } from '../../shared/origin';
 import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
-import { type FieldShape, partsOf, tokenize } from './classifier';
+import { type FieldShape, partsOf, words } from './classifier';
 import { generateSyntheticValue } from './syntheticGenerator';
 
 // The parts a response actually discloses: a real value only has what is on file.
@@ -11,7 +11,7 @@ export function disclosedParts(
   personalData: PersonalData,
 ): PersonalDataFieldName[] {
   const parts = partsOf(field);
-  return responseType === 'real' ? parts.filter((p) => personalData[p] !== undefined) : parts;
+  return responseType === 'real' ? parts.filter((p) => personalData[p]) : parts;
 }
 
 const GENDER_WORDS: Record<string, string[]> = {
@@ -20,9 +20,9 @@ const GENDER_WORDS: Record<string, string[]> = {
 };
 
 function normalized(fieldType: PersonalDataFieldName | null, text: string): string {
-  const value = [...tokenize(text)].join(' ');
+  const value = words(text).join(' ');
   if (fieldType !== 'gender') return value;
-  return Object.entries(GENDER_WORDS).find(([, words]) => words.includes(value))?.[0] ?? value;
+  return Object.entries(GENDER_WORDS).find(([, names]) => names.includes(value))?.[0] ?? value;
 }
 
 // The option the user's value names, by its value or its label; none when
@@ -78,10 +78,12 @@ export async function generateResponseValue(
         );
       }
       const value = personalData[field.fieldType];
-      if (value === undefined) return null;
+      if (!value) return null;
       return field.options ? optionFor(field.fieldType, value, field.options) : value;
     }
     case 'synthetic': {
+      // A <select> offering nothing takes nothing.
+      if (field.options?.length === 0) return null;
       const values = await Promise.all(
         parts.map((p) => generateSyntheticValue(p, origin, rootSecret, salt, field.options)),
       );

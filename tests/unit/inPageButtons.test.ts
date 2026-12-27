@@ -185,6 +185,39 @@ describe('IN_PAGE_FILL', () => {
     });
   });
 
+  it('marks the site as holding fake data for any field, not just e-mail', async () => {
+    contentWritesAll();
+    await handleInPageFill(fillMessage('1:first-name', 'synthetic'), ctx);
+    expect((await readVaultIndex()).syntheticSites).toEqual([ORIGIN]);
+  });
+
+  it('writes nothing into a select that offers nothing', async () => {
+    const relay = contentWritesAll();
+    const form: DetectedForm = {
+      ...FORM,
+      fields: [{ ...field('country'), tagName: 'select' as const, type: null, options: [] }],
+    };
+    const message = fillMessage('0:country', 'synthetic', 'country');
+
+    expect(
+      await handleInPageFill({ ...message, payload: { ...message.payload, form } }, ctx),
+    ).toEqual({ filled: false });
+    expect(relay).not.toHaveBeenCalled();
+  });
+
+  it('refuses a radio or a checkbox named like a profile field', async () => {
+    const relay = contentWritesAll();
+    for (const type of ['radio', 'checkbox']) {
+      const form: DetectedForm = { ...FORM, fields: [field('email', type)] };
+      expect((await handleGetInPageFields(fieldsMessage([form]), ctx)).fields).toEqual([]);
+      const message = fillMessage('0:email', 'synthetic');
+      await expect(
+        handleInPageFill({ ...message, payload: { ...message.payload, form } }, ctx),
+      ).rejects.toThrow('not offered');
+    }
+    expect(relay).not.toHaveBeenCalled();
+  });
+
   it('records nothing as disclosed when the page did not take the value', async () => {
     vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async () => []);
     expect(await handleInPageFill(fillMessage('0:email', 'synthetic'), ctx)).toEqual({

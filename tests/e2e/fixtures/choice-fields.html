@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- A required radio group and a checkbox whose names look like profile data. -->
+<html lang="en">
+  <body>
+    <form onsubmit="return false">
+      <fieldset>
+        <legend>Gender *</legend>
+        <label><input type="radio" name="gender" value="male" required /> Male</label>
+        <label><input type="radio" name="gender" value="female" required /> Female</label>
+      </fieldset>
+      <label><input type="checkbox" name="email_optin" value="yes" /> Send me offers</label>
+      <label>Email <input type="email" name="email" /></label>
+      <button type="submit">Go</button>
+    </form>
+  </body>
+</html>

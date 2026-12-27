@@ -110,14 +110,14 @@ What happens to the data:
 - **Deletions carry over.** A login, rule, Safe Mode site, personal data field or site record
   deleted in one vault is removed from the other, unless it was changed there after the
   deletion. This applies to vaults created separately too, so read the preview.
-- **A site keeps the fake e-mail it was given.** A site that only the other vault had sent one
-  keeps receiving that one.
+- **A site keeps the fake values it was given.** A site that only the other vault had sent any
+  keeps receiving those.
 - Your vault passphrase, passkeys and Configuration settings stay as they are.
 
 ### Resolve differences
 
 When the two hold different values for the same thing (the password of one username on a site, the alias of a site, a personal
-data field, a rule, the fake e-mail of a site both had sent one, the addy.io account), both are
+data field, a rule, the fake values of a site both had sent some, the addy.io account), both are
 kept and **this device's is used**. The **Resolve differences** tab lists them: choose one by
 one or all at once. Passwords are shown only when you press **Show passwords**. The value you
 leave out is discarded; a different value arriving later is listed again. When two files gave
@@ -128,14 +128,17 @@ listed. An alias left out is not deleted on addy.io.
 
 Before an import or a resolution writes, the vault keeps its previous state, encrypted, on this
 device ([ADR-028](adr/ADR-028-undo-last-merge.md)). Only the latest one is kept: the next import
-or resolution replaces it. **Undo last merge**, under **Import a backup into this vault**, asks
-you to confirm and puts that state back in one step. **Everything changed since the merge is
+or resolution replaces it. One that changes nothing leaves the previous state in place. **Undo last
+merge**, under **Import a backup into this vault**, shows which action it will undo and when it was
+done, asks you to confirm and puts that state back in one step. **Everything changed since the merge is
 lost**, including logins, personal data and records saved afterwards. A site created by the merge
 is removed again. Undoing keeps nothing: it cannot be undone itself.
 
 The kept state is discarded when you delete all records or the records of one site, delete a
-login or a custom field, clear a personal data field, or disconnect addy.io, so undoing never
-brings back what you deleted. It also disappears when you remove the extension.
+login or a custom field, clear a personal data field, disconnect addy.io or disable an alias, so
+undoing never brings back what you deleted or turned off. It also disappears when you remove the
+extension. A value that undo brought back, if it differs from the one in a file you import later,
+is listed under **Resolve differences** instead of being replaced.
 
 ## Updating from a version before the data key
 

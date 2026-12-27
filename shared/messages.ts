@@ -264,6 +264,8 @@ export const SubmitFieldDecisionsMessageSchema = z.object({
     tabId: z.number(),
     formIndex: z.number(),
     decisions: z.record(z.string(), ResponseTypeSchema), // keyed by shared/fieldKey.ts's getFieldKey
+    // The custom field the popup showed for each key; absent for a profile field.
+    customFieldIds: z.record(z.string(), z.string()).optional(),
   }),
 });
 export type SubmitFieldDecisionsMessage = z.infer<typeof SubmitFieldDecisionsMessageSchema>;
@@ -738,8 +740,14 @@ export const ResolveDivergencesMessageSchema = z.object({
 });
 export type ResolveDivergencesMessage = z.infer<typeof ResolveDivergencesMessageSchema>;
 
-export const HasUndoMergeMessageSchema = z.object({ type: z.literal('HAS_UNDO_MERGE') });
-export type HasUndoMergeMessage = z.infer<typeof HasUndoMergeMessageSchema>;
+export const GetUndoActionMessageSchema = z.object({ type: z.literal('GET_UNDO_ACTION') });
+export type GetUndoActionMessage = z.infer<typeof GetUndoActionMessageSchema>;
+
+/** What "Undo last merge" would revert, and when it was done. */
+export interface UndoAction {
+  label: string;
+  at: number;
+}
 
 export const UndoMergeMessageSchema = z.object({ type: z.literal('UNDO_MERGE') });
 export type UndoMergeMessage = z.infer<typeof UndoMergeMessageSchema>;
@@ -768,7 +776,7 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   GetDivergencesMessageSchema,
   RevealDivergenceMessageSchema,
   ResolveDivergencesMessageSchema,
-  HasUndoMergeMessageSchema,
+  GetUndoActionMessageSchema,
   UndoMergeMessageSchema,
   AddyStatusMessageSchema,
   AddyConnectMessageSchema,
@@ -865,21 +873,23 @@ export interface FilledField {
 export interface PendingRequest {
   forms: ClassifiedForm[];
   autoFilled: FilledField[];
-  availableResponses: Partial<Record<PersonalDataFieldName, ResponseType[]>>;
-  // The same, per custom field id: a custom value is never synthetic or an alias.
+  // These three are per field, keyed by getPendingKey (shared/fieldKey.ts): two
+  // fields of one type can differ in being required and in the parts they hold.
+  availableResponses: Record<string, ResponseType[]>;
+  // The same for custom fields: a custom value is never synthetic or an alias.
   availableCustomResponses: Record<string, ResponseType[]>;
   // Phase 4 -- the Policy Engine's resolved action per fieldType, computed
   // server-side the same way background/policy/autoApply.ts's own
   // automatic path resolves each field, so the popup can pre-fill a
   // decision without re-implementing resolvePolicy's logic itself. A
-  // fieldType resolving to 'ask' here is intentionally left out of
+  // field resolving to 'ask' here is intentionally left out of
   // decisions -- that's the whole point of "only asks what falls outside
   // the rules."
-  resolvedActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
+  resolvedActions: Record<string, PolicyAction>;
   // What to preselect for a field left at 'ask' with no rule, from the default
   // behaviour. Absent for highly sensitive fields, safe-mode sites and ruled
   // fields. Only a preselection: the user still clicks Submit.
-  defaultActions: Partial<Record<PersonalDataFieldName, PolicyAction>>;
+  defaultActions: Record<string, PolicyAction>;
   // Phase 4 M6 -- government/financial safe mode. True when the user has
   // marked this exact origin high-trust; the popup uses this to show the
   // "safe mode" warning banner, and it's also the reason every field
@@ -905,6 +915,8 @@ export interface SubmitFieldDecisionsResponse {
   resolvedValues: Record<string, string>;
   // Why the alias fields were left empty; the other fields were still filled.
   aliasError?: string;
+  // A field no longer matches what the popup showed: nothing was filled.
+  changed?: boolean;
 }
 
 // SET_POLICY/DELETE_POLICY's response payload shape (background/policy/

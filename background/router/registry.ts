@@ -55,7 +55,7 @@ import {
   handleCreateRootIdentity,
   handleExportVaultBackup,
   handleGetDivergences,
-  handleHasUndoMerge,
+  handleGetUndoAction,
   handleImportBackup,
   handlePreviewBackupImport,
   handleRemovePasskey,
@@ -302,9 +302,9 @@ export const registry: Registry = {
     capability: 'vault',
     handle: (message, ctx) => handleResolveDivergences(message, ctx),
   },
-  HAS_UNDO_MERGE: {
+  GET_UNDO_ACTION: {
     capability: 'vault',
-    handle: (message, ctx) => handleHasUndoMerge(message, ctx),
+    handle: (message, ctx) => handleGetUndoAction(message, ctx),
   },
   UNDO_MERGE: {
     capability: 'vault',

@@ -175,7 +175,7 @@ test('the popup keeps its size when the addy.io box opens', async () => {
   assert.deepEqual(await popupSize(), size);
 });
 
-test('Submit fills the name, a fake required company, and leaves the country alone', async () => {
+test('Submit fills the name and a fake company, and keeps the chosen country', async () => {
   await inPopup(
     `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('email')).querySelector('select');
     select.value = 'synthetic';

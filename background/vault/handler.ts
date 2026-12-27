@@ -7,7 +7,7 @@ import type {
   ExportVaultBackupMessage,
   ExportVaultBackupResponse,
   GetDivergencesMessage,
-  HasUndoMergeMessage,
+  GetUndoActionMessage,
   ImportBackupMessage,
   MergeChange,
   PreviewBackupImportMessage,
@@ -16,6 +16,7 @@ import type {
   RestoreVaultBackupMessage,
   RestoreVaultBackupResponse,
   RevealDivergenceMessage,
+  UndoAction,
   UndoMergeMessage,
   VaultLockMessage,
   VaultStatusMessage,
@@ -40,8 +41,8 @@ import { undoLastMerge } from './snapshot';
 import {
   getCachedUnlockKey,
   getPasskeyCredentialIds,
-  hasUndoState,
   isVaultFormatOutdated,
+  readUndoState,
   vaultIndexExists,
 } from './storage';
 import { lockVault, unlockVault } from './unlock';
@@ -148,12 +149,12 @@ export async function handleResolveDivergences(
   await resolveDivergences(message.payload.ids, message.payload.use);
 }
 
-export async function handleHasUndoMerge(
-  _message: HasUndoMergeMessage,
+export async function handleGetUndoAction(
+  _message: GetUndoActionMessage,
   ctx: Context,
-): Promise<boolean> {
+): Promise<UndoAction | null> {
   assertExtensionPage(ctx.sender);
-  return hasUndoState();
+  return (await readUndoState())?.action ?? null;
 }
 
 export async function handleUndoMerge(_message: UndoMergeMessage, ctx: Context): Promise<void> {
