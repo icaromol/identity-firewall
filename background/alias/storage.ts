@@ -4,16 +4,12 @@
 import { base64ToBytes } from '../../shared/bytes';
 import type { SiteAlias } from '../../shared/messages';
 import type { CanonicalOrigin } from '../../shared/origin';
-import type { AliasRecord, VaultIndex } from '../../shared/vault-schema';
+import type { AliasRecord, SitePayload, VaultIndex } from '../../shared/vault-schema';
 import { createServiceIdentity } from '../identity/storage';
 import { createSerialQueue } from '../vault/serialQueue';
 import { deriveSitePayloadKey } from '../vault/siteKey';
-import {
-  readSitePayload,
-  readVaultIndex,
-  updateSitePayload,
-  updateVaultIndex,
-} from '../vault/storage';
+import { itemKey, stamp } from '../vault/stamps';
+import { readSitePayload, readVaultIndex, updateTiers } from '../vault/storage';
 import { createAlias, deactivateAlias, findAlias, getAlias } from './addy';
 
 // Every create/disable goes through one queue: a second click waits for the
@@ -37,16 +33,28 @@ async function readAlias(index: VaultIndex, origin: CanonicalOrigin): Promise<Al
 async function writeAlias(origin: CanonicalOrigin, record: AliasRecord): Promise<void> {
   const site = await openSite(await readVaultIndex(), origin);
   if (!site) throw new Error(`No identity for ${origin}`);
-  await updateSitePayload(site.meta.payloadStorageKey, site.siteKey, (draft) => ({
-    ...draft,
-    aliases: [...draft.aliases.filter((alias) => alias.field !== record.field), record],
-  }));
-  await updateVaultIndex((draft) => {
+  const blob = { payloadStorageKey: site.meta.payloadStorageKey, siteKey: site.siteKey };
+  await updateTiers(blob, ({ index, site: payload }) => {
+    const { aliases, ...rest } = payload as SitePayload;
+    const previous = aliases.find((alias) => alias.field === record.field);
+    const draft = stamp(index, itemKey.alias(origin, record.field), {
+      replaced: previous !== undefined && previous.value !== record.value,
+    });
     const meta = draft.serviceIdentities[origin];
-    if (!meta) return draft;
     return {
-      ...draft,
-      serviceIdentities: { ...draft.serviceIdentities, [origin]: { ...meta, aliasCount: 1 } },
+      site: {
+        ...rest,
+        aliases: [...aliases.filter((alias) => alias.field !== record.field), record],
+      },
+      index: meta
+        ? {
+            ...draft,
+            serviceIdentities: {
+              ...draft.serviceIdentities,
+              [origin]: { ...meta, aliasCount: 1 },
+            },
+          }
+        : draft,
     };
   });
 }

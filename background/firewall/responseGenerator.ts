@@ -18,12 +18,13 @@ export async function generateResponseValue(
   personalData: PersonalData,
   origin: CanonicalOrigin,
   rootSecret: Uint8Array,
+  salt?: Uint8Array,
 ): Promise<string | null> {
   switch (responseType) {
     case 'real':
       return personalData[fieldType] ?? null;
     case 'synthetic':
-      return generateSyntheticValue(fieldType, origin, rootSecret);
+      return generateSyntheticValue(fieldType, origin, rootSecret, salt);
     case 'nonsense':
       return generateNonsenseValue(fieldType);
     case 'deny':

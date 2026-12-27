@@ -43,7 +43,12 @@ The extension does not make backups on its own.
 - The vault index: root secret, per-site identity metadata, rules, Safe Mode sites,
   the Privacy Ledger and the record of submitted fields.
 - Your personal data.
-- Every site's saved logins.
+- Every site's saved logins and e-mail aliases.
+- Your addy.io connection, **including the API key**. It goes inside the encrypted part of the
+  file: whoever has the file and the backup passphrase has the key. If that may have happened,
+  revoke the key on addy.io.
+- What a later import needs: when each item was changed or deleted (never the deleted value),
+  the secret of sites that came from another vault, and the differences you have not resolved.
 - The app's fixed salt, which is needed to derive the same per-site keys again.
 
 ### What it does not contain
@@ -56,13 +61,8 @@ The extension does not make backups on its own.
 
 ## Restore
 
-Restore only works into an **empty vault**: a browser profile where this extension has no
-vault yet. If a vault already exists, the restore is refused. The extension does not merge
-a backup into an existing vault and does not overwrite one.
-
-To restore into a vault that already exists, you must first remove the extension's data
-and start from a fresh install. That deletes the vault, so only do it when you hold the
-backup you want.
+Restore is for an **empty vault**: a browser profile where this extension has no vault yet.
+It never overwrites one. With a vault already there, use [Import](#import-into-an-existing-vault).
 
 Steps:
 
@@ -82,6 +82,47 @@ After a restore, the same sites get the same synthetic values and the same per-s
 because the root secret and the salt are restored with the vault.
 
 Passkeys do not work in the Firefox build, so there is no passkey offer there.
+
+## Import into an existing vault
+
+Importing joins a backup file with the vault you have. The two may have been created
+separately. The decision is [ADR-024](adr/ADR-024-backup-import-merge.md).
+
+1. Dashboard, **Backup & recovery**, **Import a backup into this vault**, with the vault
+   unlocked.
+2. Choose the file, type **its** backup passphrase and press **Preview import**.
+3. Read the list of what would be added, changed, removed and left to resolve. Nothing is saved
+   yet.
+4. Press **Import**, or **Cancel**.
+
+A wrong passphrase or a damaged file changes nothing. The result is written in one step: if
+that step fails, the vault stays as it was.
+
+A file that decrypts but does not make sense (a site entry under another site's address, a
+broken secret, a change dated more than 24 hours ahead of this device's clock) is refused
+whole. The same applies to restore. If the message mentions the date, check the clock of this
+device first.
+
+What happens to the data:
+
+- Logins, aliases, rules, Safe Mode sites, personal data, ledger and history of both are kept.
+  Importing the same file again adds nothing.
+- **Deletions carry over.** A login, rule, Safe Mode site, personal data field or site record
+  deleted in one vault is removed from the other, unless it was changed there after the
+  deletion. This applies to vaults created separately too, so read the preview.
+- **A site keeps the fake e-mail it was given.** A site that only the other vault had sent one
+  keeps receiving that one.
+- Your vault passphrase, passkeys and Configuration settings stay as they are.
+
+### Resolve differences
+
+When the two hold different values for the same thing (the login or alias of a site, a personal
+data field, a rule, the fake e-mail of a site both had sent one, the addy.io account), both are
+kept and **this device's is used**. The **Resolve differences** tab lists them: choose one by
+one or all at once. Passwords are shown only when you press **Show passwords**. The value you
+leave out is discarded; a different value arriving later is listed again. When two files gave
+different values for the same thing, taking all of the other ones uses one and leaves the next
+listed. An alias left out is not deleted on addy.io.
 
 ## Updating from a version before the data key
 

@@ -605,7 +605,64 @@ export const RestoreVaultBackupMessageSchema = z.object({
 });
 export type RestoreVaultBackupMessage = z.infer<typeof RestoreVaultBackupMessageSchema>;
 
+// --- Dashboard -> Background: import and merge (ADR-024) ---
+// Accepted from the extension's own pages only (background/extensionPageGuard.ts).
+const BackupFileSchema = z.object({
+  bundle: VaultBackupBundleSchema,
+  backupPassphrase: z.string(),
+});
+
+export const PreviewBackupImportMessageSchema = z.object({
+  type: z.literal('PREVIEW_BACKUP_IMPORT'),
+  payload: BackupFileSchema,
+});
+export type PreviewBackupImportMessage = z.infer<typeof PreviewBackupImportMessageSchema>;
+
+export const ImportBackupMessageSchema = z.object({
+  type: z.literal('IMPORT_BACKUP'),
+  payload: BackupFileSchema,
+});
+export type ImportBackupMessage = z.infer<typeof ImportBackupMessageSchema>;
+
+export const GetDivergencesMessageSchema = z.object({ type: z.literal('GET_DIVERGENCES') });
+export type GetDivergencesMessage = z.infer<typeof GetDivergencesMessageSchema>;
+
+export const RevealDivergenceMessageSchema = z.object({
+  type: z.literal('REVEAL_DIVERGENCE'),
+  payload: z.object({ id: z.string() }),
+});
+export type RevealDivergenceMessage = z.infer<typeof RevealDivergenceMessageSchema>;
+
+export const ResolveDivergencesMessageSchema = z.object({
+  type: z.literal('RESOLVE_DIVERGENCES'),
+  payload: z.object({ ids: z.array(z.string()).min(1), use: z.enum(['local', 'other']) }),
+});
+export type ResolveDivergencesMessage = z.infer<typeof ResolveDivergencesMessageSchema>;
+
+export interface MergeChange {
+  kind: 'add' | 'update' | 'remove' | 'conflict';
+  label: string;
+}
+
+export interface Divergence {
+  id: string;
+  label: string;
+  local: string;
+  other: string;
+  hasPassword: boolean;
+}
+
+export interface DivergenceSecrets {
+  local: string;
+  other: string;
+}
+
 export const ExtensionMessageSchema = z.discriminatedUnion('type', [
+  PreviewBackupImportMessageSchema,
+  ImportBackupMessageSchema,
+  GetDivergencesMessageSchema,
+  RevealDivergenceMessageSchema,
+  ResolveDivergencesMessageSchema,
   AddyStatusMessageSchema,
   AddyConnectMessageSchema,
   AddyDisconnectMessageSchema,

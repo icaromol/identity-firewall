@@ -14,7 +14,9 @@ import type {
 import { normalizeOrigin } from '../../shared/origin';
 import type { AliasProviderConfig } from '../../shared/vault-schema';
 import { assertExtensionPage } from '../extensionPageGuard';
+import { itemKey, stamp } from '../vault/stamps';
 import { readVaultIndex, updateVaultIndex } from '../vault/storage';
+import { forgetConflicts } from '../vault/writes';
 import { getAccount } from './addy';
 import { disableSiteAlias, listAliases } from './storage';
 
@@ -60,7 +62,8 @@ export async function handleAddyConnect(
     if (disconnects !== started) {
       throw new Error('addy.io was disconnected while connecting.');
     }
-    return { ...draft, aliasProviderConfig: config };
+    const replaced = draft.aliasProviderConfig.apiKey !== config.apiKey;
+    return stamp({ ...draft, aliasProviderConfig: config }, itemKey.addy(), { replaced });
   });
   return addyStatus(config);
 }
@@ -72,7 +75,10 @@ export async function handleAddyDisconnect(
   assertExtensionPage(ctx.sender);
   disconnects++;
   const config: AliasProviderConfig = { provider: 'none' };
-  await updateVaultIndex((draft) => ({ ...draft, aliasProviderConfig: config }));
+  await updateVaultIndex((draft) =>
+    stamp({ ...draft, aliasProviderConfig: config }, itemKey.addy(), { deleted: true }),
+  );
+  await forgetConflicts(itemKey.addy());
   await browser.permissions.remove(ADDY_PERMISSION);
   return addyStatus(config);
 }

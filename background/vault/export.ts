@@ -24,17 +24,18 @@ import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
 import type { VaultBackupBundle } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import {
+  Bytes32B64Schema,
+  ConflictSchema,
   PersonalDataSchema,
-  type ServiceIdentityMeta,
+  type SitePayload,
   SitePayloadSchema,
   VaultIndexSchema,
 } from '../../shared/vault-schema';
 import { decryptBlob, encryptBlob, randomBytes } from './crypto';
 import { DEFAULT_ARGON2_PARAMS, deriveBackupExportKey } from './keys';
-import { getOrCreateFixedAppSalt } from './salt';
+import { addVersions, type VaultSnapshot } from './merge';
 import { restoreNewVault, type SitePayloadToWrite } from './setup';
-import { deriveSitePayloadKey } from './siteKey';
-import { readPersonalDataBlob, readSitePayload, readVaultIndex } from './storage';
+import { readSnapshot, transformVault } from './snapshot';
 
 const ARGON2_SALT_BYTE_LENGTH = 32; // matches FixedAppSalt's own length, no independent reasoning needed for a different size
 
@@ -51,45 +52,75 @@ const VaultBackupPayloadSchema = z.object({
   index: VaultIndexSchema,
   personalData: PersonalDataSchema,
   sitePayloads: z.record(z.string(), SitePayloadSchema),
-  fixedAppSaltB64: z.string().refine(
-    (s) => {
-      try {
-        return base64ToBytes(s).length === 32;
-      } catch {
-        return false;
-      }
-    },
-    { message: 'fixedAppSaltB64 must decode to exactly 32 bytes' },
-  ),
+  conflicts: z.array(ConflictSchema).default([]),
+  fixedAppSaltB64: Bytes32B64Schema,
 });
 
-export async function exportVaultBackup(backupPassphrase: string): Promise<VaultBackupBundle> {
-  const [index, personalData, fixedAppSalt] = await Promise.all([
-    readVaultIndex(),
-    readPersonalDataBlob(),
-    getOrCreateFixedAppSalt(),
-  ]);
-  const rootSecret = base64ToBytes(index.rootIdentity.rootSecretB64);
+/** How far ahead of this device's clock a change time in a file may be. */
+export const CLOCK_SKEW_MS = 24 * 60 * 60 * 1000;
 
-  const sitePayloadEntries = await Promise.all(
-    Object.values(index.serviceIdentities).map(async (meta: ServiceIdentityMeta) => {
-      const origin = normalizeOrigin(meta.origin);
-      const siteKey = await deriveSitePayloadKey(rootSecret, origin);
-      const payload = await readSitePayload(meta.payloadStorageKey, siteKey);
-      return [meta.origin, payload] as const;
-    }),
-  );
-  const sitePayloads = Object.fromEntries(sitePayloadEntries);
+function isCanonical(origin: string): boolean {
+  try {
+    return normalizeOrigin(origin) === origin;
+  } catch {
+    return false;
+  }
+}
+
+// Stamp keys are JSON arrays; all but these two kinds name a site second.
+function stampOrigin(key: string): string | undefined {
+  const [kind, origin] = z.array(z.string()).parse(JSON.parse(key));
+  return kind === 'personal' || kind === 'addy' ? undefined : origin || undefined;
+}
+
+// What the schema cannot say. A file that fails here would be written and then
+// break the vault, so none of it is used.
+function assertUsable({ index, sitePayloads, conflicts }: VaultSnapshot): void {
+  const reject = (why: string) => {
+    throw new Error(`Corrupted backup: ${why}`);
+  };
+  for (const sites of [index.serviceIdentities, sitePayloads]) {
+    for (const [origin, site] of Object.entries(sites)) {
+      if (site.origin !== origin) reject(`the entry for "${origin}" names another site`);
+    }
+  }
+  const stamps = Object.entries(index.stamps ?? {});
+  const origins = [
+    ...Object.keys(index.serviceIdentities),
+    ...Object.keys(sitePayloads),
+    ...Object.keys(index.siteRoots ?? {}),
+    ...(index.syntheticSites ?? []),
+    ...index.highTrustOrigins,
+    ...index.privacyLedger.map((entry) => entry.origin),
+    ...index.submissionHistory.map((entry) => entry.origin),
+    ...index.policies.map((p) => (p.scope.kind === 'origin' ? p.scope.origin : undefined)),
+    ...conflicts.map(({ item }) => ('origin' in item ? (item.origin ?? undefined) : undefined)),
+    ...stamps.map(([key]) => stampOrigin(key)),
+  ];
+  for (const origin of origins) {
+    if (origin !== undefined && !isCanonical(origin)) reject(`"${origin}" is not an origin`);
+  }
+  const latest = Date.now() + CLOCK_SKEW_MS;
+  if (stamps.some(([, { at }]) => at > latest)) {
+    reject("a change is dated in the future. Check this device's clock");
+  }
+}
+
+// A version is named before it first leaves the vault, so every file and copy
+// calls it the same.
+async function readNamedSnapshot(): Promise<VaultSnapshot> {
+  const snapshot = await readSnapshot();
+  if (addVersions(snapshot, () => '') === snapshot) return snapshot;
+  await transformVault(async (current) => addVersions(current, () => crypto.randomUUID()));
+  return readSnapshot();
+}
+
+export async function exportVaultBackup(backupPassphrase: string): Promise<VaultBackupBundle> {
+  const payload = await readNamedSnapshot();
 
   const argon2Salt = randomBytes(ARGON2_SALT_BYTE_LENGTH); // fresh per export, independent of FixedAppSalt (ADR-013)
   const key = await deriveBackupExportKey(backupPassphrase, argon2Salt, DEFAULT_ARGON2_PARAMS);
 
-  const payload = {
-    index,
-    personalData,
-    sitePayloads,
-    fixedAppSaltB64: bytesToBase64(fixedAppSalt),
-  };
   const plaintext = new TextEncoder().encode(JSON.stringify(payload));
   const { iv, ciphertext } = await encryptBlob(key, plaintext);
 
@@ -103,11 +134,11 @@ export async function exportVaultBackup(backupPassphrase: string): Promise<Vault
   };
 }
 
-export async function restoreVaultBackup(
+/** Decrypts and validates a whole backup file. Writes nothing. */
+export async function openBackup(
   bundle: VaultBackupBundle,
   backupPassphrase: string,
-  newPassphrase: string,
-): Promise<void> {
+): Promise<VaultSnapshot> {
   const argon2Salt = base64ToBytes(bundle.argon2SaltB64);
   const key = await deriveBackupExportKey(backupPassphrase, argon2Salt, bundle.kdfParams);
   const plaintext = await decryptBlob(
@@ -115,8 +146,27 @@ export async function restoreVaultBackup(
     base64ToBytes(bundle.ivB64),
     base64ToBytes(bundle.ciphertextB64),
   );
-  const { index, personalData, sitePayloads, fixedAppSaltB64 } = VaultBackupPayloadSchema.parse(
-    JSON.parse(new TextDecoder().decode(plaintext)),
+  const backup = VaultBackupPayloadSchema.parse(JSON.parse(new TextDecoder().decode(plaintext)));
+  Bytes32B64Schema.parse(backup.index.rootIdentity.rootSecretB64);
+  assertUsable(backup);
+  for (const origin of Object.keys(backup.index.serviceIdentities)) {
+    if (!backup.sitePayloads[origin]) {
+      throw new Error(`Corrupted backup: no site payload found for origin "${origin}"`);
+    }
+  }
+  // A file from before versions had names: they get the file's own random IV, so
+  // importing it again names them the same.
+  return addVersions(backup, () => bundle.ivB64);
+}
+
+export async function restoreVaultBackup(
+  bundle: VaultBackupBundle,
+  backupPassphrase: string,
+  newPassphrase: string,
+): Promise<void> {
+  const { index, personalData, sitePayloads, conflicts, fixedAppSaltB64 } = await openBackup(
+    bundle,
+    backupPassphrase,
   );
 
   // Regenerate payloadStorageKey per origin -- the original device's values
@@ -133,10 +183,7 @@ export async function restoreVaultBackup(
 
   const sitePayloadsToWrite: SitePayloadToWrite[] = Object.entries(restoredServiceIdentities).map(
     ([origin, meta]) => {
-      const payload = sitePayloads[origin];
-      if (!payload) {
-        throw new Error(`Corrupted backup: no site payload found for origin "${origin}"`);
-      }
+      const payload = sitePayloads[origin] as SitePayload; // checked by openBackup
       return { payloadStorageKey: meta.payloadStorageKey, payload };
     },
   );
@@ -147,5 +194,6 @@ export async function restoreVaultBackup(
     sitePayloadsToWrite,
     base64ToBytes(fixedAppSaltB64),
     newPassphrase,
+    conflicts,
   );
 }

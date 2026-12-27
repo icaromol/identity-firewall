@@ -20,7 +20,7 @@
 // included -- for both entry points against each other.
 import { base64ToBytes, bytesToBase64 } from '../../shared/bytes';
 import { normalizeOrigin } from '../../shared/origin';
-import type { PersonalData, SitePayload, VaultIndex } from '../../shared/vault-schema';
+import type { Conflict, PersonalData, SitePayload, VaultIndex } from '../../shared/vault-schema';
 import { generateAesGcmKeyFromBits, randomBytes } from './crypto';
 import { createKeyring } from './keyring';
 import { generateRootSecret } from './keys';
@@ -28,6 +28,7 @@ import { getOrCreateFixedAppSalt, setFixedAppSalt } from './salt';
 import { createSerialQueue } from './serialQueue';
 import { deriveSitePayloadKey } from './siteKey';
 import {
+  initializeConflicts,
   initializePersonalDataBlob,
   initializeSitePayload,
   initializeVaultIndex,
@@ -53,6 +54,7 @@ async function writeNewVault(
   passphrase: string,
   personalData: PersonalData,
   sitePayloadsToWrite: SitePayloadToWrite[],
+  conflicts: Conflict[] = [],
 ): Promise<void> {
   const fixedAppSalt = await getOrCreateFixedAppSalt();
   const dataKey = randomBytes(32);
@@ -65,6 +67,7 @@ async function writeNewVault(
   // never exist without it (that state means "vault from an older version").
   await initializeVaultIndex(index, key, keyring);
   await initializePersonalDataBlob(personalData, key);
+  await initializeConflicts(conflicts, key);
 
   // Site payloads are keyed by their OWN derived key (never the data
   // key `key` above) -- deriveSitePayloadKey needs RootSecret, which
@@ -118,12 +121,13 @@ export function restoreNewVault(
   sitePayloadsToWrite: SitePayloadToWrite[],
   fixedAppSalt: Uint8Array,
   passphrase: string,
+  conflicts: Conflict[] = [],
 ): Promise<void> {
   return enqueueFirstVaultWrite(async () => {
     if (await vaultIndexExists()) {
       throw new VaultAlreadyInitializedError();
     }
     await setFixedAppSalt(fixedAppSalt);
-    await writeNewVault(index, passphrase, personalData, sitePayloadsToWrite);
+    await writeNewVault(index, passphrase, personalData, sitePayloadsToWrite, conflicts);
   });
 }

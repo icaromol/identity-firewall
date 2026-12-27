@@ -49,8 +49,9 @@ export interface ServiceIdentityKeypair {
 export async function deriveServiceIdentityKeypair(
   rootSecret: Uint8Array,
   origin: CanonicalOrigin,
+  salt?: Uint8Array,
 ): Promise<ServiceIdentityKeypair> {
-  const fixedAppSalt = await getOrCreateFixedAppSalt();
+  const fixedAppSalt = salt ?? (await getOrCreateFixedAppSalt());
   // normalizeOrigin is idempotent (verified empirically), but CanonicalOrigin
   // is a TypeScript-only brand with zero runtime enforcement -- a caller that
   // skipped normalization wouldn't crash, it would silently derive a

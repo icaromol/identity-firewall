@@ -10,8 +10,8 @@
 
 import { browser } from 'wxt/browser';
 import { getAutoSafeModeReason } from '../shared/autoSafeMode';
-import { base64ToBytes } from '../shared/bytes';
 import { normalizeOrigin } from '../shared/origin';
+import { type SiteSecret, siteSecret } from './identity/siteRoot';
 import { log } from './logging/handler';
 import { getHighTrustOrigins, getPolicies } from './policy/storage';
 import { getSessionState } from './session/state';
@@ -29,10 +29,8 @@ export async function tryLoadAutoApplyInputs(): Promise<
       personalData: Awaited<ReturnType<typeof getPersonalData>>;
       isHighTrustOrigin: (origin: string) => boolean;
       aliasProviderConfigured: boolean;
-      // Phase 5 M6 -- ADR-016's deterministic Synthetic derivation needs
-      // this. Extracted from the same already-fetched vault index below,
-      // not a second read.
-      rootSecret: Uint8Array;
+      // ADR-016's Synthetic derivation needs this, per site (ADR-024).
+      siteSecret: (origin: string) => SiteSecret;
     }
   | undefined
 > {
@@ -50,7 +48,7 @@ export async function tryLoadAutoApplyInputs(): Promise<
       isHighTrustOrigin: (origin: string) =>
         getAutoSafeModeReason(origin) !== null || normalizedHighTrust.has(normalizeOrigin(origin)),
       aliasProviderConfigured: index.aliasProviderConfig.provider !== 'none',
-      rootSecret: base64ToBytes(index.rootIdentity.rootSecretB64),
+      siteSecret: (origin: string) => siteSecret(index, normalizeOrigin(origin)),
     };
   } catch {
     return undefined;

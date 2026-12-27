@@ -131,3 +131,16 @@ separately, and the list of sites that have an identity is not removed.
 A backup file you saved stays where you saved it, with what it held at the time.
 
 Report a privacy problem as described in [SECURITY.md](SECURITY.md).
+
+## Importing backups
+
+Import reads the file you choose, inside your browser. Nothing is sent anywhere. To merge
+correctly, the encrypted vault keeps:
+
+- when each item was last changed or deleted, with the site or field it belongs to, never the
+  value;
+- the list of sites that were given a fake e-mail, so each keeps receiving the same one. **It
+  stays after you delete the records of a site or of all sites**;
+- until you resolve them, both values of anything that differed, passwords included.
+
+A backup file carries all of this, and your addy.io API key, encrypted.

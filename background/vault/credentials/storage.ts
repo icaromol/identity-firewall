@@ -6,15 +6,16 @@
 import { base64ToBytes } from '../../../shared/bytes';
 import type { SavedLogin } from '../../../shared/messages';
 import type { CanonicalOrigin } from '../../../shared/origin';
-import type { CredentialRecord, ServiceIdentityMeta } from '../../../shared/vault-schema';
+import type {
+  CredentialRecord,
+  ServiceIdentityMeta,
+  SitePayload,
+} from '../../../shared/vault-schema';
 import { createServiceIdentity } from '../../identity/storage';
 import { deriveSitePayloadKey } from '../siteKey';
-import {
-  readSitePayload,
-  readVaultIndex,
-  updateSitePayload,
-  updateSitePayloadWithResult,
-} from '../storage';
+import { itemKey, stamp } from '../stamps';
+import { readSitePayload, readVaultIndex, updateTiers } from '../storage';
+import { conflictsWithout } from '../writes';
 
 // Resolves BOTH a ServiceIdentityMeta and its derived site-payload key
 // together from a single index read -- deriving the key needs RootSecret
@@ -86,10 +87,21 @@ export async function saveCredential(
   const rootSecret = base64ToBytes(index.rootIdentity.rootSecretB64);
   const siteKey = await deriveSitePayloadKey(rootSecret, origin);
 
-  return updateSitePayloadWithResult(meta.payloadStorageKey, siteKey, (draft) => {
+  const blob = { payloadStorageKey: meta.payloadStorageKey, siteKey };
+  await updateTiers(blob, ({ index: current, site }) => {
+    const draft = site as SitePayload;
+    const previous = draft.credentials.find((c) => c.kind === credential.kind);
+    // Saving the same login again is not a change.
+    if (JSON.stringify(previous) === JSON.stringify(credential)) return {};
     const filtered = draft.credentials.filter((c) => c.kind !== credential.kind);
-    return { next: { ...draft, credentials: [...filtered, credential] }, result: credential };
+    return {
+      site: { ...draft, credentials: [...filtered, credential] },
+      index: stamp(current, itemKey.login(origin, credential.kind), {
+        replaced: previous !== undefined,
+      }),
+    };
   });
+  return credential;
 }
 
 export async function deleteCredential(
@@ -101,17 +113,16 @@ export async function deleteCredential(
     return; // origin never had a Service Identity created -- nothing to delete
   }
 
-  // Fast-path: skip the write-queue/re-encrypt entirely when there's
-  // nothing to remove, same idempotency pattern as identity/storage.ts's
-  // createServiceIdentity.
-  const existingPayload = await readSitePayload(site.meta.payloadStorageKey, site.siteKey);
-  if (!existingPayload.credentials.some((c) => c.kind === kind)) {
-    return;
-  }
-
-  await updateSitePayload(site.meta.payloadStorageKey, site.siteKey, (draft) => {
-    const filtered = draft.credentials.filter((c) => c.kind !== kind);
-    if (filtered.length === draft.credentials.length) return draft; // already gone (race)
-    return { ...draft, credentials: filtered };
+  const key = itemKey.login(origin, kind);
+  const blob = { payloadStorageKey: site.meta.payloadStorageKey, siteKey: site.siteKey };
+  await updateTiers(blob, ({ index, conflicts, site: draft }) => {
+    const payload = draft as SitePayload;
+    const filtered = payload.credentials.filter((c) => c.kind !== kind);
+    if (filtered.length === payload.credentials.length) return {};
+    return {
+      site: { ...payload, credentials: filtered },
+      index: stamp(index, key, { deleted: true }),
+      conflicts: conflictsWithout(conflicts, [key]),
+    };
   });
 }
