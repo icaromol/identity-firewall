@@ -6,6 +6,8 @@ export const GAP = 4;
 export const MENU_WIDTH = 220;
 export const MENU_PADDING = 4;
 export const ITEM_HEIGHT = 28;
+// Two lines: the name of the data the choices would fill.
+export const HEADING_HEIGHT = 40;
 
 export interface Box {
   left: number;
@@ -49,11 +51,21 @@ export function menuOrigin(button: Box, viewportWidth: number): { left: number; 
   };
 }
 
+/** The menu's heading, above its choices. */
+export function headingBox(menu: { left: number; top: number }): Box {
+  return {
+    left: menu.left + MENU_PADDING,
+    top: menu.top + MENU_PADDING,
+    width: MENU_WIDTH - 2 * MENU_PADDING,
+    height: HEADING_HEIGHT,
+  };
+}
+
 /** The menu's `index`-th choice. */
 export function itemBox(menu: { left: number; top: number }, index: number): Box {
   return {
     left: menu.left + MENU_PADDING,
-    top: menu.top + MENU_PADDING + index * ITEM_HEIGHT,
+    top: menu.top + MENU_PADDING + HEADING_HEIGHT + index * ITEM_HEIGHT,
     width: MENU_WIDTH - 2 * MENU_PADDING,
     height: ITEM_HEIGHT,
   };

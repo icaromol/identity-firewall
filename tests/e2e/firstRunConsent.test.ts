@@ -82,3 +82,38 @@ test('a form sent before the statement is accepted leaves nothing behind', async
     await site.close();
   }
 });
+
+test('no button is drawn on a page before the statement is accepted', async ({
+  context,
+  extensionId,
+}) => {
+  const site = await startFixtureServer('submission.html');
+  try {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const page = await context.newPage();
+    await page.goto(site.origin);
+    await expect
+      .poll(async () =>
+        JSON.stringify(await popup.evaluate(() => chrome.storage.session.get(null))),
+      )
+      .toContain(site.origin);
+    // Nothing should be drawn, so there is nothing to poll for.
+    await page.waitForTimeout(1000);
+    // The buttons live in a <div> that is a child of <html>.
+    const host = page.locator(':root > div');
+    await expect(host).toHaveCount(0);
+
+    await popup.bringToFront();
+    await popup.getByRole('button', { name: 'I understand and accept' }).click();
+    await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+    await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
+    await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+
+    await page.bringToFront();
+    await page.reload();
+    await expect(host).toHaveCount(1);
+  } finally {
+    await site.close();
+  }
+});

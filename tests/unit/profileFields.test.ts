@@ -9,7 +9,7 @@ import {
   resolveConflicts,
   type VaultSnapshot,
 } from '../../background/vault/merge';
-import { itemKey } from '../../background/vault/stamps';
+import { codeKeyOf, itemKey } from '../../background/vault/stamps';
 import type { DetectedField, SelectOption } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import {
@@ -356,7 +356,11 @@ describe('merging the profile', () => {
     const merged = mergeVaults(snapshot({ city: 'Lima' }, 1), snapshot({ city: 'Quito' }, 2));
     expect(merged.personalData.city).toBe('Lima');
 
-    const resolved = resolveConflicts(merged, merged.conflicts.map(conflictId), 'other');
+    const resolved = resolveConflicts(
+      merged,
+      merged.conflicts.map((c) => conflictId(c, codeKeyOf(merged.index))),
+      'other',
+    );
     expect(resolved.personalData.city).toBe('Quito');
     expect(resolved.conflicts).toEqual([]);
   });

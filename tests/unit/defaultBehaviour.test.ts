@@ -175,28 +175,32 @@ describe('what the popup is told to preselect', () => {
 
   it('defaults to an alias for e-mail and a fake value for the rest, never for the national ID', async () => {
     const { defaultActions, resolvedActions } = await pending();
-    expect(defaultActions).toEqual({ email: 'alias', firstName: 'synthetic', nationalId: 'ask' });
-    expect(resolvedActions.nationalId).toBe('ask');
+    expect(defaultActions).toEqual({
+      '0:0:email': 'alias',
+      '0:1:first_name': 'synthetic',
+      '0:2:cpf': 'ask',
+    });
+    expect(resolvedActions['0:2:cpf']).toBe('ask');
   });
 
   it('follows the saved setting, but never starts a required field on Deny', async () => {
     await behave('real');
     expect((await pending()).defaultActions).toEqual({
-      email: 'real',
-      firstName: 'real',
-      nationalId: 'ask',
+      '0:0:email': 'real',
+      '0:1:first_name': 'real',
+      '0:2:cpf': 'ask',
     });
     await behave('ask');
     expect((await pending()).defaultActions).toEqual({
-      email: 'ask',
-      firstName: 'ask',
-      nationalId: 'ask',
+      '0:0:email': 'ask',
+      '0:1:first_name': 'ask',
+      '0:2:cpf': 'ask',
     });
     await behave('deny');
     expect((await pending()).defaultActions).toEqual({
-      email: 'alias',
-      firstName: 'synthetic',
-      nationalId: 'ask',
+      '0:0:email': 'alias',
+      '0:1:first_name': 'synthetic',
+      '0:2:cpf': 'ask',
     });
   });
 
@@ -208,16 +212,16 @@ describe('what the popup is told to preselect', () => {
       action: 'ask',
     });
     const { defaultActions, resolvedActions } = await pending();
-    expect(defaultActions).toEqual({ email: 'ask', nationalId: 'ask' });
-    expect(resolvedActions.firstName).toBe('deny');
+    expect(defaultActions).toEqual({ '0:0:email': 'ask', '0:2:cpf': 'ask' });
+    expect(resolvedActions['0:1:first_name']).toBe('deny');
   });
 
   it('preselects nothing on a safe-mode site: required fields ask', async () => {
     await setHighTrustOrigin(ORIGIN, true);
     expect((await pending()).defaultActions).toEqual({
-      email: 'ask',
-      firstName: 'ask',
-      nationalId: 'ask',
+      '0:0:email': 'ask',
+      '0:1:first_name': 'ask',
+      '0:2:cpf': 'ask',
     });
   });
 });
@@ -252,10 +256,12 @@ describe('the popup store', () => {
     store.applyPendingRequestData({
       forms: [form],
       autoFilled: [],
-      availableResponses: { firstName: availableResponses },
+      availableResponses: { '0:0:first_name': availableResponses },
       availableCustomResponses: {},
-      resolvedActions: { firstName: 'ask' },
-      defaultActions,
+      resolvedActions: { '0:0:first_name': 'ask' },
+      defaultActions: Object.fromEntries(
+        Object.values(defaultActions).map((action) => ['0:0:first_name', action]),
+      ),
       isHighTrustOrigin: false,
       aliasReady: false,
     } as never);

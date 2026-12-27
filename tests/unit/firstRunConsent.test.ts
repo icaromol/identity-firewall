@@ -132,6 +132,33 @@ describe('first-run consent', () => {
     expect(await stored()).toEqual({ session: {}, local: {} });
   });
 
+  it('shows, fills and records nothing from the page buttons before the accept', async () => {
+    const relay = vi.spyOn(fakeBrowser.tabs, 'sendMessage');
+    const origin = 'https://example.com';
+    const content = { tab: { id: 7 }, frameId: 0, url: `${origin}/signup` };
+    const form = {
+      formIndex: 0,
+      action: null,
+      method: null,
+      fields: [
+        { ...loginField, tagName: 'input', type: 'email', name: 'email', autocomplete: null },
+      ],
+    };
+
+    expect(
+      await send({ type: 'GET_IN_PAGE_FIELDS', payload: { origin, forms: [form] } }, content),
+    ).toEqual({ ok: true, data: { vault: 'missing', fields: [] } });
+    const fill = { origin, form, key: '0:email', data: 'email', choice: 'synthetic' };
+    expect(await send({ type: 'IN_PAGE_FILL', payload: fill }, content)).toMatchObject({
+      ok: false,
+    });
+    expect(
+      await send({ type: 'IN_PAGE_FILL_ALL', payload: { origin, form } }, content),
+    ).toMatchObject({ ok: false });
+    expect(relay).not.toHaveBeenCalled();
+    expect(await stored()).toEqual({ session: {}, local: {} });
+  });
+
   it('refuses an accept that does not come from an extension page', async () => {
     const web = { url: 'https://evil.example/', tab: { id: 1 } };
 

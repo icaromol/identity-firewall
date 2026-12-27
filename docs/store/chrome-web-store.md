@@ -29,13 +29,14 @@ Features
 - Encrypted vault kept in your browser, unlocked with a passphrase of at least 12 characters or, once you turn it on, with a passkey. It locks itself after inactivity (30 seconds by default).
 - Recognizes the fields of a full profile in forms: first and last name, birth date, national ID, gender, e-mail, phone, website, address, company and job title.
 - Your real data is written into a page only after you click, unless you turn on the opt-in setting.
+- Once you have created a vault, a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form. They only write an alias or a fake value, never your real data.
 - National ID numbers are never faked: you either send the real one or nothing.
 - Rules: set a default answer per kind of data.
 - Safe Mode asks about every field on a built-in list of government and financial domains (the list is not complete), and on any site you choose.
 - Saves and fills logins per site, and generates random passwords.
 - Keeps a record of what each site received and which form fields you submitted. It records field labels, not the values you typed.
 - Optional e-mail aliases, one per site, through your own addy.io account.
-- Encrypted backup file that restores into an empty vault.
+- Encrypted backup file that restores into an empty vault, or merges into an existing one after a preview.
 
 What data it handles
 
@@ -50,7 +51,7 @@ What it does not do
 - It does not stop a site from keeping what you sent, or from collecting what you type yourself.
 - The record of submitted fields is cleaned, but that is not a guarantee: a field label can still carry a name, an address or other short text.
 - A hostile page can still capture a value written into a field you cannot see. See the limitations page.
-- It does not detect forms added after the page loads or forms inside frames.
+- Forms added after the page loads are not in the popup and are not filled automatically; only the buttons in the page work on them. Forms inside frames are not detected.
 - It does not create passkeys for websites, use biometrics to release data, or sync between devices.
 
 Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
@@ -84,7 +85,7 @@ Source: [`wxt.config.ts`](../../wxt.config.ts), [`entrypoints/content.ts`](../..
 | `activeTab` | When the user opens the popup, reads the address of the current tab so the popup shows the form, rules and logins for that site. No access to other tabs. |
 | `idle` | Learns when the computer is idle or the screen is locked, to lock the vault automatically. |
 | Host permission `https://app.addy.io/*` (optional) | Requested only when the user presses "Authorise access to app.addy.io", before pasting the API key. The background calls the addy.io API with the user's own API key to create, find and disable e-mail aliases. "Disconnect addy.io" removes the permission. |
-| Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: by default the user is asked before it is saved, and an option that is off by default saves it without asking. It makes no network requests. |
+| Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), reads it again when the page changes so that forms added later get buttons, writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: by default the user is asked before it is saved, and an option that is off by default saves it without asking. Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form; these buttons only write an alias or a fake value, never real data. It makes no network requests. |
 
 ### Remote code
 

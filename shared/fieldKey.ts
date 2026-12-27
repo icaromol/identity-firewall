@@ -20,3 +20,8 @@ export function getFieldKey(
 ): string {
   return `${index}:${field.name ?? field.id ?? 'field'}`;
 }
+
+/** A getFieldKey made unique across the forms of one page. */
+export function getPendingKey(formIndex: number, fieldKey: string): string {
+  return `${formIndex}:${fieldKey}`;
+}

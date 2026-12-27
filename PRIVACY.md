@@ -137,15 +137,21 @@ A content script runs on every `http` and `https` page. It reads:
 
 Once a vault exists, it also draws a small button beside each field it recognizes, inside a
 closed shadow root the page cannot read. The page can see that the button is there, and so
-that the extension is installed and which of its fields it recognized. The menu never holds a
-value: the one you choose is sent by the extension's background process to that tab only after
-it checks the tab's address, and written only into that field.
+that the extension is installed and which of its fields it recognized. The buttons and their
+menus are the same whatever you have saved. The menu names the data it would fill and never holds
+a value. It offers only an alias or a fake value: the one you choose is sent by the extension's
+background process to that tab only after it checks the tab's address, and written only into that
+field. No button in the page writes real data, and the background process refuses such a request;
+a real value you ask for is written from the toolbar button's popup. The automatic fill is apart
+from this: with "Fill real data automatically" on (off by default), it writes real values as the
+page loads.
 
-It also draws a "Fill with ID Firewall" button above each such form. One click on it writes,
-into the form's visible fields, what your rules and your default behaviour would preselect in
-the popup, never a national ID. The extension then lists in the page which field labels it
-filled, which failed and which required fields you must fill by hand. No value is in that
-list, and the Privacy Ledger records the fill like any other.
+It also draws a "Fill with ID Firewall" button above each such form. One click on it writes, into
+the form's visible fields, the fake values and aliases your rules and your default behaviour would
+preselect in the popup. A field whose answer is real data, and a national ID, are left empty. The
+extension then lists in the page which field labels it filled, which failed, which were left for
+you to fill from the toolbar button and which required fields you must fill by hand. No value is
+in that list, and the Privacy Ledger records the fill like any other.
 
 It writes into the form fields only the values you approved, or that your rules and
 settings allow.
@@ -171,7 +177,8 @@ permission. Backup files made while connected still hold the key.
 
 Deleting is local. A site keeps what it already received. The dev log is cleared
 separately, and the list of sites that have an identity is not removed. Deleting all records
-also clears the list of sites that were given a fake e-mail. Deleting data also discards the
+also clears the list of sites that were given fake values. Of a deleted login's username only
+a code that cannot be reversed is kept (see Importing backups). Deleting data also discards the
 copy kept for **Undo last merge** (see Importing backups).
 A backup file you saved stays where you saved it, with what it held at the time.
 
@@ -182,17 +189,25 @@ Report a privacy problem as described in [SECURITY.md](SECURITY.md).
 Import reads the file you choose, inside your browser. Nothing is sent anywhere. To merge
 correctly, the encrypted vault keeps:
 
-- when each item was last changed or deleted, with the site or field it belongs to, never the
-  value;
-- the list of sites that were given a fake e-mail, so each keeps receiving the same one. **It
+- when each item was last changed or deleted, with the site or field it belongs to, never a
+  username, password or personal data value. Two accounts of one site are told apart by a
+  **code** of the username, made with a key of your vault. The code cannot be turned back into
+  the username. **After you delete a login, the code stays in the vault, encrypted, and goes into
+  every backup file**, so that a later import knows which account was deleted. Whoever can open
+  your vault or a backup can still check whether a username they guess is that one. A backup
+  made before the deletion still holds the username;
+- the code keys of the vaults you imported, so their deletions are recognised;
+- the list of sites that were given fake values, so each keeps receiving the same ones. **It
   stays after you delete the records of one site. Deleting all records clears it**, and an older
   backup you import afterwards does not bring it back;
 - until you resolve them, both values of anything that differed, passwords included.
 
 - the state of the vault just before the last import or resolution, so **Undo last merge**
   can put it back. It is one encrypted copy of everything the vault holds, passwords included,
-  and only the latest. It is deleted when you undo, when you delete records, a login, a custom
-  field, a personal data field or the addy.io connection, and when you remove the extension.
+  and only the latest, with a short description of the action (it can name sites and
+  usernames). A login that an import removed is in it until then. It is deleted when you undo, when you delete records, a login, a custom
+  field, a personal data field or the addy.io connection, when you disable an alias, and when
+  you remove the extension.
   Backup files do not carry it.
 
 A backup file carries all of the rest, and your addy.io API key, encrypted.

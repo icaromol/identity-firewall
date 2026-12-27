@@ -13,7 +13,7 @@ import {
   type PersonalDataPatch,
 } from '../../../shared/vault-schema';
 import { itemKey, stamp } from '../stamps';
-import { discardUndoState, readPersonalDataBlob, updateTiers } from '../storage';
+import { readPersonalDataBlob, updateTiers } from '../storage';
 import { conflictsWithout } from '../writes';
 
 export async function getPersonalData(): Promise<PersonalData> {
@@ -34,7 +34,6 @@ export async function setPersonalData(patch: PersonalDataPatch): Promise<Persona
   const cleanPatch = stripUndefinedValues(patch) as PersonalDataPatch;
 
   let saved: PersonalData = {};
-  let removed = false;
   await updateTiers(null, ({ index, personalData, conflicts }) => {
     saved = { ...personalData, ...cleanPatch };
     let next = index;
@@ -47,14 +46,15 @@ export async function setPersonalData(patch: PersonalDataPatch): Promise<Persona
       if (!value) cleared.push(key);
       next = stamp(next, key, value ? { replaced: previous !== '' } : { deleted: true });
     }
-    removed = cleared.length > 0;
     return {
       personalData: saved,
       ...(next !== index && { index: next }),
-      ...(cleared.length > 0 && { conflicts: conflictsWithout(conflicts, cleared) }),
+      ...(cleared.length > 0 && {
+        conflicts: conflictsWithout(conflicts, cleared),
+        discardUndo: true,
+      }),
     };
   });
-  if (removed) await discardUndoState();
   return saved;
 }
 
@@ -72,8 +72,13 @@ export async function saveCustomField(
     if (!previous && fields.length >= MAX_CUSTOM_FIELDS) {
       throw new Error(`At most ${MAX_CUSTOM_FIELDS} custom fields are allowed.`);
     }
+    // Only a new label is checked: a join can bring in two fields with one label,
+    // and their values must stay editable.
     const label = field.label.toLowerCase();
-    if (fields.some((f) => f.id !== field.id && f.label.toLowerCase() === label)) {
+    if (
+      previous?.label.toLowerCase() !== label &&
+      fields.some((f) => f.id !== field.id && f.label.toLowerCase() === label)
+    ) {
       throw new Error('A custom field with this label already exists.');
     }
     if (previous?.label === field.label && previous.value === field.value) return {};
@@ -97,7 +102,7 @@ export async function deleteCustomField(id: string): Promise<PersonalData> {
   await updateTiers(null, ({ index, personalData, conflicts }) => {
     saved = personalData;
     const { customFields = [], ...others } = personalData;
-    if (!customFields.some((f) => f.id === id)) return {};
+    if (!customFields.some((f) => f.id === id)) return { discardUndo: true };
 
     const rest = customFields.filter((f) => f.id !== id);
     saved = rest.length > 0 ? { ...others, customFields: rest } : others;
@@ -106,8 +111,8 @@ export async function deleteCustomField(id: string): Promise<PersonalData> {
       personalData: saved,
       index: stamp(index, key, { deleted: true }),
       conflicts: conflictsWithout(conflicts, [key]),
+      discardUndo: true,
     };
   });
-  await discardUndoState();
   return saved;
 }

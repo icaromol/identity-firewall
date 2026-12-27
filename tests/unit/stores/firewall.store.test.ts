@@ -68,7 +68,7 @@ describe('useFirewallStore', () => {
     mockActiveTab();
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { forms: sampleForms, availableResponses: { email: ['real', 'deny'] } },
+      data: { forms: sampleForms, availableResponses: { '0:0:email': ['real', 'deny'] } },
     } as never);
 
     const store = useFirewallStore();
@@ -78,7 +78,7 @@ describe('useFirewallStore', () => {
     expect(store.origin).toBe('https://example.com');
     expect(store.tabId).toBe(7);
     expect(store.forms).toEqual(sampleForms);
-    expect(store.availableResponses).toEqual({ email: ['real', 'deny'] });
+    expect(store.availableResponses).toEqual({ '0:0:email': ['real', 'deny'] });
   });
 
   it('sets status to error when there is no active tab', async () => {
@@ -96,8 +96,8 @@ describe('useFirewallStore', () => {
       ok: true,
       data: {
         forms: sampleForms,
-        availableResponses: { email: ['real', 'synthetic', 'deny'] },
-        resolvedActions: { email: 'real' },
+        availableResponses: { '0:0:email': ['real', 'synthetic', 'deny'] },
+        resolvedActions: { '0:0:email': 'real' },
       },
     } as never);
 
@@ -114,8 +114,8 @@ describe('useFirewallStore', () => {
       ok: true,
       data: {
         forms: sampleForms,
-        availableResponses: { email: ['real', 'synthetic', 'deny'] },
-        resolvedActions: { email: 'ask' },
+        availableResponses: { '0:0:email': ['real', 'synthetic', 'deny'] },
+        resolvedActions: { '0:0:email': 'ask' },
       },
     } as never);
 
@@ -131,8 +131,8 @@ describe('useFirewallStore', () => {
       ok: true,
       data: {
         forms: sampleForms,
-        availableResponses: { email: ['real'] }, // malformed/incomplete on purpose
-        resolvedActions: { email: 'ask' },
+        availableResponses: { '0:0:email': ['real'] }, // malformed/incomplete on purpose
+        resolvedActions: { '0:0:email': 'ask' },
       },
     } as never);
 
@@ -149,7 +149,7 @@ describe('useFirewallStore', () => {
         ok: true,
         data: {
           forms: sampleForms,
-          availableResponses: { email: ['real', 'synthetic', 'deny'] },
+          availableResponses: { '0:0:email': ['real', 'synthetic', 'deny'] },
           resolvedActions: {}, // ask -- defaults to 'deny'
           isHighTrustOrigin: false,
         },
@@ -159,7 +159,7 @@ describe('useFirewallStore', () => {
         ok: true,
         data: {
           forms: sampleForms,
-          availableResponses: { email: ['real', 'synthetic', 'deny'] },
+          availableResponses: { '0:0:email': ['real', 'synthetic', 'deny'] },
           resolvedActions: {}, // still ask after the refresh
           isHighTrustOrigin: true,
         },
@@ -214,14 +214,14 @@ describe('useFirewallStore', () => {
       ok: true,
       data: {
         forms: formsWithOptionalEmail,
-        availableResponses: { email: ['real', 'deny'] },
+        availableResponses: { '0:0:email': ['real', 'deny'] },
         // An explicit stored policy resolves this optional field to
         // 'real' rather than leaving it at 'ask' (which would already
         // auto-default to 'deny' on load per the privacy-default-picker
         // behavior above) -- this is the actual case applyDenyOptional
         // exists for: overriding a policy-resolved non-deny decision in
         // one click, not re-stating a decision that's already 'deny'.
-        resolvedActions: { email: 'real' },
+        resolvedActions: { '0:0:email': 'real' },
       },
     } as never);
 
@@ -239,7 +239,7 @@ describe('useFirewallStore', () => {
     mockActiveTab();
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { forms: sampleForms, availableResponses: { email: ['real', 'deny'] } },
+      data: { forms: sampleForms, availableResponses: { '0:0:email': ['real', 'deny'] } },
     } as never); // sampleForms' one classified field (email) is required
 
     const store = useFirewallStore();
@@ -252,7 +252,7 @@ describe('useFirewallStore', () => {
     mockActiveTab();
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { forms: sampleForms, availableResponses: { email: ['real', 'deny'] } },
+      data: { forms: sampleForms, availableResponses: { '0:0:email': ['real', 'deny'] } },
     } as never);
 
     const store = useFirewallStore();
@@ -273,6 +273,7 @@ describe('useFirewallStore', () => {
         tabId: 7,
         formIndex: 0,
         decisions: { [emailKey]: 'real' },
+        customFieldIds: {},
       },
     });
     expect(store.submitErrors[0]).toBeUndefined();
@@ -282,7 +283,7 @@ describe('useFirewallStore', () => {
     mockActiveTab();
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { forms: sampleForms, availableResponses: { email: ['real', 'alias', 'deny'] } },
+      data: { forms: sampleForms, availableResponses: { '0:0:email': ['real', 'alias', 'deny'] } },
     } as never);
     const store = useFirewallStore();
     await store.fetchPendingRequest();
@@ -360,7 +361,7 @@ describe('useFirewallStore', () => {
     mockActiveTab();
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { forms: sampleForms, availableResponses: { email: ['real', 'deny'] } },
+      data: { forms: sampleForms, availableResponses: { '0:0:email': ['real', 'deny'] } },
     } as never);
 
     const store = useFirewallStore();
@@ -385,7 +386,7 @@ describe('useFirewallStore', () => {
     mockActiveTab();
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
-      data: { forms: twoForms, availableResponses: { email: ['real', 'deny'] } },
+      data: { forms: twoForms, availableResponses: { '0:0:email': ['real', 'deny'] } },
     } as never);
 
     const store = useFirewallStore();
@@ -455,7 +456,7 @@ describe('useFirewallStore', () => {
         ok: true,
         data: {
           forms: sampleForms,
-          availableResponses: { email: ['real', 'synthetic', 'deny'] },
+          availableResponses: { '0:0:email': ['real', 'synthetic', 'deny'] },
           resolvedActions: {}, // email left at 'ask' -- no auto-fill
           isHighTrustOrigin: false,
         },
@@ -465,7 +466,7 @@ describe('useFirewallStore', () => {
         ok: true,
         data: {
           forms: sampleForms,
-          availableResponses: { email: ['real', 'synthetic', 'deny'] },
+          availableResponses: { '0:0:email': ['real', 'synthetic', 'deny'] },
           resolvedActions: {}, // still 'ask' after toggling -- unrelated to this field
           isHighTrustOrigin: true,
         },

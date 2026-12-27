@@ -60,36 +60,47 @@ button, the choice and the field pass the visibility check
 
 - **A page can tell the extension is installed.** It sees the element that holds the buttons,
   where they are, so which of its fields were recognised, and when you click one. It cannot
-  read the menu, which never holds a value. It can remove or restyle the buttons, which only
-  stops them from working.
-- **A disguised button or menu.** An overlay with `pointer-events: none` or `inert` over the
-  button or the menu can show you something else while your click still lands on it. Look at
-  the menu before choosing.
-- **A button moved under your pointer.** A click on a button or a menu that moved or appeared
-  in the last half second is ignored, so clicking right after scrolling does nothing. A page
-  that moves a button earlier than that can still place it where you are about to click; the
-  menu then needs a second click.
+  read the menu, which never holds a value. It can remove, move or restyle the buttons, which
+  only stops them from working.
+- **No real data from the page.** The buttons offer Alias and Fake only. Real data is written
+  from the toolbar button's popup (or, if you turned on "Fill real data automatically", as the
+  page loads). The popup lists only the forms found when the page loaded, so a form the page added
+  later cannot get your real data from the extension; type it yourself.
+- **You can be tricked into filling an alias or a fake value.** The extension checks the button
+  once per animation frame and at the click, not what is actually painted, so a page written for
+  it can cover a button or a choice with something else and uncover it as your pointer arrives, or
+  lay a cover over it that lets the pointer through (`pointer-events: none` or `inert`). Your
+  click then counts. It can write an alias or a fake value, never a real one. The first alias of a
+  site is created on your addy.io account by that click.
+- **A button moved under your pointer.** A click on a button or a menu that moved, changed size,
+  was covered or appeared in the last half second is ignored, so clicking right after scrolling
+  does nothing. So is every click while the page keeps itself faded. A page that moves a button
+  earlier than that can still place it where you are about to click.
 - **Layout.** A button can cover a little of what is next to the field, sometimes the start of
   a neighbouring field, which the extension may then not fill. A field clipped by a scrolling
   box still shows its button outside the box. Inside a modal `<dialog>` or a popover the page
   shows in the browser's top layer, the buttons are covered and do nothing. They come last in
   the keyboard tab order.
-- **While the vault is locked**, custom fields have no button, and the menu only asks you to
-  unlock from the toolbar button.
-- **No Deny entry.** To send nothing, do not choose anything. A field with nothing to offer,
-  such as a national ID you have not saved, has no button.
+- **Custom fields have no button.** Answer them in the popup. A button on such a field offers
+  the profile field it looks like (a custom "Mother name" field may be offered a fake first name):
+  check the name the menu shows. With "Fill real data automatically" on, a page may notice that
+  a field a custom field claims was left empty.
+- **While the vault is locked**, the menu only asks you to unlock from the toolbar button.
+- **No Deny entry.** To send nothing, do not choose anything. A field with nothing to offer has
+  no button, except national ID, whose menu only sends you to the toolbar button.
 
 ## The button above a form
 
 "Fill with ID Firewall" ([ADR-030](adr/ADR-030-fill-all-button.md)) has the protections of the
 buttons beside the fields, with these differences:
 
-- **One click, no menu.** A page that moves the button under your pointer more than half a
-  second before you click gets it pressed. It then receives what your own rules and default
-  behaviour would have preselected: a fake value unless you chose Real, and never a national ID.
-- **You do not see the answers first.** Unlike the popup, the fill is not shown before it is
-  written. The panel under the button, the fields themselves and "What this site knows about
-  you" show afterwards what happened.
+- **One click, no menu.** A page that gets the button pressed without you meaning it receives
+  the fake values and aliases your rules and default behaviour would have preselected. It never
+  receives real data this way.
+- **A field set to Real stays empty.** The panel lists it for you to fill from the toolbar button,
+  even if you have saved no value for it, so the page cannot tell which you have saved.
+- **You do not see the answers first.** The panel under the button, the fields themselves and
+  "What this site knows about you" show afterwards what happened.
 - **A required field it leaves for you.** A field the extension does not recognise, a national ID,
   and any required field your rules or default behaviour answer with Deny or Ask (all of them on a
   safe-mode site) are listed as "fill by hand". An optional field is blocked as it is everywhere.
@@ -186,9 +197,6 @@ frame.
   recognised or has nothing but Deny to answer with. A field Submit leaves empty for
   another reason (hidden, a Deny you chose, a dropdown with no option matching your
   value) is not listed.
-- **Two fields of one type share an answer.** When a page has the same kind of field
-  twice (an optional e-mail in a newsletter form and a required one in a signup form), the
-  popup starts both on the answer worked out for the first one.
 - **One field holding several things.** A single full-name field gets first and last name
   joined, and a single address field gets the address parts joined. It is answered
   automatically only when every part would be answered the same way; otherwise it asks.
@@ -259,7 +267,7 @@ profile fields are answered; it does not affect capturing or filling a saved log
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
 - **More in-page interface.** Beside a field there is only the small button and its menu of
-  Real, Alias and Fake, and above a form the button that fills it. Saved logins, masked previews and auto-login are still in the popup
+  Alias and Fake, and above a form the button that fills it. Saved logins, masked previews and auto-login are still in the popup
   only, or not built.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
   create them. You can set rules per field type, for all sites.
@@ -284,13 +292,23 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 
 - There is no automatic sync. A vault learns about the other only when you import its file.
 - Only the latest merge or resolution can be undone, and undoing restores the whole vault:
-  anything changed since, on this device, is lost. Deleting data discards the stored state, so
-  after a deletion there is nothing to undo. The stored state is a second encrypted copy of the
+  anything changed since, on this device, is lost. The Dashboard says which action that is. Deleting data or disabling an alias discards
+  the stored state, so after that there is nothing to undo. The stored state is a second encrypted copy of the
   vault, within the browser's `storage.local` quota.
 - Accounts with different usernames on the same site are all kept. Where two vaults have the
   same username with different passwords, you keep one of the passwords when resolving.
   Changing a username is a new account: the old one stays until you delete it.
-- A site that both vaults had sent a fake e-mail knows two. Only one is used from then on:
+- A two-step login (a screen with the password alone) is saved with no username. A second account
+  saved that way on the same site replaces the first, without a warning when saving is automatic.
+- A deleted login leaves a code of its username in the vault and in every backup file made
+  afterwards, so that a later import does not bring the account back. The code cannot be
+  reversed, but the key that made it travels with it: whoever can open the vault or the backup can
+  check a guessed username (your e-mail address, for example) against it, and sees on which site
+  an account was deleted. Backup files made before the deletion still hold the username and the
+  password.
+- When an import removes a login, the state kept for **Undo last merge** still holds it, username
+  and password, until you undo, delete something or merge something else.
+- A site that both vaults had sent fake values knows two sets. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older
   deletion or change win.

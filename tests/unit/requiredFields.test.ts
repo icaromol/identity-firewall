@@ -6,7 +6,7 @@ import { availableResponses } from '../../background/firewall/responseAvailabili
 import { defaultAction } from '../../background/policy/defaultBehaviour';
 import { resolveFieldPolicy, resolvePolicy } from '../../background/policy/resolve';
 import { extractForms } from '../../content/formDetection';
-import { getFieldKey } from '../../shared/fieldKey';
+import { getFieldKey, getPendingKey } from '../../shared/fieldKey';
 import type { ClassifiedForm, DetectedField } from '../../shared/messages';
 import type {
   DefaultBehaviour,
@@ -189,17 +189,18 @@ function openPopup(
   personalData: PersonalData,
   isHighTrustOrigin = false,
 ) {
-  const available: Partial<Record<PersonalDataFieldName, ResponseType[]>> = {};
-  const resolved: Partial<Record<PersonalDataFieldName, PolicyAction>> = {};
-  const defaults: Partial<Record<PersonalDataFieldName, PolicyAction>> = {};
-  for (const field of form.fields) {
+  const available: Record<string, ResponseType[]> = {};
+  const resolved: Record<string, PolicyAction> = {};
+  const defaults: Record<string, PolicyAction> = {};
+  for (const [index, field] of form.fields.entries()) {
     if (!field.fieldType) continue;
+    const key = getPendingKey(form.formIndex, getFieldKey(field, index));
     const recognised = { ...field, fieldType: field.fieldType };
-    available[field.fieldType] = availableResponses(
+    available[key] = availableResponses(
       field.fieldType,
       personalData[field.fieldType] !== undefined,
     );
-    resolved[field.fieldType] = resolveFieldPolicy(
+    resolved[key] = resolveFieldPolicy(
       ORIGIN,
       recognised,
       [],
@@ -207,16 +208,16 @@ function openPopup(
       false,
       field.apparentlyRequired,
     );
-    if (resolved[field.fieldType] !== 'ask') continue;
+    if (resolved[key] !== 'ask') continue;
     const action = defaultAction(
       behaviour,
       ORIGIN,
       recognised,
       [],
       isHighTrustOrigin,
-      available[field.fieldType] ?? [],
+      available[key] ?? [],
     );
-    if (action) defaults[field.fieldType] = action;
+    if (action) defaults[key] = action;
   }
   const store = useFirewallStore();
   store.applyPendingRequestData({
@@ -332,5 +333,76 @@ describe('Fill by hand', () => {
       ],
     });
     expect(openPopup(form, 'aliasAndFake', {}).store.fillByHand(form)).toEqual(['Plan']);
+  });
+});
+
+describe('radios and checkboxes are never profile fields', () => {
+  it('ignores their name, id and autocomplete hint too', () => {
+    for (const type of ['radio', 'checkbox']) {
+      for (const shape of [
+        { name: 'gender' },
+        { id: 'email_optin' },
+        { name: 'x', autocomplete: 'sex' },
+      ]) {
+        expect(classifyField({ ...plain, ...shape, type }).fieldType).toBeNull();
+      }
+    }
+  });
+
+  it('lists a required radio group under Fill by hand', () => {
+    const radio = { ...plain, type: 'radio', name: 'gender', label: 'Gender', required: true };
+    const form = classifyForm({
+      formIndex: 0,
+      action: null,
+      method: null,
+      fields: [radio, radio],
+    });
+    const { store, decisions } = openPopup(form, 'aliasAndFake', { gender: 'female' });
+    expect(decisions).toEqual([undefined, undefined]);
+    expect(store.fillByHand(form)).toEqual(['Gender']);
+  });
+});
+
+describe('words that only look like a profile field', () => {
+  for (const shape of [
+    { name: 'estado_civil' },
+    { label: 'Estado civil *' },
+    { label: 'Número de funcionários' },
+    { name: 'numero_de_funcionarios' },
+    { label: 'How did you hear about this site?' },
+    { label: 'Como conheceu nosso site?' },
+    { label: 'Do you have a mobile app?' },
+    { label: 'State your reason' },
+    { label: 'IP address' },
+    { name: 'ip_address' },
+  ]) {
+    it(`reads nothing into ${JSON.stringify(shape)}`, () => {
+      expect(classifyField({ ...plain, ...shape }).fieldType).toBeNull();
+    });
+  }
+
+  it('takes a CPF label over a name that only says "number"', () => {
+    const field = classifyField({ ...plain, name: 'numero', label: 'CPF' });
+    expect(field.fieldType).toBe('nationalId');
+  });
+
+  it('keeps reading the fields those words came close to', () => {
+    for (const [shape, fieldType] of [
+      [{ label: 'Estado' }, 'state'],
+      [{ label: 'State' }, 'state'],
+      [{ label: 'Número' }, 'number'],
+      [{ label: 'Número da casa' }, 'number'],
+      [{ name: 'numero', label: 'Número' }, 'number'],
+      [{ label: 'Website' }, 'website'],
+      [{ name: 'site' }, 'website'],
+      [{ label: 'Mobile' }, 'phone'],
+      [{ label: 'Email address' }, 'email'],
+      [{ label: 'Endereço' }, 'street'],
+      [{ label: 'Número do CPF' }, 'nationalId'],
+    ] as const) {
+      expect(classifyField({ ...plain, ...shape }).fieldType, JSON.stringify(shape)).toBe(
+        fieldType,
+      );
+    }
   });
 });

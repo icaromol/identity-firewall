@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { handleGetInPageFields, handleInPageFill } from '../../background/firewall/inPage';
 import { handleRuntimeMessage } from '../../background/router/dispatch';
-import { setPersonalData } from '../../background/vault/personalData/storage';
+import { saveCustomField, setPersonalData } from '../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../background/vault/setup';
 import { clearCachedUnlockKey, readVaultIndex } from '../../background/vault/storage';
 import { buttonBox, GAP, itemBox, menuOrigin } from '../../content/inPageLayout';
@@ -37,8 +37,18 @@ function fieldsMessage(forms = [FORM]) {
   return { type: 'GET_IN_PAGE_FIELDS' as const, payload: { origin: ORIGIN, forms } };
 }
 
-function fillMessage(key: string, choice: InPageChoice) {
-  return { type: 'IN_PAGE_FILL' as const, payload: { origin: ORIGIN, form: FORM, key, choice } };
+// What the menu would have named for each key of FORM.
+const DATA: Record<string, string> = {
+  '0:email': 'email',
+  '1:first-name': 'firstName',
+  '2:nationalId': 'nationalId',
+};
+
+function fillMessage(key: string, choice: InPageChoice, data = DATA[key] ?? 'email') {
+  return {
+    type: 'IN_PAGE_FILL' as const,
+    payload: { origin: ORIGIN, form: FORM, key, data, choice },
+  };
 }
 
 // Replies like the content script: every key it was sent was written.
@@ -70,7 +80,7 @@ describe('GET_IN_PAGE_FIELDS', () => {
     expect(result.fields.every((f) => f.choices.length === 0)).toBe(true);
   });
 
-  it('offers only Real, Alias and Fake that can work, and skips a field with none', async () => {
+  it('offers only Alias and Fake that can work, never Real', async () => {
     await createRootIdentity('correct horse battery staple');
     await setPersonalData({ email: 'user@example.com' });
 
@@ -79,10 +89,44 @@ describe('GET_IN_PAGE_FIELDS', () => {
       vault: 'unlocked',
       fields: [
         // No alias: addy.io is not connected.
-        { formIndex: 0, key: '0:email', choices: ['real', 'synthetic'] },
-        { formIndex: 0, key: '1:first-name', choices: ['synthetic'] },
+        {
+          formIndex: 0,
+          key: '0:email',
+          choices: ['synthetic'],
+          data: 'email',
+          name: 'E-mail',
+        },
+        {
+          formIndex: 0,
+          key: '1:first-name',
+          choices: ['synthetic'],
+          data: 'firstName',
+          name: 'First name',
+        },
+        // Highly sensitive: always listed, with no choice.
+        { formIndex: 0, key: '2:nationalId', choices: [], data: 'nationalId', name: 'National ID' },
       ],
     });
+  });
+
+  it('answers the same whatever is saved', async () => {
+    await createRootIdentity('correct horse battery staple');
+    const form: DetectedForm = {
+      ...FORM,
+      fields: [...FORM.fields, field('passport'), field('mother_name')],
+    };
+    const nothing = await handleGetInPageFields(fieldsMessage([form]), ctx);
+
+    await setPersonalData({
+      email: 'user@example.com',
+      firstName: 'Ada',
+      nationalId: '52998224725',
+    });
+    await saveCustomField({ label: 'Passport', value: 'X1' });
+    await saveCustomField({ label: 'Mother name', value: 'Maria' });
+
+    expect(await handleGetInPageFields(fieldsMessage([form]), ctx)).toEqual(nothing);
+    expect(nothing.fields.map((f) => f.key)).not.toContain('4:passport');
   });
 
   it.each([
@@ -107,24 +151,25 @@ describe('IN_PAGE_FILL', () => {
   it('sends only the chosen value to the sender tab and records it in the ledger', async () => {
     const relay = contentWritesAll();
 
-    expect(await handleInPageFill(fillMessage('0:email', 'real'), ctx)).toEqual({ filled: true });
+    expect(await handleInPageFill(fillMessage('0:email', 'synthetic'), ctx)).toEqual({
+      filled: true,
+    });
 
     expect(relay).toHaveBeenCalledTimes(1);
     expect(relay).toHaveBeenCalledWith(7, {
       type: 'AUTOFILL_FIELDS',
       payload: {
         formIndex: 0,
-        values: { '0:email': 'user@example.com' },
+        values: { '0:email': expect.any(String) },
         userClicked: true,
         origin: ORIGIN,
       },
     });
-    const ledger = (await readVaultIndex()).privacyLedger;
-    expect(ledger).toMatchObject([
+    expect((await readVaultIndex()).privacyLedger).toMatchObject([
       {
         origin: ORIGIN,
         requestedFields: ['email'],
-        disclosedFields: { email: 'real' },
+        disclosedFields: { email: 'synthetic' },
         deniedFields: [],
       },
     ]);
@@ -140,20 +185,66 @@ describe('IN_PAGE_FILL', () => {
     });
   });
 
+  it('marks the site as holding fake data for any field, not just e-mail', async () => {
+    contentWritesAll();
+    await handleInPageFill(fillMessage('1:first-name', 'synthetic'), ctx);
+    expect((await readVaultIndex()).syntheticSites).toEqual([ORIGIN]);
+  });
+
+  it('writes nothing into a select that offers nothing', async () => {
+    const relay = contentWritesAll();
+    const form: DetectedForm = {
+      ...FORM,
+      fields: [{ ...field('country'), tagName: 'select' as const, type: null, options: [] }],
+    };
+    const message = fillMessage('0:country', 'synthetic', 'country');
+
+    expect(
+      await handleInPageFill({ ...message, payload: { ...message.payload, form } }, ctx),
+    ).toEqual({ filled: false });
+    expect(relay).not.toHaveBeenCalled();
+  });
+
+  it('refuses a radio or a checkbox named like a profile field', async () => {
+    const relay = contentWritesAll();
+    for (const type of ['radio', 'checkbox']) {
+      const form: DetectedForm = { ...FORM, fields: [field('email', type)] };
+      expect((await handleGetInPageFields(fieldsMessage([form]), ctx)).fields).toEqual([]);
+      const message = fillMessage('0:email', 'synthetic');
+      await expect(
+        handleInPageFill({ ...message, payload: { ...message.payload, form } }, ctx),
+      ).rejects.toThrow('not offered');
+    }
+    expect(relay).not.toHaveBeenCalled();
+  });
+
   it('records nothing as disclosed when the page did not take the value', async () => {
     vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async () => []);
-    expect(await handleInPageFill(fillMessage('0:email', 'real'), ctx)).toEqual({ filled: false });
+    expect(await handleInPageFill(fillMessage('0:email', 'synthetic'), ctx)).toEqual({
+      filled: false,
+    });
     expect((await readVaultIndex()).privacyLedger[0]?.disclosedFields).toEqual({});
   });
 
   it.each([
     ['2:nationalId', 'synthetic'],
     ['0:email', 'alias'],
-    ['3:favourite-colour', 'real'],
-    ['9:missing', 'real'],
+    ['3:favourite-colour', 'synthetic'],
+    ['9:missing', 'synthetic'],
   ] as const)('refuses %s with %s, which it does not offer', async (key, choice) => {
     const relay = contentWritesAll();
     await expect(handleInPageFill(fillMessage(key, choice), ctx)).rejects.toThrow('not offered');
+    expect(relay).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['0:email', 'nationalId'],
+    ['2:nationalId', 'email'],
+  ])('refuses %s when the menu had named %s', async (key, named) => {
+    const relay = contentWritesAll();
+    await expect(handleInPageFill(fillMessage(key, 'synthetic', named), ctx)).rejects.toThrow(
+      'not offered',
+    );
     expect(relay).not.toHaveBeenCalled();
   });
 
@@ -161,7 +252,7 @@ describe('IN_PAGE_FILL', () => {
     const relay = contentWritesAll();
     const other = { tab: { id: 7 }, frameId: 0, url: 'https://evil.example/' } as never;
     await expect(
-      handleInPageFill(fillMessage('0:email', 'real'), { sender: other }),
+      handleInPageFill(fillMessage('0:email', 'synthetic'), { sender: other }),
     ).rejects.toThrow('NOT_ALLOWED');
     expect(relay).not.toHaveBeenCalled();
   });
@@ -169,22 +260,39 @@ describe('IN_PAGE_FILL', () => {
   it('refuses while the vault is locked', async () => {
     const relay = contentWritesAll();
     await clearCachedUnlockKey();
-    await expect(handleInPageFill(fillMessage('0:email', 'real'), ctx)).rejects.toThrow(
+    await expect(handleInPageFill(fillMessage('0:email', 'synthetic'), ctx)).rejects.toThrow(
       'VAULT_LOCKED',
     );
     expect(relay).not.toHaveBeenCalled();
   });
 
-  it('rejects a choice other than Real, Alias or Fake at the router', async () => {
-    const message = fillMessage('0:email', 'real');
-    const reply = await new Promise((resolve) =>
-      handleRuntimeMessage(
-        { ...message, payload: { ...message.payload, choice: 'deny' } },
-        sender,
-        resolve,
-      ),
-    );
-    expect(reply).toEqual({ ok: false, error: 'INVALID_MESSAGE' });
+  const route = (message: unknown, from = sender) =>
+    new Promise((resolve) => handleRuntimeMessage(message, from, resolve));
+
+  it('refuses Real from the content script, and writes nothing', async () => {
+    const relay = contentWritesAll();
+    const real = { ...fillMessage('0:email', 'synthetic') };
+
+    expect(await route({ ...real, payload: { ...real.payload, choice: 'real' } })).toEqual({
+      ok: false,
+      error: 'INVALID_MESSAGE',
+    });
+    // Nor does the handler itself, without the message schema in front of it.
+    await expect(
+      handleInPageFill(fillMessage('0:email', 'real' as InPageChoice), ctx),
+    ).rejects.toThrow('not offered');
+    expect(relay).not.toHaveBeenCalled();
+    expect((await readVaultIndex()).privacyLedger).toEqual([]);
+  });
+
+  it("refuses the popup's Submit from a content script", async () => {
+    const relay = contentWritesAll();
+    const reply = await route({
+      type: 'SUBMIT_FIELD_DECISIONS',
+      payload: { origin: ORIGIN, tabId: 7, formIndex: 0, decisions: { '0:email': 'real' } },
+    });
+    expect(reply).toEqual({ ok: false, error: 'NOT_ALLOWED' });
+    expect(relay).not.toHaveBeenCalled();
   });
 });
 

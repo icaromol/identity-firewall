@@ -197,7 +197,11 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     await expect(login).toContainText('first-password');
     await expect(login).toContainText('second-password');
 
-    options.on('dialog', (dialog) => dialog.accept());
+    const questions: string[] = [];
+    options.on('dialog', (dialog) => {
+      questions.push(dialog.message());
+      return dialog.accept();
+    });
     await login.getByRole('button', { name: 'Use imported' }).click();
     await expect(items).toHaveCount(2);
     await options.getByRole('button', { name: "Keep all of this device's" }).click();
@@ -214,6 +218,8 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     await options.getByRole('button', { name: 'Backup & recovery' }).click();
     await preview(options, file);
     await expect(list).toContainText('Nothing in this file would change your vault.');
+    const undo = options.getByTestId('undo-action');
+    await expect(undo).toContainText("Kept this device's value: ");
 
     await send(a, 'DELETE_CREDENTIAL', {
       origin: onlyFirst.origin,
@@ -225,6 +231,14 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     await list.getByRole('button', { name: 'Import', exact: true }).click();
     await expect(list).toHaveCount(0);
     expect(await send(b, 'GET_CREDENTIAL', { origin: onlyFirst.origin })).toEqual([]);
+
+    const removal = `remove Login for ${onlyFirst.origin} (me)`;
+    await expect(undo).toContainText('Import of a backup file: ');
+    await expect(undo).toContainText(removal);
+    await options.getByRole('button', { name: 'Undo last merge' }).click();
+    await expect(options.getByText('Last merge undone.')).toBeVisible();
+    expect(questions.at(-1)).toContain(removal);
+    await expect(undo).toHaveCount(0);
   } finally {
     await second.close();
   }

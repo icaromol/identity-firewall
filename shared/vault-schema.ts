@@ -90,7 +90,8 @@ export const CustomFieldSchema = z.object({
 export type CustomField = z.infer<typeof CustomFieldSchema>;
 
 export const PersonalDataSchema = z.object({
-  customFields: z.array(CustomFieldSchema).max(MAX_CUSTOM_FIELDS).optional(),
+  // No max here: joining two vaults keeps every field of both (ADR-026).
+  customFields: z.array(CustomFieldSchema).optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   birthDate: z.string().optional(), // ISO 8601 date
@@ -520,9 +521,11 @@ export const VaultIndexSchema = z.object({
   stamps: z.record(z.string(), StampSchema).optional(),
   /** Versions that were replaced or rejected: they lose every later merge. */
   dismissed: z.array(z.string()).optional(),
-  /** Sites handed a synthetic e-mail. Kept when their records are deleted. */
+  /** Sites handed a synthetic value. Kept when their records are deleted. */
   syntheticSites: z.array(z.string()).optional(),
   siteRoots: z.record(z.string(), SiteRootSchema).optional(),
+  /** Username code keys of the vaults merged into this one (ADR-024). */
+  codeKeys: z.array(Bytes32B64Schema).optional(),
 });
 export type VaultIndex = z.infer<typeof VaultIndexSchema>;
 

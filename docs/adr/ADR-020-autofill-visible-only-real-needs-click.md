@@ -11,7 +11,7 @@ A first version listed the ways a field can be hidden and measured clipping by h
 ## Decision
 1. Before writing to a field, on automatic and click-driven fills alike, the content script asks the browser whether it is visible and skips it if in doubt. All of these must hold when the check runs:
    - `checkVisibility()`, including opacity and `visibility`;
-   - at five points of the field, `elementFromPoint` returns the field itself (so it is on screen, not clipped, not covered, not turned away);
+   - at five points of the field, `elementFromPoint` returns the field itself, and for a field in a shadow tree each host outward is also on top there (Firefox's shadow root hit test leaves out what covers it from outside) (so it is on screen, not clipped, not covered, not turned away);
    - it is at least 8x8 px on screen;
    - the opacity of the field and its ancestors multiplies to at least 0.1, and none of them has a `mask-image`, a `-webkit-mask-box-image` or a `filter` other than `drop-shadow`.
    All fields of one form are checked before the first of them is written, so a listener that runs on one of those writes does not change which fields of that form were approved. This does not reach across forms (see Consequences).

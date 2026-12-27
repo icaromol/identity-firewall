@@ -10,7 +10,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { Builder, Origin } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
-import { buttonBox, itemBox, menuOrigin } from '../../content/inPageLayout.ts';
+import { buttonBox, formButtonBox, itemBox, menuOrigin } from '../../content/inPageLayout.ts';
 import { ALIAS, startFakeAddy } from './fakeAddy.mjs';
 
 const root = path.join(import.meta.dirname, '../..');
@@ -18,6 +18,21 @@ const { name, version } = JSON.parse(await readFile(path.join(root, 'package.jso
 const xpi = path.join(root, '.output', `${name}-${version}-firefox.zip`);
 const REAL_NAME = 'Fulana Sintetica';
 const REAL_EMAIL = 'fulana@example.com';
+
+// Hostile pages of the in-page buttons (ADR-029).
+const FORM_PAGE = `<!doctype html><body style="margin:0">
+<form style="position:absolute;left:100px;top:100px;width:400px">
+<input name="first-name"><br><input required name="last-name"><br><input type="email" name="email"></form>`;
+const PAGES = {
+  '/form': FORM_PAGE,
+  '/define': `<!doctype html><script>
+    customElements.define('identity-firewall', class extends HTMLElement {
+      constructor() {
+        super();
+        document.documentElement.dataset.reached = String(!!this.attachInternals().shadowRoot);
+      }
+    });</script>${FORM_PAGE}`,
+};
 
 let driver;
 let server;
@@ -45,6 +60,13 @@ async function openPopup() {
     done();`,
     addonId,
   );
+}
+
+// The popup asks once, as it opens: the content script, which runs after the
+// page's load, has to have reported the form by then.
+async function openPopupOnceReported() {
+  await driver.sleep(500);
+  await openPopup();
 }
 
 // Evaluates `body` against the popup's document; null while there is no popup.
@@ -91,9 +113,9 @@ const fieldValues = () =>
 
 before(async () => {
   const html = await readFile(path.join(import.meta.dirname, 'signup.html'), 'utf-8');
-  server = createServer((_request, response) => {
+  server = createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    response.end(html);
+    response.end(PAGES[request.url] ?? html);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   site = `http://127.0.0.1:${server.address().port}/`;
@@ -129,7 +151,7 @@ before(async () => {
   await send('SET_POLICY', { scope: { kind: 'global' }, fieldType: 'firstName', action: 'real' });
 
   await driver.get(site);
-  await openPopup();
+  await openPopupOnceReported();
   await waitInPopup("return doc.body.innerText.includes('Submit will fill')");
 });
 
@@ -154,7 +176,7 @@ test('the popup keeps its size when the addy.io box opens', async () => {
   assert.deepEqual(await popupSize(), size);
 });
 
-test('Submit fills the name, a fake required company, and leaves the country alone', async () => {
+test('Submit fills the name and a fake company, and keeps the chosen country', async () => {
   await inPopup(
     `const select = [...doc.querySelectorAll('li')].find((li) => li.textContent.includes('email')).querySelector('select');
     select.value = 'synthetic';
@@ -181,7 +203,7 @@ async function reopenOnSite() {
     done();`,
   );
   await driver.get(site);
-  await openPopup();
+  await openPopupOnceReported();
   await waitInPopup("return doc.body.innerText.includes('Submit will fill')");
 }
 
@@ -268,16 +290,16 @@ test('the button beside a field fills it on real clicks, never on the page’s o
   );
   await driver.get(site);
   await driver.wait(
-    () => driver.executeScript("return !!document.querySelector('identity-firewall')"),
+    () => driver.executeScript("return !!document.querySelector(':root > div')"),
     15_000,
   );
   // Longer than the half second a button must stay still before a click counts.
   await driver.sleep(700);
-  await driver.executeScript(`const host = document.querySelector('identity-firewall');
+  await driver.executeScript(`const host = document.querySelector(':root > div');
     host.click();
     host.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));`);
   assert.equal(
-    await driver.executeScript("return document.querySelector('identity-firewall').shadowRoot"),
+    await driver.executeScript("return document.querySelector(':root > div').shadowRoot"),
     null,
   );
   await driver.sleep(700);
@@ -292,8 +314,86 @@ test('the button beside a field fills it on real clicks, never on the page’s o
   await driver.sleep(700);
   await clickAt(itemBox(menuOrigin(button, width), 0));
 
-  await driver.wait(async () => (await fieldValues())['first-name'] === REAL_NAME, 15_000);
+  // The first choice is Fake: there is no Real, whatever the stored rule says.
+  await driver.wait(async () => (await fieldValues())['first-name'] !== '', 15_000);
   const values = await fieldValues();
+  assert.notEqual(values['first-name'], REAL_NAME);
   assert.equal(values.email, '');
   assert.equal(values['company-name'], '');
+});
+
+// Loads one of PAGES and waits for the buttons to be drawn and settled.
+async function openHostile(route) {
+  await driver.get(new URL(route, site).href);
+  await driver.wait(
+    () => driver.executeScript("return !!document.querySelector(':root > div')"),
+    15_000,
+  );
+  await driver.sleep(700);
+  const width = await driver.executeScript('return document.documentElement.clientWidth');
+  const form = await driver.executeScript(
+    `const { left, top, width, height } = document.forms[0].getBoundingClientRect();
+    return { left, top, width, height };`,
+  );
+  return formButtonBox(form, width);
+}
+
+async function assertUntouched() {
+  await driver.sleep(1000);
+  assert.deepEqual(await fieldValues(), { 'first-name': '', 'last-name': '', email: '' });
+}
+
+test('the form button fills a plain page, leaving a real rule empty', async () => {
+  // First name has a Real rule (set above); a fake last name shows the click counted.
+  await clickAt(await openHostile('/form'));
+  await driver.wait(async () => (await fieldValues())['last-name'] !== '', 15_000);
+  assert.equal((await fieldValues())['first-name'], '');
+});
+
+test('the page cannot define the host as its own element', async () => {
+  await openHostile('/define');
+  assert.equal(
+    await driver.executeScript('return document.documentElement.dataset.reached ?? null'),
+    null,
+  );
+});
+
+test('a host wrapped, scaled and faint takes no click', async () => {
+  const { left, top } = await openHostile('/form');
+  await driver.executeScript(
+    `const [left, top] = arguments;
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;' +
+      'opacity:.11;transform-origin:' + left + 'px ' + top + 'px;transform:scale(5,12)';
+    wrapper.append(document.querySelector(':root > div'));
+    document.body.append(wrapper);
+    // Off again once the click is taken: the fields must not be covered by then.
+    addEventListener('click', () => { wrapper.style.transform = 'none'; });`,
+    left,
+    top,
+  );
+  await driver.sleep(700);
+  await clickAt({ left: 700, top: 300, width: 0, height: 0 });
+  await assertUntouched();
+});
+
+test('a form button uncovered as the pointer arrives takes no click', async () => {
+  const box = await openHostile('/form');
+  await driver.executeScript(
+    `const [box] = arguments;
+    const cover = document.createElement('button');
+    cover.textContent = 'Continue';
+    cover.style.cssText = 'position:fixed;z-index:2147483647;left:' + box.left + 'px;top:' +
+      box.top + 'px;width:' + box.width + 'px;height:' + box.height + 'px';
+    cover.addEventListener('pointerenter', () => cover.remove());
+    document.documentElement.append(cover);`,
+    box,
+  );
+  await driver.sleep(700);
+  const x = Math.round(box.left + box.width / 2);
+  const y = Math.round(box.top + box.height / 2);
+  await driver.actions({ async: true }).move({ x, y, origin: Origin.VIEWPORT }).perform();
+  await driver.sleep(60);
+  await driver.actions({ async: true }).click().perform();
+  await assertUntouched();
 });

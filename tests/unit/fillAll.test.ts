@@ -50,57 +50,86 @@ function message(form = FORM): InPageFillAllMessage {
   return { type: 'IN_PAGE_FILL_ALL', payload: { origin: ORIGIN, form } };
 }
 
-function contentWritesAll() {
+// Replies like the content script: every key it was sent was written, unless
+// `takes` says otherwise.
+function contentWritesAll(takes: (keys: string[]) => string[] = (keys) => keys) {
   return vi
     .spyOn(fakeBrowser.tabs, 'sendMessage')
     .mockImplementation(async (_tabId, sent) =>
-      Object.keys((sent as { payload: { values: object } }).payload.values),
+      takes(Object.keys((sent as { payload: { values: object } }).payload.values)),
     );
 }
 
 function sentValues(relay: ReturnType<typeof contentWritesAll>): Record<string, string> {
   const sent = relay.mock.calls[0]?.[1] as { payload: { values: Record<string, string> } };
-  return sent.payload.values;
+  return sent?.payload.values ?? {};
 }
+
+const fillAll = () => handleInPageFillAll(message(), ctx);
+
+const SAVED = {
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  nationalId: '52998224725',
+  phone: '+15550100',
+};
 
 describe('IN_PAGE_FILL_ALL', () => {
   beforeEach(async () => {
     fakeBrowser.reset();
     await createRootIdentity('correct horse battery staple');
-    await setPersonalData({
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      nationalId: '52998224725',
-      phone: '+15550100',
-    });
+    await setPersonalData(SAVED);
   });
 
-  it('fills what the default behaviour preselects and reports what is left by hand', async () => {
+  it('writes no real data: it lists those fields for the toolbar button', async () => {
     await setDefaultBehaviour('real');
     const relay = contentWritesAll();
 
-    const reply = await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
 
-    expect(relay).toHaveBeenCalledTimes(1);
-    expect(relay).toHaveBeenCalledWith(7, {
-      type: 'AUTOFILL_FIELDS',
-      payload: {
-        formIndex: 0,
-        values: { '0:first-name': 'Ada', '1:last-name': 'Lovelace' },
-        userClicked: true,
-        origin: ORIGIN,
-      },
-    });
+    expect(relay).not.toHaveBeenCalled();
     expect(reply).toEqual({
-      filled: ['First name', 'Last name'],
+      filled: [],
       failed: [],
+      useIcon: ['First name', 'Last name'],
       byHand: ['National ID', 'Favourite colour'],
     });
+    expect((await readVaultIndex()).privacyLedger[0]?.disclosedFields).toEqual({});
   });
+
+  it('writes the fake answers and leaves empty the one a rule says is real', async () => {
+    await setPolicy({ scope: { kind: 'global' }, fieldType: 'firstName', action: 'real' });
+    const relay = contentWritesAll();
+
+    const reply = await fillAll();
+
+    expect(Object.keys(sentValues(relay))).toEqual(['1:last-name']);
+    expect(reply.filled).toEqual(['Last name']);
+    expect(reply.useIcon).toEqual(['First name']);
+    expect(reply.failed).toEqual([]);
+    expect(JSON.stringify(relay.mock.calls)).not.toContain('Ada');
+  });
+
+  it.each(['real', 'aliasAndFake'] as const)(
+    'does and says the same whatever is saved, under default %s',
+    async (behaviour) => {
+      await setDefaultBehaviour(behaviour);
+      await setPolicy({ scope: { kind: 'global' }, fieldType: 'lastName', action: 'real' });
+      const relay = contentWritesAll();
+      const saved = await fillAll();
+      const written = sentValues(relay);
+
+      await setPersonalData({});
+      relay.mockClear();
+
+      expect(await fillAll()).toEqual(saved);
+      expect(sentValues(relay)).toEqual(written);
+    },
+  );
 
   it('fills a fake value under the default Alias and fake, never the real one', async () => {
     const relay = contentWritesAll();
-    const reply = await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
     const values = sentValues(relay);
     expect(Object.keys(values)).toEqual(['0:first-name', '1:last-name']);
     expect(values['0:first-name']).not.toBe('Ada');
@@ -109,21 +138,21 @@ describe('IN_PAGE_FILL_ALL', () => {
   });
 
   it('never fills a highly sensitive field, not even through a rule that says Real', async () => {
-    await setDefaultBehaviour('real');
     await setPolicy({ scope: { kind: 'global' }, fieldType: 'nationalId', action: 'real' });
     const relay = contentWritesAll();
 
-    await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
 
     expect(Object.keys(sentValues(relay))).not.toContain('2:nationalId');
     expect(JSON.stringify(relay.mock.calls)).not.toContain('52998224725');
+    expect(reply.byHand).toContain('National ID');
   });
 
   it('leaves an optional field alone', async () => {
-    await setDefaultBehaviour('real');
     const relay = contentWritesAll();
-    await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
     expect(Object.keys(sentValues(relay))).not.toContain('4:phone');
+    expect(reply.useIcon).toEqual([]);
   });
 
   it('lets a stored rule win over the default behaviour', async () => {
@@ -132,7 +161,7 @@ describe('IN_PAGE_FILL_ALL', () => {
     await setPolicy({ scope: { kind: 'global' }, fieldType: 'lastName', action: 'synthetic' });
     const relay = contentWritesAll();
 
-    const reply = await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
 
     const values = sentValues(relay);
     expect(Object.keys(values)).toEqual(['1:last-name']);
@@ -145,7 +174,7 @@ describe('IN_PAGE_FILL_ALL', () => {
     await setHighTrustOrigin(ORIGIN, true);
     const relay = contentWritesAll();
 
-    const reply = await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
 
     expect(relay).not.toHaveBeenCalled();
     expect(reply.filled).toEqual([]);
@@ -153,23 +182,21 @@ describe('IN_PAGE_FILL_ALL', () => {
   });
 
   it('reports a field the page did not take as failed, and records only what was written', async () => {
-    await setDefaultBehaviour('real');
-    vi.spyOn(fakeBrowser.tabs, 'sendMessage').mockImplementation(async () => ['0:first-name']);
+    contentWritesAll(() => ['0:first-name']);
 
-    const reply = await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
 
     expect(reply.filled).toEqual(['First name']);
     expect(reply.failed).toEqual(['Last name']);
     expect(reply.byHand).not.toContain('Last name');
     const entry = (await readVaultIndex()).privacyLedger[0];
-    expect(entry?.disclosedFields).toEqual({ firstName: 'real' });
+    expect(entry?.disclosedFields).toEqual({ firstName: 'synthetic' });
     expect(entry?.requestedFields).toContain('lastName');
   });
 
   it('writes nothing to the ledger or the reply that is a value', async () => {
-    await setDefaultBehaviour('real');
     contentWritesAll();
-    const reply = await handleInPageFillAll(message(), ctx);
+    const reply = await fillAll();
     expect(JSON.stringify(reply)).not.toContain('Ada');
     expect(JSON.stringify((await readVaultIndex()).privacyLedger)).not.toContain('Ada');
   });
@@ -229,13 +256,22 @@ describe('the form button', () => {
 
   it('says what was filled, what failed and what is left by hand', () => {
     expect(
-      report({ filled: ['Email'], failed: ['Phone'], byHand: ['National ID'], aliasError: 'down' }),
+      report({
+        filled: ['Email'],
+        failed: ['Phone'],
+        useIcon: ['First name'],
+        byHand: ['National ID'],
+        aliasError: 'down',
+      }),
     ).toEqual([
       'Filled: Email.',
       'Failed (hidden, covered or no alias): Phone.',
       'No alias: down',
+      'Left empty, real data: First name. Use the Identity Firewall toolbar button.',
       'Required, fill by hand: National ID.',
     ]);
-    expect(report({ filled: [], failed: [], byHand: [] })).toEqual(['Nothing was filled.']);
+    expect(report({ filled: [], failed: [], useIcon: [], byHand: [] })).toEqual([
+      'Nothing was filled.',
+    ]);
   });
 });

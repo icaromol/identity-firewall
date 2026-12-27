@@ -15,7 +15,7 @@ None of these was changed here. Each needs the maintainer's decision.
 | Item | Detail |
 | --- | --- |
 | Extension icon is the WXT template logo | License is fine (MIT), but it is another project's mark, and Chrome asks for a 96x96 artwork inside 128x128 |
-| Firefox build is not tested in a browser | Both the listing and the reviewer will exercise it |
+| Firefox build is only partly tested in a browser | `pnpm test:firefox` covers the popup, the buttons in the page and addy.io aliases. It does not exercise the Dashboard screens, saving a login, backup or auto-lock, and CI does not run it |
 | Firefox build is Manifest V2 | Accepted by AMO today; decide whether to move to V3 before the first release |
 
 ## `web-ext lint` on the Firefox build
