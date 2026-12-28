@@ -101,7 +101,10 @@ it holds has the same rule, and asks otherwise.
 
 For a dropdown (country, state, gender), "Real" fills the option that matches your saved
 value and nothing if the site offers no such option. "Generated" picks one of the
-dropdown's own options, the same one every time for that site.
+dropdown's own options, the same one every time for that site. "ID" fills the option that
+matches the identity's value: a country also by its code or its name in English, Portuguese
+or the country's own language, a Brazilian state also by its name. If the site offers no such
+option, a Generated one is picked from the list and recorded as Generated.
 
 For each field you pick one answer:
 

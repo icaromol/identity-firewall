@@ -246,6 +246,17 @@ export function lettering(
   return all;
 }
 
+// A name can be long and a row cannot grow: each of its lines is cut short.
+function oneLine(text: HTMLSpanElement): HTMLSpanElement {
+  css(text, { width: '100%' });
+  css(text.lastElementChild as HTMLElement, {
+    'white-space': 'nowrap',
+    overflow: 'hidden',
+    'text-overflow': 'ellipsis',
+  });
+  return text;
+}
+
 /**
  * Draws a button beside each field background recognises, and keeps doing so
  * as forms are added or removed. Draws nothing while no vault exists.
@@ -508,7 +519,10 @@ export function installInPageButtons(
           background: TINT,
           cursor: 'pointer',
         });
-        item.append(lettering(doc, name, 14, NAVY), lettering(doc, about, 11.5, MUTED));
+        item.append(
+          oneLine(lettering(doc, name, 14, NAVY)),
+          oneLine(lettering(doc, about, 11.5, MUTED)),
+        );
         item.addEventListener('mouseenter', () => css(item, { background: TINT_HOVER }));
         item.addEventListener('mouseleave', () => css(item, { background: TINT }));
         const drawn: Watched = { el: item, box: null, since: 0 };

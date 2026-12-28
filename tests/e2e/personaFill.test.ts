@@ -371,3 +371,85 @@ test('with no identity yet, ID writes nothing and says to create one', async ({
   await expect(value(page, 'first-name')).toHaveValue('');
   expect(await ledger(setup)).toEqual([]);
 });
+
+// Measures the two drawn lines of every menu row, through the closed shadow root.
+async function menuRows(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    type Node = {
+      nodeId: number;
+      nodeName: string;
+      attributes?: string[];
+      children?: Node[];
+      shadowRoots?: Node[];
+    };
+    const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+    const items: Node[] = [];
+    const walk = (node: Node) => {
+      if (node.nodeName === 'BUTTON' && node.attributes?.includes('menuitem')) items.push(node);
+      for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) walk(child);
+    };
+    walk(root);
+    return await Promise.all(
+      items.map(async ({ nodeId }) => {
+        const { object } = await cdp.send('DOM.resolveNode', { nodeId });
+        const { result } = await cdp.send('Runtime.callFunctionOn', {
+          objectId: object.objectId as string,
+          returnByValue: true,
+          functionDeclaration: `function () {
+            const row = this.getBoundingClientRect();
+            return {
+              label: this.getAttribute('aria-label'),
+              about: this.getAttribute('aria-description'),
+              height: row.height,
+              lines: [...this.children].map((line) => {
+                const shown = line.lastElementChild;
+                const box = shown.getBoundingClientRect();
+                return {
+                  height: box.height,
+                  inside: box.top >= row.top && box.bottom <= row.bottom && box.right <= row.right,
+                  cut: shown.scrollWidth > shown.clientWidth,
+                };
+              }),
+            };
+          }`,
+        });
+        return result.value as {
+          label: string;
+          about: string;
+          height: number;
+          lines: { height: number; inside: boolean; cut: boolean }[];
+        };
+      }),
+    );
+  } finally {
+    await cdp.detach();
+  }
+}
+
+test('a long identity name is cut to one line in the menu, and kept whole for readers', async ({
+  context,
+  extensionId,
+}) => {
+  const setup = await setUp(context, extensionId);
+  const name = 'Shopping under another name '.repeat(4).slice(0, 100).trim();
+  const long = await createPersona(setup, name);
+  await send(setup, 'SET_DEFAULT_PERSONA', { id: long.id });
+  const page = await openSite(context, setup);
+  await expect.poll(() => accessibleNames(page)).toContain('Fill with ID Firewall');
+  await page.waitForTimeout(SETTLE_MS);
+
+  const { button } = await fieldMenu(page, 'first-name');
+  await page.mouse.click(...center(button));
+  await expect.poll(() => menuRows(page)).toHaveLength(2);
+  const [generated, id] = await menuRows(page);
+  expect(id?.about).toBe(name);
+  expect(id?.height).toBe(generated?.height);
+  expect(id?.lines.map((line) => line.cut)).toEqual([false, true]);
+  // The other descriptions still fit whole.
+  expect(generated?.lines.map((line) => line.cut)).toEqual([false, false]);
+  for (const line of [...(generated?.lines ?? []), ...(id?.lines ?? [])]) {
+    expect(line.inside).toBe(true);
+    expect(line.height).toBeLessThan(20);
+  }
+});

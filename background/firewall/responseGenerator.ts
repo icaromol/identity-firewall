@@ -1,7 +1,9 @@
 import type { SelectOption } from '../../shared/messages';
 import type { CanonicalOrigin } from '../../shared/origin';
+import { BRAZIL_STATE_NAMES } from '../../shared/persona/br';
 import type {
   Persona,
+  PersonaCountry,
   PersonalData,
   PersonalDataFieldName,
   ResponseType,
@@ -43,6 +45,25 @@ function optionFor(
     (o) => normalized(fieldType, o.value) === wanted || normalized(fieldType, o.label) === wanted,
   );
   return option?.value ?? null;
+}
+
+const COUNTRY_LANGUAGE: Record<PersonaCountry, string> = {
+  BR: 'pt',
+  DE: 'de',
+  FR: 'fr',
+  GB: 'en',
+  US: 'en',
+};
+const OTHER_CODES: Partial<Record<PersonaCountry, string>> = { GB: 'UK', US: 'USA' };
+
+// The ways a list may write a value of an identity, the stored one first.
+function spellings(part: PersonalDataFieldName, value: string, country: PersonaCountry): string[] {
+  if (part === 'state' && country === 'BR') return [value, BRAZIL_STATE_NAMES[value] ?? ''];
+  if (part !== 'country') return [value];
+  const names = ['en', 'pt', COUNTRY_LANGUAGE[country]].map(
+    (language) => new Intl.DisplayNames(language, { type: 'region' }).of(country) ?? '',
+  );
+  return [value, ...names, country, OTHER_CODES[country] ?? ''];
 }
 
 /** A custom field's value for a field: a dropdown takes the option it names, if any. */
@@ -122,7 +143,13 @@ export async function generatePersonaValue(
   const values = await Promise.all(
     parts.map((part) => {
       const value = own[part];
-      const chosen = value && field.options ? optionFor(part, value, field.options) : value;
+      const { options } = field;
+      const chosen =
+        value && options
+          ? spellings(part, value, persona.country)
+              .map((spelling) => optionFor(part, spelling, options))
+              .find((option) => option !== null)
+          : value;
       if (!chosen) return generateSyntheticValue(part, origin, rootSecret, salt, field.options);
       fromPersona.push(part);
       return chosen;

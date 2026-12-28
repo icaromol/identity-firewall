@@ -202,10 +202,14 @@ const CLEARED_ALL =
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
   const what = origin === null ? 'all records of every site' : `all records of ${origin}`;
-  const kept = origin === null ? `${KEPT} ${CLEARED_ALL}` : KEPT_SITE;
+  const kept =
+    origin === null ? `Every identity is deleted too. ${KEPT} ${CLEARED_ALL}` : KEPT_SITE;
   const question = `Delete ${what}?\n\nThis removes the disclosure ledger and the history of forms sent. ${kept}\n\n${LOCAL_ONLY}`;
   if (!window.confirm(question)) return;
-  if (await allSitesLedger.deleteRecords(origin)) toast.push('Records deleted.', 'success');
+  if (!(await allSitesLedger.deleteRecords(origin))) return;
+  toast.push('Records deleted.', 'success');
+  // Not fetchPersonalDataTab(): it would drop an unsaved edit of the profile form.
+  if (origin === null) await personalData.fetchPersonalData();
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.

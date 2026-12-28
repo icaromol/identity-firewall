@@ -90,11 +90,11 @@ export const landing = {
       ],
       menu: [
         'Buttons beside the fields offer only an alias, a generated value or an identity, never your real data.',
-        'Sign-up form with a mask button beside each field and the e-mail menu open, offering Generated.',
+        'Sign-up form with a mask button beside each field and the e-mail menu open, offering Generated and ID.',
       ],
       dashboard: [
         'Dashboard: who knows what about you.',
-        'Dashboard showing, for one test site, three fields filled with generated values and nothing for the phone.',
+        'Dashboard with the tabs Who knows what, Personal data, Identities, Backup and Settings, showing, for one test site, three fields filled with generated values and nothing for the phone.',
       ],
     },
     installTitle: 'Install from source',
@@ -119,7 +119,7 @@ export const landing = {
       ],
       [
         'A page can tell the extension is installed',
-        'by the buttons it draws. A page built for it can also trick you into clicking one, which writes an alias, a generated value or an identity's values, never a real one.',
+        'by the buttons it draws. A page built for it can also trick you into clicking one, which writes an alias, a generated value or the values of an identity, never a real one.',
       ],
       [
         'It does not see every form.',
@@ -198,11 +198,11 @@ export const landing = {
       ],
       menu: [
         'Os botões ao lado dos campos só oferecem alias, valor gerado ou uma identidade, nunca seu dado real.',
-        'Formulário de cadastro com um botão de máscara ao lado de cada campo e o menu do e-mail aberto, oferecendo Generated (gerado).',
+        'Formulário de cadastro com um botão de máscara ao lado de cada campo e o menu do e-mail aberto, oferecendo Generated (gerado) e ID (uma identidade).',
       ],
       dashboard: [
         'Painel: quem sabe o quê sobre você.',
-        'Painel mostrando, para um site de teste, três campos preenchidos com valores gerados e nada no telefone.',
+        'Painel com as abas Who knows what (quem sabe o quê), Personal data (dados pessoais), Identities (identidades), Backup e Settings (ajustes), mostrando, para um site de teste, três campos preenchidos com valores gerados e nada no telefone.',
       ],
     },
     installTitle: 'Instalar a partir do código',

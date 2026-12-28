@@ -72,6 +72,18 @@ const places: Place[] = [
   block('60165-121', 'Avenida Beira Mar', 'Mucuripe', 'Fortaleza', 'CE', '85'),
 ];
 
+/** The name of each state in `places`, for lists that do not use the initials. */
+export const BRAZIL_STATE_NAMES: Record<string, string> = {
+  BA: 'Bahia',
+  CE: 'Ceará',
+  MG: 'Minas Gerais',
+  PE: 'Pernambuco',
+  PR: 'Paraná',
+  RJ: 'Rio de Janeiro',
+  RS: 'Rio Grande do Sul',
+  SP: 'São Paulo',
+};
+
 export const brazil: CountrySheet = {
   country: 'Brazil',
   names: {

@@ -218,7 +218,10 @@ frame.
   real value fills the option that matches your value (by its value or its text, ignoring
   case and accents; "male" and "masculino" count as the same) and nothing when none
   matches. A synthetic value picks one of the options, the same one every time for a
-  site. Only the first 400 options of a dropdown are looked at.
+  site. ID takes the option that matches the identity's value (a country also by its code
+  or its name in English, Portuguese or the country's own language; a Brazilian state also
+  by its name); when the list offers none, a generated option is filled and recorded as
+  Generated, so it may not agree with the rest of the identity. Only the first 400 options of a dropdown are looked at.
 
 ## Safe Mode is incomplete
 
