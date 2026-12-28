@@ -118,12 +118,16 @@ test('lists what will be and was filled, then records the sent labels and no val
 
   // 2. Filled on load, without a click.
   const filled = popup.getByTestId('auto-filled').getByRole('listitem');
-  await expect(filled).toHaveText(['Work email (Fake)', 'Phone number (Fake)']);
+  await expect(filled).toHaveText(['Work email (Generated)', 'Phone number (Generated)']);
 
   // 1. Before the click: one row per field with its answer, and their count.
   const rows = popup.getByTestId('request-field');
   await expect(rows).toContainText(['Full name', 'Work email', 'Phone number']);
-  await expect(rows.locator('select option:checked')).toHaveText(['Real', 'Fake', 'Fake']);
+  await expect(rows.locator('select option:checked')).toHaveText([
+    'Real',
+    'Generated',
+    'Generated',
+  ]);
   await expect(popup.getByRole('button', { name: 'Fill 3 fields' })).toBeVisible();
   // The secondary actions wait under "More options".
   const denyOptional = popup.getByRole('button', { name: 'Deny optional fields' });
@@ -196,7 +200,7 @@ test('the fill button counts the answers; denying the optional fields spares the
     const chosen = answers.locator('option:checked');
     const button = popup.getByRole('button', { name: FILL_BUTTON });
 
-    await expect(chosen).toHaveText(['Real', 'Fake', 'Fake']);
+    await expect(chosen).toHaveText(['Real', 'Generated', 'Generated']);
     await expect(button).toHaveText('Fill 3 fields');
     await answers.nth(2).selectOption({ label: 'Nothing' });
     await expect(button).toHaveText('Fill 2 fields');
@@ -205,7 +209,7 @@ test('the fill button counts the answers; denying the optional fields spares the
     await answers.nth(0).selectOption({ label: 'Nothing' });
     await expect(button).toHaveText('Fill nothing');
 
-    for (const [index, label] of ['Real', 'Fake', 'Fake'].entries()) {
+    for (const [index, label] of ['Real', 'Generated', 'Generated'].entries()) {
       await answers.nth(index).selectOption({ label });
     }
     await popup.getByText('More options').click();

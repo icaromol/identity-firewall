@@ -36,8 +36,8 @@ export interface AutoApplyResult {
   // fields below are meaningless in that case.
   fullyResolved: boolean;
   askCount: number;
-  // Real values, and aliases still to be created, held back until the user
-  // clicks Submit in the popup.
+  // Real values, identities, and aliases still to be created, held back until
+  // the user clicks.
   pendingClickCount: number;
   fills: PlannedFill[];
   requestedFields: PersonalDataFieldName[];
@@ -164,6 +164,12 @@ export async function computeAutoApply(
     if (responseType === 'alias' && r.field.fieldType === 'email') {
       if (siteAlias === null) pendingClickCount++;
       else fills.push({ key: r.key, fieldTypes: ['email'], responseType, value: siteAlias });
+      continue;
+    }
+
+    // An identity is filled from the popup or the buttons in the page, never on load.
+    if (responseType === 'persona') {
+      pendingClickCount++;
       continue;
     }
 

@@ -119,9 +119,32 @@ describe('one card per site', () => {
     const [site] = summarizeExposure(ledger, []);
     expect(summaryChips(site?.records ?? [])).toEqual([
       { label: 'Alias', fields: 'e-mail' },
-      { label: 'Fake', fields: 'first name, last name' },
+      { label: 'Generated', fields: 'first name, last name' },
       { label: 'Nothing', fields: 'phone' },
     ]);
+  });
+
+  it('names the identity a site was given, as made-up data', () => {
+    const given: PrivacyLedgerEntry = {
+      origin: 'https://shop.example',
+      at: 2,
+      requestedFields: ['phone'],
+      disclosedFields: { phone: 'persona' },
+      deniedFields: [],
+      personas: { phone: { id: 'p1', name: 'Shopping' } },
+      authorizationMethod: null,
+    };
+    const [site] = summarizeExposure([...ledger, given], []);
+    expect(summaryChips(site?.records ?? [])).toEqual([
+      { label: 'Alias', fields: 'e-mail' },
+      { label: 'ID "Shopping"', fields: 'phone' },
+      { label: 'Generated', fields: 'first name, last name' },
+    ]);
+    expect(site?.records.find((r) => r.type === 'phone')).toMatchObject({
+      persona: 'Shopping',
+      fake: true,
+      real: false,
+    });
   });
 
   it('puts real data first, even when the site also got a fake one', () => {

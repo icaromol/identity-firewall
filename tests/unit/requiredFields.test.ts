@@ -229,6 +229,8 @@ function openPopup(
     defaultActions: defaults,
     isHighTrustOrigin,
     aliasReady: false,
+    personas: [],
+    personaIds: {},
   });
   const decisions = form.fields.map((field, index) =>
     store.getDecision(form.formIndex, getFieldKey(field, index)),
@@ -249,6 +251,16 @@ describe('a required field with a known type never starts on Deny', () => {
         'synthetic',
         'alias',
         'synthetic',
+        'deny',
+        undefined,
+      ],
+      persona: [
+        'persona',
+        'persona',
+        'persona',
+        'persona',
+        'persona',
+        'persona',
         'deny',
         undefined,
       ],

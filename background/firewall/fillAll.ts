@@ -1,7 +1,8 @@
 // The "Fill with ID Firewall" button at the top of a form (ADR-030). It writes
 // what the popup would have preselected for each field -- the Policy Engine's
 // answer, then the default behaviour -- except real data, which it never
-// writes. Custom fields stay in the popup.
+// writes. Custom fields stay in the popup. Fields answered with ID take the
+// site's or the default identity, or wait for the user to pick one.
 
 import type { Browser } from 'wxt/browser';
 import { getFieldKey } from '../../shared/fieldKey';
@@ -23,6 +24,7 @@ import { readVaultIndex } from '../vault/storage';
 import { classifyForm } from './classifier';
 import { loadPolicyContext, planFills } from './handler';
 import { senderTab } from './inPage';
+import { personaIdFor, sitePersonaId } from './personaChoice';
 import { availableResponses } from './responseAvailability';
 
 type PolicyContext = Awaited<ReturnType<typeof loadPolicyContext>>;
@@ -84,12 +86,27 @@ export async function handleInPageFillAll(
   ]);
   const form = classifyForm(message.payload.form);
   const decisions: Record<string, ResponseType> = {};
+  const personaIds: Record<string, string> = {};
   const realKeys = new Set<string>();
+  const site = sitePersonaId(origin, index.privacyLedger, personalData);
+  let choosePersona = false;
   form.fields.forEach((field, i) => {
+    const key = getFieldKey(field, i);
     const response = preselected(origin, field, policy);
-    if (response === 'real') realKeys.add(getFieldKey(field, i));
-    else if (response) decisions[getFieldKey(field, i)] = response;
+    if (response === 'real') realKeys.add(key);
+    else if (response) decisions[key] = response;
+    if (response !== 'persona' || !field.fieldType) return;
+    const recognized = { ...field, fieldType: field.fieldType };
+    const personaId =
+      personaIdFor(origin, recognized, index.policies, site, personalData) ??
+      message.payload.personaId;
+    if (personaId) personaIds[key] = personaId;
+    else choosePersona = true;
   });
+  // One identity per form: nothing is filled until the user picks it.
+  if (choosePersona) {
+    return { filled: [], failed: [], useIcon: [], byHand: [], choosePersona };
+  }
 
   const plan = await planFills(
     origin,
@@ -97,8 +114,9 @@ export async function handleInPageFillAll(
     decisions,
     personalData,
     siteSecret(index, origin),
+    personaIds,
   );
-  const { values, disclosedFields, customFields } = await relayAutofill(
+  const { values, disclosedFields, customFields, personas } = await relayAutofill(
     tabId,
     form.formIndex,
     plan.fills,
@@ -111,6 +129,7 @@ export async function handleInPageFillAll(
     disclosedFields,
     plan.deniedFields,
     customFields,
+    personas,
   );
 
   const filled: string[] = [];

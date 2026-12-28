@@ -94,7 +94,7 @@ describe('one answer per field', () => {
     const store = useFirewallStore();
     const [street, address] = store.forms[0]?.fields ?? [];
     if (!street || !address) throw new Error('fields missing');
-    expect(store.responsesFor(0, street, 0)).toEqual(['synthetic', 'deny']);
-    expect(store.responsesFor(0, address, 1)).toEqual(['real', 'synthetic', 'deny']);
+    expect(store.responsesFor(0, street, 0)).toEqual(['synthetic', 'persona', 'deny']);
+    expect(store.responsesFor(0, address, 1)).toEqual(['real', 'synthetic', 'persona', 'deny']);
   });
 });

@@ -9,6 +9,7 @@
 import { normalizeOrigin } from '../../shared/origin';
 import type { PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
 import { updateVaultIndex } from '../vault/storage';
+import type { FilledResult } from './relayAutofill';
 
 export async function recordDisclosure(
   origin: string,
@@ -16,6 +17,7 @@ export async function recordDisclosure(
   disclosedFields: Partial<Record<PersonalDataFieldName, ResponseType>>,
   deniedFields: PersonalDataFieldName[],
   customFields: string[] = [],
+  personas: FilledResult['personas'] = {},
 ): Promise<void> {
   const site = normalizeOrigin(origin);
   await updateVaultIndex((draft) => ({
@@ -33,6 +35,7 @@ export async function recordDisclosure(
         disclosedFields,
         deniedFields,
         ...(customFields.length > 0 && { customFields }),
+        ...(Object.keys(personas).length > 0 && { personas }),
         authorizationMethod: null,
       },
     ],

@@ -7,6 +7,7 @@ import {
   setPolicy,
 } from '../../background/policy/storage';
 import { handleRuntimeMessage } from '../../background/router/dispatch';
+import { createPersona, setDefaultPersona } from '../../background/vault/personalData/personas';
 import { setPersonalData } from '../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../background/vault/setup';
 import { clearCachedUnlockKey, readVaultIndex } from '../../background/vault/storage';
@@ -95,6 +96,53 @@ describe('IN_PAGE_FILL_ALL', () => {
       byHand: ['National ID', 'Favourite colour'],
     });
     expect((await readVaultIndex()).privacyLedger[0]?.disclosedFields).toEqual({});
+  });
+
+  it('waits for the user to pick the identity, then fills every ID field from it', async () => {
+    await setDefaultBehaviour('persona');
+    const { personas = [] } = await createPersona('Shopping', 'US');
+    const persona = personas[0];
+    if (!persona) throw new Error('no identity');
+    const relay = contentWritesAll();
+
+    expect(await fillAll()).toEqual({
+      filled: [],
+      failed: [],
+      useIcon: [],
+      byHand: [],
+      choosePersona: true,
+    });
+    expect(relay).not.toHaveBeenCalled();
+
+    const picked = message();
+    const reply = await handleInPageFillAll(
+      { ...picked, payload: { ...picked.payload, personaId: persona.id } },
+      ctx,
+    );
+    expect(reply.filled).toEqual(['First name', 'Last name', 'National ID']);
+    expect(sentValues(relay)).toMatchObject({
+      '0:first-name': persona.values.firstName,
+      '1:last-name': persona.values.lastName,
+    });
+    const [entry] = (await readVaultIndex()).privacyLedger;
+    expect(entry?.disclosedFields).toEqual({
+      firstName: 'persona',
+      lastName: 'persona',
+      nationalId: 'synthetic',
+    });
+    expect(entry?.personas?.firstName).toEqual({ id: persona.id, name: 'Shopping' });
+  });
+
+  it('uses the default identity at once', async () => {
+    await setDefaultBehaviour('persona');
+    const { personas = [] } = await createPersona('Shopping', 'US');
+    const persona = personas[0];
+    if (!persona) throw new Error('no identity');
+    await setDefaultPersona(persona.id);
+    const relay = contentWritesAll();
+
+    expect((await fillAll()).choosePersona).toBeUndefined();
+    expect(sentValues(relay)['0:first-name']).toBe(persona.values.firstName);
   });
 
   it('writes the fake answers and leaves empty the one a rule says is real', async () => {

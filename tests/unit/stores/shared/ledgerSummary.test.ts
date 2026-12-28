@@ -7,8 +7,28 @@ describe('summarizeLedgerEntries', () => {
     expect(summarizeLedgerEntries([])).toEqual({
       disclosed: new Map(),
       denied: new Set(),
+      personas: new Map(),
       lastAccess: null,
     });
+  });
+
+  it('keeps the name of the identity a field was last filled from', () => {
+    const entry = (at: number, fields: Partial<PrivacyLedgerEntry>): PrivacyLedgerEntry => ({
+      origin: 'https://example.com',
+      at,
+      requestedFields: ['firstName'],
+      disclosedFields: {},
+      deniedFields: [],
+      authorizationMethod: null,
+      ...fields,
+    });
+    const given = entry(1000, {
+      disclosedFields: { firstName: 'persona' },
+      personas: { firstName: { id: 'p1', name: 'Shopping' } },
+    });
+    expect(summarizeLedgerEntries([given]).personas.get('firstName')).toBe('Shopping');
+    const later = entry(2000, { disclosedFields: { firstName: 'synthetic' } });
+    expect(summarizeLedgerEntries([given, later]).personas.has('firstName')).toBe(false);
   });
 
   it('a later denial clears an earlier disclosure of the same field', () => {

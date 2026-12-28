@@ -152,7 +152,7 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
           p.fieldType === other.field &&
           (p.scope.kind === 'origin' ? p.scope.origin : null) === other.origin,
       );
-      return rule ? { ...other, value: rule.action } : null;
+      return rule ? { ...other, value: rule.action, personaId: rule.personaId } : null;
     }
     case 'identity':
       return { ...other, value: index.siteRoots?.[other.origin] ?? defaultRoot(snapshot) };

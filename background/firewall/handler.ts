@@ -24,8 +24,16 @@ import { assertTabShowsOrigin } from '../tabOriginGuard';
 import { getPersonalData } from '../vault/personalData/storage';
 import { getCachedUnlockKey, readVaultIndex, VaultLockedError } from '../vault/storage';
 import { partsOf, withCustomFields } from './classifier';
+import { personaIdFor, personaRefs, sitePersonaId } from './personaChoice';
 import { availableCustomResponses, availableResponses } from './responseAvailability';
-import { customFieldValue, disclosedParts, generateResponseValue } from './responseGenerator';
+import {
+  customFieldValue,
+  disclosedParts,
+  generatePersonaValue,
+  generateResponseValue,
+} from './responseGenerator';
+
+export const NO_PERSONA = 'Choose the identity to fill the fields answered with ID.';
 
 export async function loadPolicyContext() {
   const index = await readVaultIndex();
@@ -39,6 +47,7 @@ export async function loadPolicyContext() {
       getAutoSafeModeReason(origin) !== null || normalizedHighTrust.has(normalizeOrigin(origin)),
     // ADR-016's Synthetic derivation needs this, per site (ADR-024).
     siteSecret: (origin: string) => siteSecret(index, normalizeOrigin(origin)),
+    privacyLedger: index.privacyLedger,
   };
 }
 
@@ -49,16 +58,29 @@ function computeFieldAnswers(
   forms: ClassifiedForm[],
   personalData: PersonalData,
   policyContext: Awaited<ReturnType<typeof loadPolicyContext>>,
-): Pick<PendingRequest, 'availableResponses' | 'resolvedActions' | 'defaultActions'> {
+): Pick<
+  PendingRequest,
+  'availableResponses' | 'resolvedActions' | 'defaultActions' | 'personaIds'
+> {
   const availableResponsesByKey: PendingRequest['availableResponses'] = {};
   const resolvedActions: PendingRequest['resolvedActions'] = {};
   const defaultActions: PendingRequest['defaultActions'] = {};
+  const personaIds: PendingRequest['personaIds'] = {};
   const isHighTrust = policyContext.isHighTrustOrigin(origin);
+  const site = sitePersonaId(origin, policyContext.privacyLedger, personalData);
   for (const form of forms) {
     for (const [index, field] of form.fields.entries()) {
       if (!field.fieldType) continue;
       const key = getPendingKey(form.formIndex, getFieldKey(field, index));
       const recognized = { ...field, fieldType: field.fieldType };
+      const personaId = personaIdFor(
+        origin,
+        recognized,
+        policyContext.policies,
+        site,
+        personalData,
+      );
+      if (personaId) personaIds[key] = personaId;
       const hasRealValue = disclosedParts(recognized, 'real', personalData).length > 0;
       const available = availableResponses(field.fieldType, hasRealValue);
       availableResponsesByKey[key] = available;
@@ -92,7 +114,12 @@ function computeFieldAnswers(
       if (preselected) defaultActions[key] = preselected;
     }
   }
-  return { availableResponses: availableResponsesByKey, resolvedActions, defaultActions };
+  return {
+    availableResponses: availableResponsesByKey,
+    resolvedActions,
+    defaultActions,
+    personaIds,
+  };
 }
 
 function computeAvailableCustomResponses(
@@ -148,6 +175,7 @@ export async function handleGetPendingRequest(
     aliasReady:
       (await aliasStatus(policyContext.aliasProviderConfig)).connected ||
       (await findSiteAlias(normalizeOrigin(message.payload.origin))) !== null,
+    personas: personaRefs(personalData),
   };
 }
 
@@ -202,6 +230,7 @@ export async function handleSubmitFieldDecisions(
     decisions,
     personalData,
     policyContext.siteSecret(origin),
+    message.payload.personaIds ?? {},
   );
 
   // Creating an alias takes a network round trip; the tab may have moved on.
@@ -215,8 +244,16 @@ export async function handleSubmitFieldDecisions(
     values: resolvedValues,
     disclosedFields,
     customFields,
+    personas,
   } = await relayAutofill(tabId, formIndex, fills, true, normalizeOrigin(origin));
-  await recordDisclosure(origin, requestedFields, disclosedFields, deniedFields, customFields);
+  await recordDisclosure(
+    origin,
+    requestedFields,
+    disclosedFields,
+    deniedFields,
+    customFields,
+    personas,
+  );
   log('info', 'Identity Firewall: firewall applied field decisions', {
     origin,
     formIndex,
@@ -230,7 +267,8 @@ export async function handleSubmitFieldDecisions(
 /**
  * Works out the value of each decided field, for the popup's Submit and for a
  * button beside a field. A recognised field without a decision, or denied,
- * counts as denied. Throws on a response the field does not offer.
+ * counts as denied. Throws on a response the field does not offer, and on a
+ * field answered with ID without an identity of `personaIds`.
  */
 export async function planFills(
   origin: string,
@@ -238,6 +276,7 @@ export async function planFills(
   decisions: Record<string, ResponseType>,
   personalData: PersonalData,
   own: SiteSecret,
+  personaIds: Record<string, string> = {},
 ): Promise<{
   fills: PlannedFill[];
   requestedFields: PersonalDataFieldName[];
@@ -302,6 +341,42 @@ export async function planFills(
       throw new Error(
         `Response type "${responseType}" is not allowed for field "${key}" (fieldType "${field.fieldType}")`,
       );
+    }
+
+    if (responseType === 'persona') {
+      const persona = personalData.personas?.find((p) => p.id === personaIds[key]);
+      if (!persona) throw new Error(NO_PERSONA);
+      const { value, fromPersona } = await generatePersonaValue(
+        recognized,
+        persona,
+        normalizeOrigin(origin),
+        own.rootSecret,
+        own.salt,
+      );
+      // Never the value, nor the identity's name: see the log call below.
+      log('debug', 'Identity Firewall: firewall resolved a field decision', {
+        origin,
+        fieldType: field.fieldType,
+        responseType,
+        disclosed: value !== null,
+      });
+      if (value === null) {
+        deniedFields.push(...parts);
+        continue;
+      }
+      // An identity that has none of the parts gave nothing: it is a generated value.
+      fills.push({
+        key,
+        fieldTypes: parts,
+        value,
+        ...(fromPersona.length > 0
+          ? {
+              responseType,
+              persona: { id: persona.id, name: persona.name, parts: fromPersona },
+            }
+          : { responseType: 'synthetic' }),
+      });
+      continue;
     }
 
     // This handler is the user's click, the one place an alias may be created.

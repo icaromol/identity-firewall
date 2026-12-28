@@ -3,7 +3,9 @@
 // does not reach it and the page's scripts cannot read or click it. The menu
 // never holds a value: a choice asks background, which checks this tab and
 // origin and sends the one chosen value back through AUTOFILL_FIELDS. Real
-// data is never offered or written from here: that is the popup's.
+// data is never offered or written from here: that is the popup's. The names
+// of the identities exist only in the closed root, which looks the same
+// however many there are.
 
 import { browser } from 'wxt/browser';
 import LABEL from '../brand/identity-firewall-fill-label.svg?raw';
@@ -23,6 +25,7 @@ import type {
 } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
 import { RESPONSE_LABELS } from '../shared/plainLabels';
+import type { PersonaRef } from '../shared/vault-schema';
 import {
   type DetectableFieldElement,
   extractForms,
@@ -52,9 +55,21 @@ import { isVisible, native } from './visibility';
 export const STABLE_MS = 500;
 const REFRESH_MS = 500;
 
-export const CHOICE_TEXT: Record<InPageChoice, { name: string; about: string }> = {
+type Text = { name: string; about: string };
+
+export const CHOICE_TEXT: Record<InPageChoice, Text> = {
   alias: { name: RESPONSE_LABELS.alias, about: 'Forwards to your own inbox' },
   synthetic: { name: RESPONSE_LABELS.synthetic, about: 'Made-up value, just for this site' },
+  persona: { name: RESPONSE_LABELS.persona, about: 'Pick one of your identities' },
+};
+// The picker has the same two rows however many identities there are, so its
+// shape tells the page nothing about them.
+export const PICK_HEADING = 'Which identity?';
+export const PICK_ABOUT = 'Fill with this identity';
+export const NEXT_TEXT: Text = { name: 'Another identity', about: 'Shows the next one' };
+export const NO_PERSONA_TEXT: Text = {
+  name: 'No identity yet',
+  about: 'Create one in the Dashboard',
 };
 export const LOCKED_TEXT =
   'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.';
@@ -104,6 +119,11 @@ interface OpenMenu {
   owner: Tracked;
   // The heading and the choices.
   watched: Watched[];
+}
+
+// A row of the menu, and what a click that passed every check does.
+interface Item extends Text {
+  pick: () => void;
 }
 
 // Inline and !important: no page rule can win, and no style-src policy applies.
@@ -242,6 +262,7 @@ export function installInPageButtons(
   let shadow: ShadowRoot | null = null;
   let hostStyle: string | null = null;
   let menu: OpenMenu | null = null;
+  let personas: PersonaRef[] = [];
   let frame = 0;
   let refreshes = 0;
 
@@ -295,12 +316,15 @@ export function installInPageButtons(
   async function ask(formIndex?: number): Promise<GetInPageFieldsResponse | null> {
     const all = extractForms(doc);
     const forms = formIndex === undefined ? all : all.filter((f) => f.formIndex === formIndex);
-    if (forms.length === 0) return { vault: 'missing', fields: [] };
+    if (forms.length === 0) return { vault: 'missing', fields: [], personas: [] };
     const reply = await send({
       type: 'GET_IN_PAGE_FIELDS',
       payload: { origin: origin(), forms },
     }).catch(() => null);
-    return reply?.ok ? (reply.data as GetInPageFieldsResponse) : null;
+    if (!reply?.ok) return null;
+    const state = reply.data as GetInPageFieldsResponse;
+    personas = state.personas;
+    return state;
   }
 
   async function refresh(): Promise<void> {
@@ -421,8 +445,8 @@ export function installInPageButtons(
     frame = view?.requestAnimationFrame(place) ?? 0;
   }
 
-  // `field` names the data and lists its choices; without it, only `lines`.
-  function openMenu(t: Tracked, field: InPageField | null, ...lines: string[]): void {
+  // `title` names what the rows would fill; without it, only `lines`.
+  function openMenu(t: Tracked, title: string | null, items: Item[], ...lines: string[]): void {
     closeMenu();
     if (!t.box || !view) return;
     const el = doc.createElement('div');
@@ -455,15 +479,14 @@ export function installInPageButtons(
     });
     const mark = drawing(doc, MARK);
     css(mark, { width: '16px', height: '16px' });
-    heading.append(mark, lettering(doc, field?.name ?? 'Identity Firewall', 12, MUTED));
+    heading.append(mark, lettering(doc, title ?? 'Identity Firewall', 12, MUTED));
     el.append(heading);
     // The heading, then the choices: their boxes are known once the menu is placed.
     const watched: Watched[] = [];
-    if (field) {
+    if (title !== null) {
       const named: Watched = { el: heading, box: null, since: 0 };
       watched.push(named);
-      field.choices.forEach((choice) => {
-        const { name, about } = CHOICE_TEXT[choice];
+      items.forEach(({ name, about, pick }) => {
         const item = doc.createElement('button');
         item.type = 'button';
         item.setAttribute('role', 'menuitem');
@@ -490,10 +513,11 @@ export function installInPageButtons(
         item.addEventListener('mouseleave', () => css(item, { background: TINT }));
         const drawn: Watched = { el: item, box: null, since: 0 };
         watched.push(drawn);
-        item.addEventListener(
-          'click',
-          (event) => void onChoice(t, field.data, choice, [named, drawn], event),
-        );
+        item.addEventListener('click', (event) => {
+          if (!event.isTrusted || menu?.owner !== t) return;
+          follow(t);
+          if (menu?.owner === t && [t, named, drawn].every(isSteady)) pick();
+        });
         el.append(item);
       });
     }
@@ -530,12 +554,43 @@ export function installInPageButtons(
     const state = at && (await ask(at.formIndex));
     if (!at || !state) return;
     if (state.vault === 'locked') {
-      openMenu(t, null, LOCKED_TEXT);
+      openMenu(t, null, [], LOCKED_TEXT);
       return;
     }
     const field = state.fields.find((f) => f.formIndex === at.formIndex && f.key === at.key);
-    if (field) openMenu(t, field);
+    if (field) openFieldMenu(t, field);
     else void refresh();
+  }
+
+  // With an identity known, ID fills from it and names it; otherwise it asks which.
+  function openFieldMenu(t: Tracked, field: InPageField): void {
+    const items = field.choices.map((choice): Item => {
+      if (choice !== 'persona') {
+        return { ...CHOICE_TEXT[choice], pick: () => void fillField(t, field.data, choice) };
+      }
+      const known = personas.find((p) => p.id === field.personaId);
+      if (!known) {
+        const use = (id: string) => void fillField(t, field.data, choice, id);
+        return { ...CHOICE_TEXT.persona, pick: () => pickPersona(t, field.name, use) };
+      }
+      return {
+        name: CHOICE_TEXT.persona.name,
+        about: known.name,
+        pick: () => void fillField(t, field.data, choice, known.id),
+      };
+    });
+    openMenu(t, field.name, items);
+  }
+
+  // One identity at a time, and a row that shows the next one.
+  function pickPersona(t: Tracked, title: string, use: (id: string) => void, at = 0): void {
+    const persona = personas[at % personas.length];
+    openMenu(t, title, [
+      persona
+        ? { name: persona.name, about: PICK_ABOUT, pick: () => use(persona.id) }
+        : { ...NO_PERSONA_TEXT, pick: closeMenu },
+      { ...NEXT_TEXT, pick: () => pickPersona(t, title, use, at + 1) },
+    ]);
   }
 
   // One click fills the whole form, so the protections are the button's own:
@@ -553,16 +608,22 @@ export function installInPageButtons(
     const state = formIndex === -1 ? null : await ask(formIndex);
     if (!state) return;
     if (state.vault === 'locked') {
-      openMenu(t, null, LOCKED_TEXT);
+      openMenu(t, null, [], LOCKED_TEXT);
       return;
     }
+    if (!state.fields.some((f) => f.formIndex === formIndex)) {
+      void refresh();
+      return;
+    }
+    await fillForm(t, formIndex);
+  }
+
+  // `personaId`: the identity the user picked for the fields answered with ID.
+  async function fillForm(t: Tracked, formIndex: number, personaId?: string): Promise<void> {
+    closeMenu();
     const form = extractForms(doc)[formIndex];
     // The page may have put another form at this index while background answered.
-    if (
-      doc.forms[formIndex] !== t.anchor ||
-      !form ||
-      !state.fields.some((f) => f.formIndex === formIndex)
-    ) {
+    if (doc.forms[formIndex] !== t.anchor || !form) {
       void refresh();
       return;
     }
@@ -570,43 +631,44 @@ export function installInPageButtons(
     const fields = form.fields.map((field, i) => ({ ...field, settled: settled[i] }));
     const reply = await send({
       type: 'IN_PAGE_FILL_ALL',
-      payload: { origin: origin(), form: { ...form, fields } },
+      payload: { origin: origin(), form: { ...form, fields }, personaId },
     }).catch(() => null);
     if (!reply?.ok) {
-      openMenu(t, null, reply?.error === 'VAULT_LOCKED' ? LOCKED_TEXT : NOT_FILLED_TEXT);
+      openMenu(t, null, [], reply?.error === 'VAULT_LOCKED' ? LOCKED_TEXT : NOT_FILLED_TEXT);
       return;
     }
-    openMenu(t, null, ...report(reply.data as InPageFillAllResponse));
+    const done = reply.data as InPageFillAllResponse;
+    if (done.choosePersona) {
+      pickPersona(t, PICK_HEADING, (id) => void fillForm(t, formIndex, id));
+      return;
+    }
+    openMenu(t, null, [], ...report(done));
   }
 
-  async function onChoice(
+  async function fillField(
     t: Tracked,
     data: string,
     choice: InPageChoice,
-    shown: Watched[],
-    event: MouseEvent,
+    personaId?: string,
   ): Promise<void> {
-    if (!event.isTrusted || menu?.owner !== t) return;
-    follow(t);
-    if (menu?.owner !== t || ![t, ...shown].every(isSteady)) return;
     closeMenu();
     // Checked with the menu gone, which may have covered it.
     const at = locate(t.anchor as DetectableFieldElement);
     const form = at && extractForms(doc)[at.formIndex];
     if (!at || !form || !isVisible(t.anchor)) {
-      openMenu(t, null, NOT_FILLED_TEXT);
+      openMenu(t, null, [], NOT_FILLED_TEXT);
       return;
     }
     const reply = await send({
       type: 'IN_PAGE_FILL',
-      payload: { origin: origin(), form, key: at.key, data, choice },
+      payload: { origin: origin(), form, key: at.key, data, choice, personaId },
     }).catch(() => null);
     if (!reply?.ok) {
-      openMenu(t, null, reply?.error === 'VAULT_LOCKED' ? LOCKED_TEXT : NOT_FILLED_TEXT);
+      openMenu(t, null, [], reply?.error === 'VAULT_LOCKED' ? LOCKED_TEXT : NOT_FILLED_TEXT);
       return;
     }
     const { filled, aliasError } = reply.data as InPageFillResponse;
-    if (!filled) openMenu(t, null, aliasError ? `No alias: ${aliasError}` : NOT_FILLED_TEXT);
+    if (!filled) openMenu(t, null, [], aliasError ? `No alias: ${aliasError}` : NOT_FILLED_TEXT);
   }
 
   doc.addEventListener(

@@ -62,7 +62,8 @@ button, the choice and the field pass the visibility check
   where they are, so which of its fields were recognised, and when you click one. It cannot
   read the menu, which never holds a value. It can remove, move or restyle the buttons, which
   only stops them from working.
-- **No real data from the page.** The buttons offer Alias and Fake only. Real data is written
+- **No real data from the page.** The buttons offer Alias, Generated and ID (an identity's
+  made-up values) only. Real data is written
   from the toolbar button's popup (or, if you turned on "Fill real data automatically", as the
   page loads). The popup lists only the forms found when the page loaded, so a form the page added
   later cannot get your real data from the extension; type it yourself.
@@ -70,8 +71,13 @@ button, the choice and the field pass the visibility check
   once per animation frame and at the click, not what is actually painted, so a page written for
   it can cover a button or a choice with something else and uncover it as your pointer arrives, or
   lay a cover over it that lets the pointer through (`pointer-events: none` or `inert`). Your
-  click then counts. It can write an alias or a fake value, never a real one. The first alias of a
-  site is created on your connected addy.io or SimpleLogin account by that click.
+  click then counts. It can write an alias, a fake value or an identity's values, never a real
+  one. The first alias of a site is created on your connected addy.io or SimpleLogin account by
+  that click.
+- **A page that gets an identity's values learns them.** The names of your identities are drawn
+  only in the closed shadow root, and ID is offered, with the same rows, whether or not you have
+  any, so the page cannot read their list or count. What it receives is the values you chose to
+  write, and two sites given the same identity can link it, as they could a real profile.
 - **A button moved under your pointer.** A click on a button or a menu that moved, changed size,
   was covered or appeared in the last half second is ignored, so clicking right after scrolling
   does nothing. So is every click while the page keeps itself faded. A page that moves a button
@@ -102,8 +108,9 @@ button, the choice and the field pass the visibility check
 buttons beside the fields, with these differences:
 
 - **One click, no menu.** A page that gets the button pressed without you meaning it receives
-  the fake values and aliases your rules and default behaviour would have preselected. It never
-  receives real data this way.
+  the fake values, aliases and identity values your rules and default behaviour would have
+  preselected. It never receives real data this way. Only when a field is answered with ID and no
+  identity is known for the site does a menu ask which identity first.
 - **A field set to Real stays empty.** The panel lists it for you to fill from the toolbar button,
   even if you have saved no value for it, so the page cannot tell which you have saved.
 - **You do not see the answers first.** The panel under the button, the fields themselves and
@@ -193,7 +200,7 @@ frame.
   unlocked, and the "Who knows what" tab does not list them: the Privacy Ledger
   keeps their labels only.
 - **The default behaviour only preselects.** "Default for every field" on the
-  Personal data tab (Alias and fake, Real, Ask or Nothing) sets what the popup starts on for a
+  Personal data tab (Alias and generated, ID, Real, Ask or Nothing) sets what the popup starts on for a
   field no rule answers. It never fills by itself: you still press the fill button. It never
   preselects a real National ID, and does not apply to sites in Safe Mode, which start on
   Nothing, or blank when the form requires the field, nor to optional fields, whose built-in answer is Nothing. A
@@ -278,7 +285,8 @@ profile fields are answered; it does not affect capturing or filling a saved log
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
 - **More in-page interface.** Beside a field there is only the small button and its menu of
-  Alias and Fake, and above a form the button that fills it. Saved logins, masked previews and auto-login are still in the popup
+  Alias, Generated and ID, and above a form the button that fills it. One form is filled from
+  one identity: a different identity per field is not offered yet. Saved logins, masked previews and auto-login are still in the popup
   only, or not built.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
   create them. You can set rules per field type, for all sites.

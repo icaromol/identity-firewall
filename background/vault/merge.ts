@@ -111,7 +111,13 @@ function itemsOf(snapshot: VaultSnapshot, codeKey = codeKeyOf(snapshot.index)): 
   for (const value of personalData.personas ?? []) items.push({ type: 'persona', value });
   for (const rule of index.policies) {
     const origin = rule.scope.kind === 'origin' ? rule.scope.origin : null;
-    items.push({ type: 'rule', origin, field: rule.fieldType, value: rule.action });
+    items.push({
+      type: 'rule',
+      origin,
+      field: rule.fieldType,
+      value: rule.action,
+      ...(rule.personaId && { personaId: rule.personaId }),
+    });
   }
   if (index.aliasProviderConfig.provider !== 'none') {
     items.push({ type: 'aliasProvider', value: index.aliasProviderConfig });
@@ -166,6 +172,9 @@ function sameValue(a: Item, b: Item): boolean {
       x.domain === y.domain &&
       x.baseUrl === y.baseUrl
     );
+  }
+  if (a.type === 'rule' && b.type === 'rule') {
+    return a.value === b.value && a.personaId === b.personaId;
   }
   return a.value === b.value;
 }
@@ -275,7 +284,12 @@ function build(
       const scope = item.origin
         ? ({ kind: 'origin', origin: item.origin } as const)
         : ({ kind: 'global' } as const);
-      policies.push({ scope, fieldType: item.field, action: item.value });
+      policies.push({
+        scope,
+        fieldType: item.field,
+        action: item.value,
+        ...(item.personaId && { personaId: item.personaId }),
+      });
     } else if (!sameRoot(item.value, defaultRoot(base))) {
       siteRoots[item.origin] = item.value;
     }

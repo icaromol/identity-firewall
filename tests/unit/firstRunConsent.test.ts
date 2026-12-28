@@ -147,7 +147,7 @@ describe('first-run consent', () => {
 
     expect(
       await send({ type: 'GET_IN_PAGE_FIELDS', payload: { origin, forms: [form] } }, content),
-    ).toEqual({ ok: true, data: { vault: 'missing', fields: [] } });
+    ).toEqual({ ok: true, data: { vault: 'missing', fields: [], personas: [] } });
     const fill = { origin, form, key: '0:email', data: 'email', choice: 'synthetic' };
     expect(await send({ type: 'IN_PAGE_FILL', payload: fill }, content)).toMatchObject({
       ok: false,

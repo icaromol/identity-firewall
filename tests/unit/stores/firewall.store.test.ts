@@ -274,6 +274,7 @@ describe('useFirewallStore', () => {
         formIndex: 0,
         decisions: { [emailKey]: 'real' },
         customFieldIds: {},
+        personaIds: {},
       },
     });
     expect(store.submitErrors[0]).toBeUndefined();

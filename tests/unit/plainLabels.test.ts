@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHOICE_TEXT } from '../../content/inPageButtons';
-import { fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
+import { answerLabel, fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
 import { PersonalDataFieldNameSchema, ResponseTypeSchema } from '../../shared/vault-schema';
 
 describe('plain labels', () => {
@@ -11,10 +11,16 @@ describe('plain labels', () => {
     expect(RESPONSE_LABELS).toEqual({
       real: 'Real',
       alias: 'Alias',
-      synthetic: 'Fake',
+      synthetic: 'Generated',
+      persona: 'ID',
       deny: 'Nothing',
       ask: 'Ask',
     });
+  });
+
+  it('names the identity an answer came from', () => {
+    expect(answerLabel('persona', 'Shopping')).toBe('ID "Shopping"');
+    expect(answerLabel('synthetic')).toBe('Generated');
   });
 
   it('names every field in words, never by its key', () => {
@@ -28,5 +34,6 @@ describe('plain labels', () => {
   it('is the wording the buttons in the page use', () => {
     expect(CHOICE_TEXT.alias.name).toBe(RESPONSE_LABELS.alias);
     expect(CHOICE_TEXT.synthetic.name).toBe(RESPONSE_LABELS.synthetic);
+    expect(CHOICE_TEXT.persona.name).toBe(RESPONSE_LABELS.persona);
   });
 });

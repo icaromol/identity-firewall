@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Covers the generator, the storage and the Dashboard's Identities tab. How an identity is offered and filled comes with the screens that use it.
+Accepted. Covers the generator, the storage, the Dashboard's Identities tab and how an identity is offered and filled.
 
 ## Context
 
@@ -18,11 +18,19 @@ The Fake answer ([ADR-016](ADR-016-deterministic-synthetic-values.md)) gives eac
 - **Changes.** Create, rename, regenerate and delete, each from an extension page only, each stamped like a custom field ([ADR-024](ADR-024-backup-import-merge.md)): the random `id` never changes, a rename or a regeneration is a new version, a deletion stays recorded.
 - **Dashboard.** The Identities tab lists them, creates one by name and country, renames, shows every value under its label, generates the values again and deletes after a confirmation. A Brazilian identity says beside its phone number that the number is not reserved. A select chooses the default identity or "Always ask". Regenerating asks for no confirmation: it changes only made-up values.
 - **Backup, merge, delete all.** Identities go into the backup file with the rest of the tier. An import joins the identities of both vaults by `id`; one changed on both sides is a difference to resolve, and one deleted on either side stays deleted. Each device keeps its own default, as with the default behaviour, and loses it if that identity is gone. "Delete all records" also deletes every identity, so an older backup does not bring them back.
+- **Answer.** `persona` is a response type of its own, offered for every recognised field next to Real, Alias and Generated (the answer once called Fake), and as a rule and a default behaviour. The interface calls it "ID".
+- **Which identity.** For a field answered with ID: the identity of its rule if the rule names one, else the one this site was last given, else the default, else the user picks. The site keeps using what it was given.
+- **One identity per form, stored per field.** The popup shows one Identity selector per form, and the picker in the page fills the whole form from one. The data still carries the identity on each field decision: `personaIds` in `SUBMIT_FIELD_DECISIONS`, `personaId` in `IN_PAGE_FILL`, `IN_PAGE_FILL_ALL` and a policy rule, and `personas` (id and name per field) in a ledger entry. A different identity per field can then be offered later without changing the data.
+- **A field the identity has not got** (a website, a gender, a National ID outside Brazil) gets the Generated value, and the ledger records it as Generated.
+- **Never on page load.** Automatic filling skips a field answered with ID, as it does a real value: the user's click on the fill button, a menu item or "Fill with ID Firewall" is needed.
+- **What the page can learn.** The names are drawn only in the closed shadow root ([ADR-029](ADR-029-in-page-buttons.md)). ID is offered with the same rows whether there are no identities, one or many; the picker always has two rows, the current identity (or "No identity yet") and "Another identity", so the menu's size says nothing about the count. "Fill with ID Firewall" asks which identity, with that picker, only when a field is answered with ID and no identity is known for the site.
+- **Labels.** The ledger keeps the identity's id and name, never its values, so "who knows what" names it (`ID "Shopping"`) as it was called when the site got it, even after a deletion.
 - **No migration.** There are no users yet.
 
 ## Consequences
 
-- A site that gets an identity gets values that look like one person in one town, which Fake does not give.
-- Two sites given the same identity can link it, as they could a real profile. That is the user's choice; each site can still get Fake.
+- A site that gets an identity gets values that look like one person in one town, which Generated does not give.
+- Two sites given the same identity can link it, as they could a real profile. That is the user's choice; each site can still get Generated.
+- A form answered partly with ID and partly with Generated mixes the two; the ledger says which field got which.
 - The values are made up, so the buttons on the page may write them. They never write real data, and identity values are never written to the logs or the history of sent forms.
 - A name a user picks for an identity appears in the description of an import, as a custom field's label does.

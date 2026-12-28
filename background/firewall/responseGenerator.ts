@@ -1,6 +1,11 @@
 import type { SelectOption } from '../../shared/messages';
 import type { CanonicalOrigin } from '../../shared/origin';
-import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
+import type {
+  Persona,
+  PersonalData,
+  PersonalDataFieldName,
+  ResponseType,
+} from '../../shared/vault-schema';
 import { type FieldShape, partsOf, words } from './classifier';
 import { generateSyntheticValue } from './syntheticGenerator';
 
@@ -94,5 +99,34 @@ export async function generateResponseValue(
       // Needs the site's stored or newly created address, so callers resolve it
       // themselves (background/alias/storage.ts).
       throw new Error('An alias is not a generated value');
+    case 'persona':
+      throw new Error('An identity value needs its identity: use generatePersonaValue');
   }
+}
+
+/**
+ * A field filled from an identity (ADR-035): each part the identity has, and a
+ * generated value for the parts it has not. `fromPersona` lists the parts it gave.
+ */
+export async function generatePersonaValue(
+  field: FieldShape,
+  persona: Persona,
+  origin: CanonicalOrigin,
+  rootSecret: Uint8Array,
+  salt?: Uint8Array,
+): Promise<{ value: string | null; fromPersona: PersonalDataFieldName[] }> {
+  if (field.options?.length === 0) return { value: null, fromPersona: [] };
+  const own: Partial<Record<PersonalDataFieldName, string>> = persona.values;
+  const parts = partsOf(field);
+  const fromPersona: PersonalDataFieldName[] = [];
+  const values = await Promise.all(
+    parts.map((part) => {
+      const value = own[part];
+      const chosen = value && field.options ? optionFor(part, value, field.options) : value;
+      if (!chosen) return generateSyntheticValue(part, origin, rootSecret, salt, field.options);
+      fromPersona.push(part);
+      return chosen;
+    }),
+  );
+  return { value: join(parts, values), fromPersona };
 }
