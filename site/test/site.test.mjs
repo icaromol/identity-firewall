@@ -167,3 +167,26 @@ test('the search indexes point to pages and sections that exist', () => {
     }
   }
 });
+
+test('the search covers the privacy policy and the landing page', () => {
+  for (const [lang, home, telemetry] of [
+    ['en', '/', /telemetry/i],
+    ['pt', '/pt/', /telemetria/i],
+  ]) {
+    const entries = JSON.parse(readFileSync(fileOf(`/search-${lang}.json`), 'utf8'));
+    const privacy = entries.filter(({ url }) => url.startsWith(`${home}privacy/`));
+    const text = (list) => list.map((entry) => `${entry.title} ${entry.text}`).join(' ');
+    assert.match(text(privacy), telemetry, lang);
+    assert.match(text(privacy), /Vercel/, lang);
+    for (const [, id] of html(`${home}privacy/`).matchAll(/<h[23] id="([^"]+)"/g))
+      assert.ok(privacy.some(({ url }) => url === `${home}privacy/#${id}`), `${lang}: ${id}`);
+    for (const anchor of ['what', 'how', 'install', 'limitations'])
+      assert.ok(entries.some(({ url }) => url === `${home}#${anchor}`), `${lang}: ${anchor}`);
+    assert.match(text(entries.filter(({ url }) => url === `${home}#install`)), /pnpm build/, lang);
+  }
+});
+
+test('the MiniSearch license ships with the site', () => {
+  assert.equal(read('dist/minisearch-license.txt'), read('node_modules/minisearch/LICENSE.txt'));
+  assert.match(html('/search/'), /href="\/minisearch-license\.txt"/);
+});

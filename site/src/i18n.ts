@@ -5,6 +5,25 @@ export const REPO = 'https://github.com/icaromol/identity-firewall';
 
 export type Lang = 'en' | 'pt';
 
+export const installCommands = `git clone ${REPO}.git
+cd identity-firewall
+pnpm install
+pnpm build`;
+
+// About the site itself, so not in PRIVACY.md. Shown below it on the privacy pages.
+export const thisWebsite = {
+  en: {
+    id: 'this-website',
+    title: 'This website',
+    text: "This website counts page views with Vercel Web Analytics, which sets no cookies and sends the data only to this site's own address. It is hosted on Vercel, which logs visits. None of this is in the extension.",
+  },
+  pt: {
+    id: 'este-site',
+    title: 'Este site',
+    text: 'Este site conta as visitas às páginas com o Vercel Web Analytics, que não usa cookies e envia os dados só para o endereço do próprio site. Ele é hospedado na Vercel, que registra os acessos. Nada disso existe na extensão.',
+  },
+} as const;
+
 export const ui = {
   en: {
     name: 'English',
@@ -26,6 +45,7 @@ export const ui = {
     ],
     footer: 'A personal open-source project, not a company. Early development, not released.',
     fontLicense: 'Gabarito font license (OFL)',
+    searchLicense: 'MiniSearch license (MIT)',
   },
   pt: {
     name: 'Português',
@@ -48,6 +68,7 @@ export const ui = {
     footer:
       'Um projeto pessoal de código aberto, não uma empresa. Em desenvolvimento inicial, sem lançamento.',
     fontLicense: 'Licença da fonte Gabarito (OFL)',
+    searchLicense: 'Licença do MiniSearch (MIT)',
   },
 } as const;
 

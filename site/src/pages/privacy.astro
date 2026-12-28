@@ -2,7 +2,9 @@
 import * as privacy from '../../../PRIVACY.md';
 import PrivacyArt from '../components/art/Privacy.astro';
 import Base from '../layouts/Base.astro';
-import { REPO } from '../i18n';
+import { REPO, thisWebsite } from '../i18n';
+
+const website = thisWebsite.en;
 
 // The page is PRIVACY.md itself, so it cannot drift. Only its repository links change.
 const html = (await privacy.compiledContent()).replace(
@@ -20,11 +22,7 @@ const html = (await privacy.compiledContent()).replace(
   <article class="wrap prose">
     <PrivacyArt />
     <Fragment set:html={html} />
-    <h2 id="this-website">This website</h2>
-    <p>
-      This website counts page views with Vercel Web Analytics, which sets no cookies and sends the
-      data only to this site's own address. It is hosted on Vercel, which logs visits. None of this
-      is in the extension.
-    </p>
+    <h2 id={website.id}>{website.title}</h2>
+    <p>{website.text}</p>
   </article>
 </Base>

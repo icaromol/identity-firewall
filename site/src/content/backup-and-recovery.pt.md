@@ -12,7 +12,7 @@ O cofre existe apenas no seu perfil do navegador. Não há cópia em servidor, e
 
 Se qualquer uma destas coisas acontecer e você não tiver backup, o cofre e tudo o que há nele se perdem:
 
-- Você esquece a frase secreta do cofre e não tem nenhuma passkey registrada. Nada pode recuperá-la
+- Você esquece a frase-senha do cofre e não tem nenhuma passkey registrada. Nada pode recuperá-la
   para você.
 - Você desinstala a extensão ou limpa os dados dela. O navegador remove os dados armazenados de uma
   extensão quando ela é removida.
@@ -31,14 +31,14 @@ O que vai junto:
 
 Dashboard, aba **Backup**, com o cofre desbloqueado:
 
-1. Digite uma frase secreta de backup com pelo menos 12 caracteres. Ela pode ser diferente da frase secreta
+1. Digite uma frase-senha de backup com pelo menos 12 caracteres. Ela pode ser diferente da frase-senha
    do cofre, e é a única coisa que abre o arquivo.
 2. Aperte **Download backup**. O navegador baixa um arquivo JSON.
 
-O arquivo é criptografado com uma chave derivada da frase secreta de backup (Argon2id), e um
+O arquivo é criptografado com uma chave derivada da frase-senha de backup (Argon2id), e um
 salt aleatório novo é usado a cada exportação. A extensão nunca o envia a lugar nenhum. Guarde
-o arquivo em um lugar que você controle, e guarde a frase secreta separada dele. Se você perder a
-frase secreta de backup, o arquivo não poderá ser aberto.
+o arquivo em um lugar que você controle, e guarde a frase-senha separada dele. Se você perder a
+frase-senha de backup, o arquivo não poderá ser aberto.
 
 Um backup é apenas um retrato daquele momento. Faça um novo depois de adicionar logins ou alterar seus dados.
 A extensão não faz backups por conta própria.
@@ -50,7 +50,7 @@ A extensão não faz backups por conta própria.
 - Seus dados pessoais.
 - Os logins salvos e os aliases de e-mail de todos os sites.
 - A conexão com o seu serviço de alias (addy.io ou SimpleLogin), **incluindo a chave de API**. Ela vai dentro da parte criptografada do
-  arquivo: quem tiver o arquivo e a frase secreta de backup tem a chave. Se isso puder ter acontecido,
+  arquivo: quem tiver o arquivo e a frase-senha de backup tem a chave. Se isso puder ter acontecido,
   revogue a chave naquele serviço.
 - O que uma importação posterior precisa: quando cada item foi alterado ou excluído (nunca o valor excluído),
   o segredo dos sites que vieram de outro cofre e as diferenças que você ainda não resolveu.
@@ -61,8 +61,8 @@ A extensão não faz backups por conta própria.
 - As configurações da aba Settings (tempo de bloqueio automático, as opções de ligar e desligar, o nível de log). Depois de uma
   restauração, elas ficam nos valores padrão.
 - O log de desenvolvimento local.
-- Seus métodos de desbloqueio. Passkeys e a frase secreta do cofre não são exportadas. Você escolhe uma nova
-  frase secreta ao restaurar e adiciona uma passkey de novo.
+- Seus métodos de desbloqueio. Passkeys e a frase-senha do cofre não são exportadas. Você escolhe uma nova
+  frase-senha ao restaurar e adiciona uma passkey de novo.
 
 ## Restaurar
 
@@ -74,13 +74,13 @@ Passos:
 1. Instale a extensão e **não** crie um cofre novo.
 2. Abra o Dashboard (ícone de engrenagem no popup) e vá até **Backup**. Sem
    cofre, a aba mostra **Restore from backup**.
-3. Escolha o arquivo de backup e digite a frase secreta de backup.
-4. Digite uma nova frase secreta do cofre com pelo menos 12 caracteres e aperte **Restore + new
+3. Escolha o arquivo de backup e digite a frase-senha de backup.
+4. Digite uma nova frase-senha do cofre com pelo menos 12 caracteres e aperte **Restore + new
    Passphrase**.
 5. O cofre é restaurado e desbloqueado. A aba então oferece **Turn on Windows Hello /
    passkey**.
 
-Nada é gravado a menos que a frase secreta esteja correta e o arquivo passe na validação. Uma frase secreta
+Nada é gravado a menos que a frase-senha esteja correta e o arquivo passe na validação. Uma frase-senha
 errada ou um arquivo danificado falha sem alterar nada.
 
 Depois de uma restauração, os mesmos sites recebem os mesmos valores sintéticos e as mesmas chaves por site,
@@ -95,12 +95,12 @@ separadamente. A decisão está no [ADR-024](adr/ADR-024-backup-import-merge.md)
 
 1. Dashboard, **Backup**, **Import a backup into this vault**, com o cofre
    desbloqueado.
-2. Escolha o arquivo, digite a frase secreta de backup **dele** e aperte **Preview import**.
+2. Escolha o arquivo, digite a frase-senha de backup **dele** e aperte **Preview import**.
 3. Leia a lista do que seria adicionado, alterado, removido e deixado para resolver. Nada foi salvo
    ainda.
 4. Aperte **Import** ou **Cancel**.
 
-Uma frase secreta errada ou um arquivo danificado não altera nada. O resultado é gravado em um único passo: se
+Uma frase-senha errada ou um arquivo danificado não altera nada. O resultado é gravado em um único passo: se
 esse passo falhar, o cofre permanece como estava.
 
 Um arquivo que é descriptografado mas não faz sentido (uma entrada de site sob o endereço de outro site, um
@@ -117,7 +117,7 @@ O que acontece com os dados:
   exclusão. Isso vale também para cofres criados separadamente, então leia a prévia.
 - **Um site mantém os valores falsos que recebeu.** Um site ao qual só o outro cofre tinha enviado algum
   continua recebendo esses.
-- A frase secreta do seu cofre, as passkeys e as configurações continuam como estão.
+- A frase-senha do seu cofre, as passkeys e as configurações continuam como estão.
 
 ### Resolver diferenças
 

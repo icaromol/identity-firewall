@@ -114,7 +114,8 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
       <p>{t.footer}</p>
       <p>
         <a href={`${REPO}/blob/main/LICENSE`}>AGPL-3.0</a>{' · '}
-        <a href="/gabarito-license.txt">{t.fontLicense}</a>
+        <a href="/gabarito-license.txt">{t.fontLicense}</a>{' · '}
+        <a href="/minisearch-license.txt">{t.searchLicense}</a>
       </p>
     </footer>
   </body>
