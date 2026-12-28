@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Covers the generator and the storage. How an identity is offered and filled comes with the screens that use it.
+Accepted. Covers the generator, the storage and the Dashboard's Identities tab. How an identity is offered and filled comes with the screens that use it.
 
 ## Context
 
@@ -16,6 +16,7 @@ The Fake answer ([ADR-016](ADR-016-deterministic-synthetic-values.md)) gives eac
 - **Nothing real by accident.** The e-mail is on `example.com`, reserved for examples, unless an alias is used. A phone comes only from a range reserved for fiction, and the sheet names the source of that range. Each address is a real town with its own postcode but never tied to the name.
 - **Storage.** `PersonalData.personas` holds `{ id, name, country, values, createdAt }`, encrypted in the personal data tier with the custom fields ([ADR-015](ADR-015-three-tier-vault-storage.md)). `defaultPersonaId` names the default; without it the user is always asked. The values are generated once and change only when the user regenerates them. `SET_PERSONAL_DATA` cannot write either key.
 - **Changes.** Create, rename, regenerate and delete, each from an extension page only, each stamped like a custom field ([ADR-024](ADR-024-backup-import-merge.md)): the random `id` never changes, a rename or a regeneration is a new version, a deletion stays recorded.
+- **Dashboard.** The Identities tab lists them, creates one by name and country, renames, shows every value under its label, generates the values again and deletes after a confirmation. A Brazilian identity says beside its phone number that the number is not reserved. A select chooses the default identity or "Always ask". Regenerating asks for no confirmation: it changes only made-up values.
 - **Backup, merge, delete all.** Identities go into the backup file with the rest of the tier. An import joins the identities of both vaults by `id`; one changed on both sides is a difference to resolve, and one deleted on either side stays deleted. Each device keeps its own default, as with the default behaviour, and loses it if that identity is gone. "Delete all records" also deletes every identity, so an older backup does not bring them back.
 - **No migration.** There are no users yet.
 

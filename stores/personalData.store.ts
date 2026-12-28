@@ -12,16 +12,27 @@
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
 import type {
+  CreatePersonaMessage,
   DeleteCustomFieldMessage,
+  DeletePersonaMessage,
   GetPersonalDataMessage,
   GetPersonalDataResponse,
   MessageResponse,
+  PersonaResponse,
+  RegeneratePersonaMessage,
+  RenamePersonaMessage,
   SaveCustomFieldMessage,
   SaveCustomFieldResponse,
+  SetDefaultPersonaMessage,
   SetPersonalDataMessage,
   SetPersonalDataResponse,
 } from '../shared/messages';
-import type { CustomField, PersonalData, PersonalDataPatch } from '../shared/vault-schema';
+import type {
+  CustomField,
+  PersonaCountry,
+  PersonalData,
+  PersonalDataPatch,
+} from '../shared/vault-schema';
 
 export interface PersonalDataStoreState {
   data: PersonalData;
@@ -36,6 +47,7 @@ export interface PersonalDataStoreState {
   // attempt's own result (success or saveError) is what should replace it.
   justSaved: boolean;
   customFieldError: string | null;
+  personaError: string | null;
 }
 
 export const usePersonalDataStore = defineStore('personalData', {
@@ -47,6 +59,7 @@ export const usePersonalDataStore = defineStore('personalData', {
     saveError: null,
     justSaved: false,
     customFieldError: null,
+    personaError: null,
   }),
   actions: {
     async fetchPersonalData(): Promise<void> {
@@ -125,6 +138,55 @@ export const usePersonalDataStore = defineStore('personalData', {
         this.customFieldError = response.error;
       } catch (err) {
         this.customFieldError = err instanceof Error ? err.message : String(err);
+      }
+      return false;
+    },
+
+    createPersona(name: string, country: PersonaCountry): Promise<boolean> {
+      const message: CreatePersonaMessage = { type: 'CREATE_PERSONA', payload: { name, country } };
+      return this.changePersonas(message);
+    },
+
+    renamePersona(id: string, name: string): Promise<boolean> {
+      const message: RenamePersonaMessage = { type: 'RENAME_PERSONA', payload: { id, name } };
+      return this.changePersonas(message);
+    },
+
+    regeneratePersona(id: string): Promise<boolean> {
+      const message: RegeneratePersonaMessage = { type: 'REGENERATE_PERSONA', payload: { id } };
+      return this.changePersonas(message);
+    },
+
+    deletePersona(id: string): Promise<boolean> {
+      const message: DeletePersonaMessage = { type: 'DELETE_PERSONA', payload: { id } };
+      return this.changePersonas(message);
+    },
+
+    // A null id: always ask which identity.
+    setDefaultPersona(id: string | null): Promise<boolean> {
+      const message: SetDefaultPersonaMessage = { type: 'SET_DEFAULT_PERSONA', payload: { id } };
+      return this.changePersonas(message);
+    },
+
+    async changePersonas(
+      message:
+        | CreatePersonaMessage
+        | RenamePersonaMessage
+        | RegeneratePersonaMessage
+        | DeletePersonaMessage
+        | SetDefaultPersonaMessage,
+    ): Promise<boolean> {
+      this.personaError = null;
+      try {
+        const response: MessageResponse<PersonaResponse> =
+          await browser.runtime.sendMessage(message);
+        if (response.ok) {
+          this.data = response.data;
+          return true;
+        }
+        this.personaError = response.error;
+      } catch (err) {
+        this.personaError = err instanceof Error ? err.message : String(err);
       }
       return false;
     },

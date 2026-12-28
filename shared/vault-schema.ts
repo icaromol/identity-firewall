@@ -118,6 +118,14 @@ export const MAX_PERSONAS = 100;
 export const PersonaCountrySchema = z.enum(['DE', 'US', 'GB', 'FR', 'BR']);
 export type PersonaCountry = z.infer<typeof PersonaCountrySchema>;
 
+export const PERSONA_COUNTRY_LABELS: Record<PersonaCountry, string> = {
+  DE: 'Germany',
+  US: 'United States',
+  GB: 'United Kingdom',
+  FR: 'France',
+  BR: 'Brazil',
+};
+
 export const PersonaValuesSchema = ProfileSchema.pick({
   firstName: true,
   lastName: true,

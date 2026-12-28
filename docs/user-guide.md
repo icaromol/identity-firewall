@@ -6,7 +6,7 @@ This guide covers everyday use of the extension. To install it, see the
 The extension has two screens:
 
 - The **popup**, opened from the toolbar icon. It is about the site in the current tab.
-- The **Dashboard**, opened with the gear icon in the popup. Its tabs are *Who knows what*, *Personal data*, *Backup* and *Settings*, plus *Resolve differences*
+- The **Dashboard**, opened with the gear icon in the popup. Its tabs are *Who knows what*, *Personal data*, *Identities*, *Backup* and *Settings*, plus *Resolve differences*
   while something differs after an import. **Lock** in the top corner locks the vault.
 
 ## 1. Create the vault
@@ -59,6 +59,22 @@ field is always sensitive. It is never filled automatically, whatever your rules
 if "Fill real data automatically" is on; the popup starts it on Nothing (blank when the form
 requires it) and only offers Real and Nothing. Filling with Real writes it. It is stored encrypted, is part of the backup
 and is merged like the rest of the profile.
+
+### Identities
+
+Dashboard, **Identities** tab. An identity is a set of made-up data for one country: a name,
+birth date, e-mail, phone, address, company and, for Brazil, a CPF. Type a name for it, pick
+the country (Germany, United States, United Kingdom, France or Brazil) and press **Create
+identity**. Every value is listed under its label. The values are made once and stay the same
+until you press **Generate again**, which replaces all of them. **Rename** changes only the
+name. **Delete** asks first; a site that already received the values keeps them.
+
+**Default identity** is the one offered first, or **Always ask**. If you delete the default,
+the setting goes back to Always ask. The e-mail of an identity is on `example.com`, so it
+reaches nobody. Phone numbers come from ranges reserved for fiction, except in Brazil, which
+has none: a Brazilian identity says so beside its phone number, because that number may belong
+to someone. Identities are stored encrypted, are part of the backup and are merged like the
+rest of the profile. Forms do not offer them yet.
 
 ## 3. Answer per field
 
