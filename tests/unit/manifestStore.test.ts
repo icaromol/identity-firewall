@@ -3,8 +3,6 @@ import config from '../../wxt.config';
 
 type Env = { browser: string; manifestVersion: 2 | 3 };
 type Manifest = {
-  name: string;
-  description: string;
   version?: string;
   browser_specific_settings?: {
     gecko: {
@@ -16,15 +14,12 @@ type Manifest = {
 };
 const build = (env: Env) => (config.manifest as (env: Env) => Manifest)(env);
 
-it('names the extension for the stores', () => {
+it('leaves the version to package.json', () => {
   for (const env of [
     { browser: 'firefox', manifestVersion: 2 },
     { browser: 'chrome', manifestVersion: 3 },
   ] as const) {
-    const manifest = build(env);
-    expect(manifest.name).toBe('Identity Firewall');
-    expect(manifest.description.length).toBeLessThanOrEqual(132);
-    expect(manifest.version).toBeUndefined();
+    expect(build(env).version).toBeUndefined();
   }
 });
 

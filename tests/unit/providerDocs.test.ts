@@ -15,6 +15,8 @@ const DOCS = {
   'PRIVACY.md': read('PRIVACY.md'),
   'docs/store/chrome-web-store.md': read('docs/store/chrome-web-store.md'),
   'docs/store/firefox-amo.md': read('docs/store/firefox-amo.md'),
+  'docs/store/listing-en.md': read('docs/store/listing-en.md'),
+  'docs/store/listing-pt-BR.md': read('docs/store/listing-pt-BR.md'),
   'components/ui/ConsentGate.vue': read('components/ui/ConsentGate.vue'),
 };
 

@@ -47,9 +47,11 @@ export default defineConfig({
   // the user connects it: the API key (authenticationInfo) and the site address
   // (browsingActivity).
   manifest: ({ browser, manifestVersion }) => ({
-    name: 'Identity Firewall',
-    description:
-      'Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.',
+    // Only the name and the description are translated, for the store pages
+    // (public/_locales). The interface is in English.
+    name: '__MSG_extensionName__',
+    description: '__MSG_extensionDescription__',
+    default_locale: 'en',
     permissions: ['storage', 'activeTab', 'idle'],
     ...(manifestVersion === 3
       ? { optional_host_permissions: ALIAS_ORIGINS }

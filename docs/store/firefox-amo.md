@@ -10,7 +10,7 @@ Fields: <https://extensionworkshop.com/documentation/publish/submitting-an-add-o
 
 | Field | Proposal |
 | --- | --- |
-| Name | Identity Firewall |
+| Name | Identity Firewall, from the manifest ([`public/_locales/`](../../public/_locales/)) |
 | Add-on URL (slug) | `identity-firewall`, if free |
 | Categories (up to 2) | Privacy & Security |
 | License | GNU Affero General Public License v3.0 only (`AGPL-3.0-only`, <https://mozilla.github.io/addons-server/topics/api/licenses.html>) |
@@ -19,48 +19,9 @@ Fields: <https://extensionworkshop.com/documentation/publish/submitting-an-add-o
 | Privacy policy | Tick "This add-on has a privacy policy" and paste the text of [PRIVACY.md](../../PRIVACY.md) |
 | Platforms | Firefox for desktop only. Android is not tested |
 
-### Summary
+### Summary, description and captions
 
-Decide what each website gets to know about you: for every form field send your real data, a fake value or nothing. Encrypted vault in your browser, optional addy.io or SimpleLogin e-mail aliases, no project server.
-
-215 of 250 characters.
-
-### Description
-
-Identity Firewall lets you decide what each website gets to know about you. When a page has a form, you answer per field: send your real value, send a fake one that stays the same for that site, or send nothing.
-
-Features
-
-- Encrypted vault kept in your browser, unlocked with a passphrase of at least 12 characters. It locks itself after inactivity (30 seconds by default).
-- Recognizes the fields of a full profile in forms: first and last name, birth date, national ID, gender, e-mail, phone, website, address, company and job title.
-- Your real data is written into a page only after you click, unless you turn on the opt-in setting.
-- Once you have created a vault, a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form. They only write an alias or a fake value, never your real data.
-- For testing, a National ID can be faked (a CPF with valid check digits, which may match a real person's: use it only in your own apps). Your real one is never filled automatically.
-- Rules: set a default answer per kind of data.
-- Safe Mode asks about every field on a built-in list of government and financial domains (the list is not complete), and on any site you choose.
-- Saves and fills logins per site, and generates random passwords.
-- Keeps a record of what each site received and which form fields you submitted. It records field labels, not the values you typed.
-- Optional e-mail aliases, one per site, through your own addy.io or SimpleLogin account.
-- Encrypted backup file that restores into an empty vault, or merges into an existing one after a preview.
-
-What data it handles
-
-- The extension reads the structure of forms on the web pages you visit. When you submit a form, it can record the field labels, not the values you typed, and save the login you typed: it asks first by default, and an option that is off by default saves it without asking.
-- What you give it is stored in your browser. The vault is encrypted; settings and the optional diagnostic log are not.
-- The project has no server, no accounts, no analytics and no ads.
-- The only network destinations are https://app.addy.io and https://app.simplelogin.io, and only the one of the service whose account you connect. That service then receives your API key and the address of each site you create an alias for.
-
-What it does not do
-
-- It does not make you anonymous. It does not hide your IP address, fingerprint, DNS lookups, cookies or network traffic. It is not a VPN or a tracker blocker.
-- It does not stop a site from keeping what you sent, or from collecting what you type yourself.
-- The record of submitted fields is cleaned, but that is not a guarantee: a field label can still carry a name, an address or other short text.
-- A hostile page can still capture a value written into a field you cannot see.
-- Forms added after the page loads are not in the popup and are not filled automatically; only the buttons in the page work on them. Forms inside frames are not detected.
-- It does not create passkeys for websites, use biometrics to release data, or sync between devices.
-- Unlocking the vault with a passkey is not available in Firefox.
-
-Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
+The copy is in [listing-en.md](listing-en.md) (English) and [listing-pt-BR.md](listing-pt-BR.md) (Brazilian Portuguese): use the AMO summary and the AMO variant of the description. Icon and screenshots are in [images/](images/).
 
 ## Manifest keys
 

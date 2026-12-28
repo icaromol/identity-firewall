@@ -8,6 +8,8 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Added
 
+- The store listing (name and summary) in English and Brazilian Portuguese, through `_locales`. The interface stays in English.
+- Listing texts, requirements and images for both stores in [`docs/store/`](docs/store/). The package icons now have the artwork at three quarters of the canvas.
 - SimpleLogin as a second e-mail alias service, next to addy.io. You pick one in the connect box and only one is connected at a time. It has its own optional permission for `app.simplelogin.io`, asked for when you press Authorise, and the extension calls only the service you connected ([ADR-033](docs/adr/ADR-033-alias-provider-interface.md), [ADR-034](docs/adr/ADR-034-alias-provider-permissions-and-disclosure.md)).
 - The privacy policy, the store drafts, the website and the limitations page now name both services. Aliasfill's MIT notice is in the third-party notices.
 
