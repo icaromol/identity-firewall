@@ -91,6 +91,10 @@ button, the choice and the field pass the visibility check
 - **The fake National ID may be a real person's number.** It is a CPF with valid check digits
   ([ADR-032](adr/ADR-032-fake-national-id.md)), so it passes validation and may coincide with
   someone's real CPF. Use it only to test your own applications.
+- **A Brazilian identity's phone number may belong to someone.** Brazil has no range of numbers
+  reserved for fiction, so the mobile number of a Brazilian identity is only a valid-looking
+  number with the area code of its town ([ADR-035](adr/ADR-035-identities.md)). Its CPF may
+  coincide with someone's real one for the same reason as above.
 
 ## The button above a form
 

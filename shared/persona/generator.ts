@@ -4,6 +4,7 @@
 // reserved for examples (RFC 2606), so it never reaches anyone's inbox.
 
 import type { PersonaCountry, PersonaValues } from '../vault-schema';
+import { brazil } from './br';
 import { germany } from './de';
 import { france } from './fr';
 import { unitedKingdom } from './gb';
@@ -15,6 +16,7 @@ export const COUNTRY_SHEETS: Record<PersonaCountry, CountrySheet> = {
   US: unitedStates,
   GB: unitedKingdom,
   FR: france,
+  BR: brazil,
 };
 
 const RANGE = 0x1_0000_0000;
@@ -81,12 +83,14 @@ export function generatePersonaValues(country: PersonaCountry, now = new Date())
     birthDate: birthDate(now),
     email: `${ascii(firstName)}.${ascii(lastName)}.${token}@example.com`,
     phone: sheet.phone.generate(rand, place),
-    street: pick(sheet.streets),
+    street: place.street ?? pick(sheet.streets),
     number: String(integer(sheet.maxHouseNumber) + 1),
     city: place.city,
     state: place.region,
     postalCode: pick(place.postcodes),
     country: sheet.country,
     company: `${pick(sheet.names.last)} ${pick(sheet.companySuffixes)}`,
+    ...(place.neighbourhood && { neighbourhood: place.neighbourhood }),
+    ...(sheet.nationalId && { nationalId: sheet.nationalId(rand) }),
   };
 }

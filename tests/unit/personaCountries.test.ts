@@ -28,8 +28,8 @@ const FORMATS = {
 
 describe('the United States, United Kingdom and France sheets', () => {
   it('lists the three countries next to Germany', () => {
-    expect(PersonaCountrySchema.options).toEqual(['DE', 'US', 'GB', 'FR']);
-    expect(Object.keys(COUNTRY_SHEETS).sort()).toEqual(['DE', 'FR', 'GB', 'US']);
+    expect(PersonaCountrySchema.options).toEqual(['DE', 'US', 'GB', 'FR', 'BR']);
+    expect(Object.keys(COUNTRY_SHEETS).sort()).toEqual(['BR', 'DE', 'FR', 'GB', 'US']);
   });
 
   for (const [code, format] of Object.entries(FORMATS)) {

@@ -18,6 +18,9 @@ export interface Place {
   postcodes: readonly string[];
   /** The telephone area code of the town, where numbers are drawn per area. */
   areaCode?: string;
+  /** Where the street and the postcode belong together, the street comes from here. */
+  street?: string;
+  neighbourhood?: string;
 }
 
 export interface CountrySheet {
@@ -30,6 +33,8 @@ export interface CountrySheet {
   places: readonly Place[];
   /** House numbers are drawn from 1 to this. */
   maxHouseNumber: number;
+  /** A national ID number that passes the country's check, for countries that have one. */
+  nationalId?: (rand: Rand) => string;
   phone: {
     /** True when the numbers come from a range reserved for fiction. */
     reserved: boolean;

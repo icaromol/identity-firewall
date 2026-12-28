@@ -115,7 +115,7 @@ const ProfileSchema = z.object({
 // taken for the root or a site identity; the interface says "Identity".
 export const MAX_PERSONAS = 100;
 
-export const PersonaCountrySchema = z.enum(['DE', 'US', 'GB', 'FR']);
+export const PersonaCountrySchema = z.enum(['DE', 'US', 'GB', 'FR', 'BR']);
 export type PersonaCountry = z.infer<typeof PersonaCountrySchema>;
 
 export const PersonaValuesSchema = ProfileSchema.pick({
@@ -131,7 +131,13 @@ export const PersonaValuesSchema = ProfileSchema.pick({
   postalCode: true,
   country: true,
   company: true,
-}).required();
+})
+  .required()
+  .extend({
+    // Only where the country has them.
+    nationalId: ProfileSchema.shape.nationalId,
+    neighbourhood: z.string().optional(),
+  });
 export type PersonaValues = z.infer<typeof PersonaValuesSchema>;
 
 // `id` is random and never changes, so a rename or a regeneration is the same item
