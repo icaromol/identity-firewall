@@ -49,6 +49,12 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
           <link rel="alternate" hreflang="en" href={absolute(paths.en)} />
           <link rel="alternate" hreflang="pt-BR" href={absolute(paths.pt)} />
           <link rel="alternate" hreflang="x-default" href={absolute(paths.en)} />
+        </>
+      )
+    }
+    {
+      Astro.site && (
+        <>
           <meta property="og:url" content={absolute(paths[lang])} />
           <meta property="og:image" content={absolute('/og.png')} />
           <meta property="og:image:width" content="1280" />
@@ -70,6 +76,15 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
       </a>
       <nav aria-label={t.navLabel}>
         <ul>
+          {
+            t.topics.map(([slug, label]) => (
+              <li>
+                <a href={`${home}${slug}`} aria-current={paths[lang] === `${home}${slug}` ? 'page' : undefined}>
+                  {label}
+                </a>
+              </li>
+            ))
+          }
           {
             t.nav.map(([anchor, label]) => (
               <li>
