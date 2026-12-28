@@ -11,7 +11,7 @@ import type {
 } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
-import { addyStatus } from '../alias/handler';
+import { aliasStatus } from '../alias/handler';
 import { findSiteAlias, getOrCreateSiteAlias } from '../alias/storage';
 import { type SiteSecret, siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
@@ -146,7 +146,7 @@ export async function handleGetPendingRequest(
     ...computeFieldAnswers(origin, forms, personalData, policyContext),
     isHighTrustOrigin: policyContext.isHighTrustOrigin(message.payload.origin),
     aliasReady:
-      (await addyStatus(policyContext.aliasProviderConfig)).connected ||
+      (await aliasStatus(policyContext.aliasProviderConfig)).connected ||
       (await findSiteAlias(normalizeOrigin(message.payload.origin))) !== null,
   };
 }

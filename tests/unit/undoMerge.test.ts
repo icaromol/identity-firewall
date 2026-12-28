@@ -455,7 +455,7 @@ const DELETIONS: [string, () => Promise<unknown>][] = [
     'the addy.io account',
     async () => {
       fakeBrowser.permissions.remove = async () => true;
-      await vault.handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, extensionPage());
+      await vault.handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, extensionPage());
     },
   ],
   ['an alias', () => vault.disableSiteAlias(MINE)],

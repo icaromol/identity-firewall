@@ -1,10 +1,11 @@
-// addy.io REST client (https://app.addy.io/docs/). Error messages reach the UI
-// and the dev log, so none of them may carry the API key or a response body.
+// addy.io REST client (https://app.addy.io/docs/).
 
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
-import { ADDY_API, addyPermission } from '../../shared/addy';
+import { ALIAS_PROVIDER_INFO, providerPermission } from '../../shared/aliasProviders';
+import type { AliasProvider } from './provider';
 
+const API = 'https://app.addy.io/api/v1';
 const TIMEOUT_MS = 15_000;
 // addy.io rejects a longer `filter[search]` with HTTP 422.
 const SEARCH_MAX = 50;
@@ -15,7 +16,6 @@ const AliasSchema = z.object({
   active: z.boolean(),
   description: z.string().nullable(),
 });
-export type AddyAlias = z.infer<typeof AliasSchema>;
 
 const OneAliasSchema = z.object({ data: AliasSchema });
 const AliasPageSchema = z.object({
@@ -35,13 +35,13 @@ const STATUS_MESSAGES: Record<number, string> = {
 };
 
 async function call(apiKey: string, path: string, init: RequestInit = {}): Promise<unknown> {
-  if (!(await browser.permissions.contains(addyPermission()))) {
+  if (!(await browser.permissions.contains(providerPermission('addy')))) {
     throw new Error('Access to app.addy.io is not allowed. Connect addy.io again.');
   }
   let response: Response;
   let body: unknown;
   try {
-    response = await fetch(`${ADDY_API}${path}`, {
+    response = await fetch(`${API}${path}`, {
       ...init,
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -73,46 +73,50 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   return parsed.data;
 }
 
-export async function getAccount(apiKey: string): Promise<{ plan: string; domain: string }> {
-  const { data: account } = parse(AccountSchema, await call(apiKey, '/account-details'));
-  const { data: domains } = parse(DomainOptionsSchema, await call(apiKey, '/domain-options'));
-  // The username subdomain (you.anonaddy.me): unlimited standard aliases on every plan.
-  const own = domains.filter((domain) => domain.startsWith(`${account.username}.`));
-  const domain = own.find((d) => d.endsWith('.anonaddy.me')) ?? own[0];
-  if (!domain) throw new Error('This addy.io account has no username subdomain for aliases.');
-  return { plan: account.subscription ?? 'free', domain };
-}
+const remote = ({ id, email, active }: z.infer<typeof AliasSchema>) => ({ id, email, active });
 
-// An alias this extension created earlier but never got to save (the reply was
-// lost, or the vault locked in between), so a retry does not make a second one.
-export async function findAlias(apiKey: string, description: string): Promise<AddyAlias | null> {
-  const query = new URLSearchParams({
-    'filter[search]': description.slice(0, SEARCH_MAX),
-    'filter[active]': 'true',
-    'page[size]': '100',
-  });
-  for (let page = 1; ; page++) {
-    query.set('page[number]', String(page));
-    const { data, meta } = parse(AliasPageSchema, await call(apiKey, `/aliases?${query}`));
-    const found = data.find((alias) => alias.active && alias.description === description);
-    if (found) return found;
-    if (page >= meta.last_page) return null;
-  }
-}
+export const addy: AliasProvider = {
+  name: 'addy',
+  ...ALIAS_PROVIDER_INFO.addy,
 
-export async function createAlias(
-  apiKey: string,
-  domain: string,
-  description: string,
-): Promise<AddyAlias> {
-  const body = JSON.stringify({ domain, description, format: 'random_characters' });
-  return parse(OneAliasSchema, await call(apiKey, '/aliases', { method: 'POST', body })).data;
-}
+  async checkAccount(apiKey) {
+    const { data: account } = parse(AccountSchema, await call(apiKey, '/account-details'));
+    const { data: domains } = parse(DomainOptionsSchema, await call(apiKey, '/domain-options'));
+    // The username subdomain (you.anonaddy.me): unlimited standard aliases on every plan.
+    const own = domains.filter((domain) => domain.startsWith(`${account.username}.`));
+    const domain = own.find((d) => d.endsWith('.anonaddy.me')) ?? own[0];
+    if (!domain) throw new Error('This addy.io account has no username subdomain for aliases.');
+    return { plan: account.subscription ?? 'free', domain };
+  },
 
-export async function getAlias(apiKey: string, id: string): Promise<AddyAlias> {
-  return parse(OneAliasSchema, await call(apiKey, `/aliases/${encodeURIComponent(id)}`)).data;
-}
+  async findAlias({ apiKey }, note) {
+    const query = new URLSearchParams({
+      'filter[search]': note.slice(0, SEARCH_MAX),
+      'filter[active]': 'true',
+      'page[size]': '100',
+    });
+    for (let page = 1; ; page++) {
+      query.set('page[number]', String(page));
+      const { data, meta } = parse(AliasPageSchema, await call(apiKey, `/aliases?${query}`));
+      const found = data.find((alias) => alias.active && alias.description === note);
+      if (found) return remote(found);
+      if (page >= meta.last_page) return null;
+    }
+  },
 
-export async function deactivateAlias(apiKey: string, id: string): Promise<void> {
-  await call(apiKey, `/active-aliases/${encodeURIComponent(id)}`, { method: 'DELETE' });
-}
+  async createAlias({ apiKey, domain }, note) {
+    if (!domain) throw new Error('Connect addy.io again: this account has no alias domain saved.');
+    const body = JSON.stringify({ domain, description: note, format: 'random_characters' });
+    const created = parse(OneAliasSchema, await call(apiKey, '/aliases', { method: 'POST', body }));
+    return remote(created.data);
+  },
+
+  async getAlias({ apiKey }, id) {
+    const found = parse(OneAliasSchema, await call(apiKey, `/aliases/${encodeURIComponent(id)}`));
+    return remote(found.data);
+  },
+
+  async disableAlias({ apiKey }, id) {
+    await call(apiKey, `/active-aliases/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+};

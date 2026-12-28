@@ -86,7 +86,7 @@ test('the popup keeps its size when the addy.io box opens', async () => {
     select.value = 'alias';
     select.dispatchEvent(new content.Event('change', { bubbles: true }));`,
   );
-  await waitInPopup('return !!doc.querySelector(\'[data-testid="addy-connect"]\')');
+  await waitInPopup('return !!doc.querySelector(\'[data-testid="alias-connect"]\')');
   // The popup resizes a moment after its content does.
   await driver.sleep(500);
 
@@ -167,7 +167,7 @@ test('with addy.io connected, a refused alias leaves only the e-mail empty', asy
     addonId,
   );
   await driver.get(extensionUrl);
-  await send('ADDY_CONNECT', { apiKey: 'synthetic-key' });
+  await send('ALIAS_CONNECT', { provider: 'addy', apiKey: 'synthetic-key' });
   addy.createStatus = 403;
 
   await reopenOnSite();

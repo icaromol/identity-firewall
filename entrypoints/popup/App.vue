@@ -49,7 +49,7 @@ import {
 } from '@lucide/vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
-import AddyConnect from '../../components/AddyConnect.vue';
+import AliasConnect from '../../components/AliasConnect.vue';
 import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
 import { CUSTOM_FIELD_ICON, FIELD_ICONS } from '../../components/ui/fieldIcons';
@@ -72,6 +72,7 @@ import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import { fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
+import { useAliasStore } from '../../stores/alias.store';
 import { useFirewallStore } from '../../stores/firewall.store';
 import { usePasswordGeneratorStore } from '../../stores/passwordGenerator.store';
 import { usePendingCredentialStore } from '../../stores/pendingCredential.store';
@@ -86,6 +87,8 @@ import { useVaultStore } from '../../stores/vault.store';
 const session = useSessionStore();
 const vault = useVaultStore();
 const firewall = useFirewallStore();
+// biome-ignore lint/correctness/noUnusedVariables: used in <template>
+const alias = useAliasStore();
 const privacyLedger = usePrivacyLedgerStore();
 const pendingCredential = usePendingCredentialStore();
 const savedCredentials = useSavedCredentialsStore();
@@ -673,9 +676,9 @@ async function submitUnlockPassphrase() {
           </div>
 
           <template v-if="plannedFills(form).includes('alias')">
-            <AddyConnect v-if="!firewall.aliasReady" in-popup @connected="firewall.aliasReady = true" />
+            <AliasConnect v-if="!firewall.aliasReady" in-popup @connected="firewall.aliasReady = true" />
             <p v-else class="text-xs text-if-faint">
-              If this site has no alias yet, filling creates one in your addy.io account.
+              If this site has no alias yet, filling creates one in your {{ alias.info.label }} account.
             </p>
           </template>
 

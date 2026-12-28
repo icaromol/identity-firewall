@@ -1,10 +1,9 @@
 <script lang="ts" setup>
-// Connect or disconnect the user's own addy.io account -- shown in the popup
+// Connect or disconnect the user's own e-mail alias account -- shown in the popup
 // when an alias is needed, and in Configuration.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { onMounted, onUnmounted, ref } from 'vue';
 import { browser } from 'wxt/browser';
-import { ADDY_KEYS_URL, ADDY_SIGNUP_URL } from '../shared/addy';
 import { onVaultLock } from '../shared/vaultLock';
 import { useAliasStore } from '../stores/alias.store';
 import UiButton from './ui/UiButton.vue';
@@ -43,9 +42,9 @@ onUnmounted(
 </script>
 
 <template>
-  <div class="space-y-2 rounded-xl border border-if-hairline p-3" data-testid="addy-connect">
+  <div class="space-y-2 rounded-xl border border-if-hairline p-3" data-testid="alias-connect">
     <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
-      E-mail aliases (addy.io)
+      E-mail aliases ({{ alias.info.label }})
     </p>
 
     <template v-if="alias.status?.connected">
@@ -58,34 +57,34 @@ onUnmounted(
         same person.
       </p>
       <p class="text-xs text-if-faint">
-        Don't mark forwarded e-mails as spam; disable the alias instead. addy.io may close accounts
-        that do.
+        Don't mark forwarded e-mails as spam; disable the alias instead. {{ alias.info.label }} may
+        close accounts that do.
       </p>
       <UiButton variant="secondary" :loading="alias.busy" @click="alias.disconnect()">
-        Disconnect addy.io
+        Disconnect {{ alias.info.label }}
       </UiButton>
     </template>
 
     <template v-else>
       <p class="text-xs text-if-faint">
         Uses your own account.
-        <a class="underline" :href="ADDY_SIGNUP_URL" target="_blank" rel="noreferrer">Create a free account</a>,
+        <a class="underline" :href="alias.info.signupUrl" target="_blank" rel="noreferrer">Create a free account</a>,
         then
-        <a class="underline" :href="ADDY_KEYS_URL" target="_blank" rel="noreferrer">create an API key</a>.
-        addy.io receives the key and the address of each site you create an alias for. Aliases use
-        your username subdomain, so sites can link them to each other by it.
+        <a class="underline" :href="alias.info.keysUrl" target="_blank" rel="noreferrer">create an API key</a>.
+        {{ alias.info.label }} receives the key and the address of each site you create an alias
+        for. Aliases use your username subdomain, so sites can link them to each other by it.
       </p>
       <p class="text-xs text-if-faint">
         Don't mark forwarded e-mails as spam (disable the alias instead) and keep only one free
-        account per person. addy.io may close accounts for either.
+        account per person. {{ alias.info.label }} may close accounts for either.
       </p>
       <div class="space-y-1">
         <p class="text-xs font-bold text-if-navy">1. Authorise access</p>
-        <p v-if="alias.permitted" class="text-xs text-if-faint" data-testid="addy-authorised">
-          The extension may reach app.addy.io.
+        <p v-if="alias.permitted" class="text-xs text-if-faint" data-testid="alias-authorised">
+          The extension may reach {{ alias.info.host }}.
         </p>
         <UiButton v-else variant="secondary" @click="alias.authorise()">
-          Authorise access to app.addy.io
+          Authorise access to {{ alias.info.host }}
         </UiButton>
         <UiButton v-if="inPopup && !alias.permitted" variant="secondary" @click="openDashboard">
           Open the Dashboard to connect
@@ -96,7 +95,7 @@ onUnmounted(
         <UiTextInput
           v-model="apiKey"
           type="password"
-          placeholder="addy.io API key"
+          :placeholder="`${alias.info.label} API key`"
           :disabled="!alias.permitted"
         />
         <UiButton
@@ -104,7 +103,7 @@ onUnmounted(
           :disabled="!alias.permitted || apiKey.trim().length === 0"
           :loading="alias.busy"
         >
-          Connect addy.io
+          Connect {{ alias.info.label }}
         </UiButton>
       </form>
     </template>

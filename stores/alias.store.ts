@@ -1,10 +1,14 @@
-// The addy.io connection and the Dashboard's list of aliases. The API key is
-// only passed through: it is never kept in this store.
+// The alias provider connection and the Dashboard's list of aliases. The API
+// key is only passed through: it is never kept in this store.
 
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
-import { addyPermission } from '../shared/addy';
-import type { AddyStatus, ExtensionMessage, MessageResponse, SiteAlias } from '../shared/messages';
+import {
+  ALIAS_PROVIDER_INFO,
+  type ConnectableProvider,
+  providerPermission,
+} from '../shared/aliasProviders';
+import type { AliasStatus, ExtensionMessage, MessageResponse, SiteAlias } from '../shared/messages';
 import { onVaultLock } from '../shared/vaultLock';
 
 async function send<T>(message: ExtensionMessage): Promise<T> {
@@ -19,12 +23,16 @@ let locks = 0;
 
 export const useAliasStore = defineStore('alias', {
   state: () => ({
-    status: null as AddyStatus | null,
+    provider: 'addy' as ConnectableProvider,
+    status: null as AliasStatus | null,
     aliases: [] as SiteAlias[],
     permitted: false,
     busy: false,
     error: null as string | null,
   }),
+  getters: {
+    info: (state) => ALIAS_PROVIDER_INFO[state.provider],
+  },
   actions: {
     async run(task: (locked: () => boolean) => Promise<void>): Promise<boolean> {
       this.busy = true;
@@ -49,13 +57,13 @@ export const useAliasStore = defineStore('alias', {
 
     fetchStatus(): Promise<boolean> {
       return this.run(async (locked) => {
-        const status = await send<AddyStatus>({ type: 'ADDY_STATUS' });
+        const status = await send<AliasStatus>({ type: 'ALIAS_STATUS' });
         if (!locked()) this.status = status;
       });
     },
 
     async checkPermission(): Promise<void> {
-      this.permitted = await browser.permissions.contains(addyPermission());
+      this.permitted = await browser.permissions.contains(providerPermission(this.provider));
     },
 
     // The permission may be granted or removed in another page. Returns the
@@ -75,19 +83,19 @@ export const useAliasStore = defineStore('alias', {
     // Firefox, the data collection go in one request.
     async authorise(): Promise<boolean> {
       this.error = null;
-      this.permitted = await browser.permissions.request(addyPermission());
+      this.permitted = await browser.permissions.request(providerPermission(this.provider));
       if (!this.permitted) {
-        this.error =
-          'Access to app.addy.io was not granted. The extension cannot reach your addy.io account without it. Press Authorise to try again.';
+        const { host, label } = this.info;
+        this.error = `Access to ${host} was not granted. The extension cannot reach your ${label} account without it. Press Authorise to try again.`;
       }
       return this.permitted;
     },
 
     connect(apiKey: string): Promise<boolean> {
       return this.run(async (locked) => {
-        const status = await send<AddyStatus>({
-          type: 'ADDY_CONNECT',
-          payload: { apiKey: apiKey.trim() },
+        const status = await send<AliasStatus>({
+          type: 'ALIAS_CONNECT',
+          payload: { provider: this.provider, apiKey: apiKey.trim() },
         });
         if (!locked()) this.status = status;
       });
@@ -95,7 +103,7 @@ export const useAliasStore = defineStore('alias', {
 
     disconnect(): Promise<boolean> {
       return this.run(async (locked) => {
-        const status = await send<AddyStatus>({ type: 'ADDY_DISCONNECT' });
+        const status = await send<AliasStatus>({ type: 'ALIAS_DISCONNECT' });
         if (!locked()) this.status = status;
         await this.checkPermission();
       });

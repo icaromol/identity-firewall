@@ -1,12 +1,17 @@
 // Extension pages only: a content script never connects, lists or disables.
 
 import { type Browser, browser } from 'wxt/browser';
-import { addyPermission } from '../../shared/addy';
+import {
+  CONNECTABLE_PROVIDERS,
+  type ConnectableProvider,
+  isConnectable,
+  providerPermission,
+} from '../../shared/aliasProviders';
 import type {
-  AddyConnectMessage,
-  AddyDisconnectMessage,
-  AddyStatus,
-  AddyStatusMessage,
+  AliasConnectMessage,
+  AliasDisconnectMessage,
+  AliasStatus,
+  AliasStatusMessage,
   DisableAliasMessage,
   GetAliasesMessage,
   SiteAlias,
@@ -17,71 +22,84 @@ import { assertExtensionPage } from '../extensionPageGuard';
 import { itemKey, stamp } from '../vault/stamps';
 import { readVaultIndex, updateTiers, updateVaultIndex } from '../vault/storage';
 import { conflictsWithout } from '../vault/writes';
-import { getAccount } from './addy';
+import { getProvider } from './provider';
 import { disableSiteAlias, listAliases } from './storage';
 
 interface Context {
   sender: Browser.runtime.MessageSender;
 }
 
-// Bumped by every disconnect, so a connect still waiting on addy.io does not
-// write the key back.
+// Bumped by every disconnect, so a connect still waiting on the provider does
+// not write the key back.
 let disconnects = 0;
 
-export async function addyStatus(config: AliasProviderConfig): Promise<AddyStatus> {
+// One provider at a time: no host stays allowed for a provider that is not the
+// connected one.
+async function removePermissions(except?: ConnectableProvider): Promise<void> {
+  for (const name of CONNECTABLE_PROVIDERS) {
+    if (name !== except) await browser.permissions.remove(providerPermission(name));
+  }
+}
+
+export async function aliasStatus(config: AliasProviderConfig): Promise<AliasStatus> {
   const connected =
-    config.provider === 'addy' && (await browser.permissions.contains(addyPermission()));
+    isConnectable(config.provider) &&
+    (await browser.permissions.contains(providerPermission(config.provider)));
   return connected
     ? { connected, plan: config.plan ?? null, domain: config.domain ?? null }
     : { connected, plan: null, domain: null };
 }
 
-export async function handleAddyStatus(
-  _message: AddyStatusMessage,
+export async function handleAliasStatus(
+  _message: AliasStatusMessage,
   ctx: Context,
-): Promise<AddyStatus> {
+): Promise<AliasStatus> {
   assertExtensionPage(ctx.sender);
-  return addyStatus((await readVaultIndex()).aliasProviderConfig);
+  return aliasStatus((await readVaultIndex()).aliasProviderConfig);
 }
 
-export async function handleAddyConnect(
-  message: AddyConnectMessage,
+export async function handleAliasConnect(
+  message: AliasConnectMessage,
   ctx: Context,
-): Promise<AddyStatus> {
+): Promise<AliasStatus> {
   assertExtensionPage(ctx.sender);
   const started = disconnects;
   // Throws on a locked vault before the key is sent anywhere.
   await readVaultIndex();
-  const { apiKey } = message.payload;
+  const { provider, apiKey } = message.payload;
   const config: AliasProviderConfig = {
-    provider: 'addy',
+    provider,
     apiKey,
-    ...(await getAccount(apiKey)),
+    ...(await getProvider(provider).checkAccount(apiKey)),
   };
   await updateVaultIndex((draft) => {
     if (disconnects !== started) {
-      throw new Error('addy.io was disconnected while connecting.');
+      throw new Error('The provider was disconnected while connecting.');
     }
-    const replaced = draft.aliasProviderConfig.apiKey !== config.apiKey;
-    return stamp({ ...draft, aliasProviderConfig: config }, itemKey.addy(), { replaced });
+    const previous = draft.aliasProviderConfig;
+    const replaced = previous.provider !== provider || previous.apiKey !== apiKey;
+    return stamp({ ...draft, aliasProviderConfig: config }, itemKey.aliasProvider(), { replaced });
   });
-  return addyStatus(config);
+  await removePermissions(provider);
+  return aliasStatus(config);
 }
 
-export async function handleAddyDisconnect(
-  _message: AddyDisconnectMessage,
+export async function handleAliasDisconnect(
+  _message: AliasDisconnectMessage,
   ctx: Context,
-): Promise<AddyStatus> {
+): Promise<AliasStatus> {
   assertExtensionPage(ctx.sender);
   disconnects++;
   const config: AliasProviderConfig = { provider: 'none' };
   await updateTiers(null, ({ index, conflicts }) => ({
-    index: stamp({ ...index, aliasProviderConfig: config }, itemKey.addy(), { deleted: true }),
-    conflicts: conflictsWithout(conflicts, [itemKey.addy()]),
+    index: stamp({ ...index, aliasProviderConfig: config }, itemKey.aliasProvider(), {
+      deleted: true,
+    }),
+    conflicts: conflictsWithout(conflicts, [itemKey.aliasProvider()]),
     discardUndo: true,
   }));
-  await browser.permissions.remove(addyPermission());
-  return addyStatus(config);
+  await removePermissions();
+  return aliasStatus(config);
 }
 
 export async function handleGetAliases(

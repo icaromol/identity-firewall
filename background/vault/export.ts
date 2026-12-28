@@ -70,7 +70,7 @@ function isCanonical(origin: string): boolean {
 // Stamp keys are JSON arrays; all but these two kinds name a site second.
 function stampOrigin(key: string): string | undefined {
   const [kind, origin] = z.array(z.string()).parse(JSON.parse(key));
-  return kind === 'personal' || kind === 'custom' || kind === 'addy'
+  return kind === 'personal' || kind === 'custom' || kind === 'aliasProvider'
     ? undefined
     : origin || undefined;
 }

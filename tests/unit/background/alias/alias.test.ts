@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import {
-  handleAddyConnect,
-  handleAddyDisconnect,
-  handleAddyStatus,
+  handleAliasConnect,
+  handleAliasDisconnect,
+  handleAliasStatus,
   handleDisableAlias,
   handleGetAliases,
 } from '../../../../background/alias/handler';
@@ -21,7 +21,7 @@ import { setAppSettings } from '../../../../background/settings/storage';
 import { setPersonalData } from '../../../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../../../background/vault/setup';
 import { readVaultIndex, updateVaultIndex } from '../../../../background/vault/storage';
-import { AddyConnectMessageSchema, type FormDetectedMessage } from '../../../../shared/messages';
+import { AliasConnectMessageSchema, type FormDetectedMessage } from '../../../../shared/messages';
 
 const KEY = 'addy_test_fake_key_123';
 const ORIGIN = 'https://shop.example';
@@ -106,7 +106,7 @@ const contentScript = { sender: { url: `${ORIGIN}/signup` } };
 const posts = () => calls.filter((call) => call === 'POST /aliases').length;
 
 function connect(apiKey = KEY, ctx = page) {
-  return handleAddyConnect({ type: 'ADDY_CONNECT', payload: { apiKey } }, ctx);
+  return handleAliasConnect({ type: 'ALIAS_CONNECT', payload: { provider: 'addy', apiKey } }, ctx);
 }
 
 async function visit(origin = ORIGIN): Promise<void> {
@@ -212,14 +212,14 @@ describe('connecting addy.io', () => {
     await expect(handleGetAliases({ type: 'GET_ALIASES' }, contentScript)).rejects.toThrow(
       'NOT_ALLOWED',
     );
-    const message = { type: 'ADDY_CONNECT', payload: { apiKey: 'a\nb' } };
-    expect(AddyConnectMessageSchema.safeParse(message).success).toBe(false);
+    const message = { type: 'ALIAS_CONNECT', payload: { provider: 'addy', apiKey: 'a\nb' } };
+    expect(AliasConnectMessageSchema.safeParse(message).success).toBe(false);
   });
 
   it('does not write the key back after a disconnect', async () => {
     vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
       if (input.endsWith('/domain-options')) {
-        await handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, page);
+        await handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, page);
       }
       return fakeAddy(input, init);
     });
@@ -234,7 +234,7 @@ describe('connecting addy.io', () => {
       fail = { match: 'GET /account-details', status };
       await new Promise((resolve) => {
         handleRuntimeMessage(
-          { type: 'ADDY_CONNECT', payload: { apiKey: KEY } },
+          { type: 'ALIAS_CONNECT', payload: { provider: 'addy', apiKey: KEY } },
           page.sender,
           resolve,
         );
@@ -641,10 +641,10 @@ describe('disabling and disconnecting', () => {
   });
 
   it('forgets the key on disconnect and still fills the aliases it has', async () => {
-    await handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, page);
+    await handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, page);
 
     expect((await readVaultIndex()).aliasProviderConfig).toEqual({ provider: 'none' });
-    await expect(handleAddyStatus({ type: 'ADDY_STATUS' }, page)).resolves.toMatchObject({
+    await expect(handleAliasStatus({ type: 'ALIAS_STATUS' }, page)).resolves.toMatchObject({
       connected: false,
     });
     await click();

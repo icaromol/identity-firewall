@@ -18,7 +18,7 @@ import type {
 } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
 import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
-import { addyStatus } from '../alias/handler';
+import { aliasStatus } from '../alias/handler';
 import { findSiteAlias } from '../alias/storage';
 import { siteSecret } from '../identity/siteRoot';
 import { log } from '../logging/handler';
@@ -67,7 +67,7 @@ function dataOf(field: ClassifiedField): Pick<InPageField, 'data' | 'name'> | nu
 async function isAliasReady(origin: CanonicalOrigin): Promise<boolean> {
   const index = await readVaultIndex();
   return (
-    (await addyStatus(index.aliasProviderConfig)).connected ||
+    (await aliasStatus(index.aliasProviderConfig)).connected ||
     (await findSiteAlias(origin)) !== null
   );
 }

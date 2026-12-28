@@ -206,7 +206,7 @@ async function main() {
     }
 
     // 1. The menu beside a field, with addy.io connected so it offers Alias and Fake.
-    await send(admin, 'ADDY_CONNECT', { apiKey: ADDY_KEY });
+    await send(admin, 'ALIAS_CONNECT', { provider: 'addy', apiKey: ADDY_KEY });
     const signup = await context.newPage();
     await signup.goto(`http://${SITES[0]}/`);
     await signup.waitForTimeout(SETTLE_MS * 2);

@@ -107,7 +107,7 @@ async function summarize(item: Conflict['item']): Promise<string> {
       return `${item.value.value}${item.value.active ? '' : ' (disabled)'}`;
     case 'identity':
       return fakeSample(item.origin, item.value);
-    case 'addy':
+    case 'aliasProvider':
       return item.value.domain ?? 'connected account';
     case 'custom':
       return `${item.value.label}: ${item.value.value}`;
@@ -147,7 +147,7 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
     }
     case 'identity':
       return { ...other, value: index.siteRoots?.[other.origin] ?? defaultRoot(snapshot) };
-    case 'addy':
+    case 'aliasProvider':
       return index.aliasProviderConfig.provider === 'none'
         ? null
         : { ...other, value: index.aliasProviderConfig };

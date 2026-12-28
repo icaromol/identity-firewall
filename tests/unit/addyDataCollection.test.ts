@@ -2,14 +2,15 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { addyStatus, handleAddyDisconnect } from '../../background/alias/handler';
+import { aliasStatus, handleAliasDisconnect } from '../../background/alias/handler';
 import { createRootIdentity } from '../../background/vault/setup';
-import { ADDY_DATA_COLLECTION, ADDY_ORIGINS } from '../../shared/addy';
+import { ALIAS_PROVIDER_INFO } from '../../shared/aliasProviders';
 import { useAliasStore } from '../../stores/alias.store';
 
 const extensionPage = { sender: { url: browser.runtime.getURL('/popup.html') } };
-const origins = { origins: ADDY_ORIGINS };
-const withData = { origins: ADDY_ORIGINS, data_collection: ADDY_DATA_COLLECTION };
+const { origins: addyOrigins, dataCollection } = ALIAS_PROVIDER_INFO.addy;
+const origins = { origins: addyOrigins };
+const withData = { origins: addyOrigins, data_collection: dataCollection };
 
 describe('addy.io permission and the Firefox data collection permissions', () => {
   beforeEach(() => {
@@ -72,7 +73,7 @@ describe('addy.io permission and the Firefox data collection permissions', () =>
       domain: 'a.anonaddy.me',
     } as const;
 
-    expect(await addyStatus(config)).toEqual({
+    expect(await aliasStatus(config)).toEqual({
       connected: false,
       plan: null,
       domain: null,
@@ -85,7 +86,7 @@ describe('addy.io permission and the Firefox data collection permissions', () =>
     vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(async () => false);
     await createRootIdentity('correct horse battery staple');
 
-    await handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, extensionPage);
+    await handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, extensionPage);
 
     expect(remove).toHaveBeenCalledWith(withData);
   });

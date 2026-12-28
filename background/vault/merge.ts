@@ -2,6 +2,7 @@
 // itself has no clock or randomness: mergeVaults(mergeVaults(a, b), b) equals
 // mergeVaults(a, b).
 
+import { providerLabel } from '../../shared/aliasProviders';
 import type { MergeChange } from '../../shared/messages';
 import {
   type AliasProviderConfig,
@@ -48,8 +49,8 @@ export function keyOf(item: Item, codeKey: string): string {
       return itemKey.rule(item.origin, item.field);
     case 'identity':
       return itemKey.identity(item.origin);
-    case 'addy':
-      return itemKey.addy();
+    case 'aliasProvider':
+      return itemKey.aliasProvider();
   }
 }
 
@@ -108,7 +109,7 @@ function itemsOf(snapshot: VaultSnapshot, codeKey = codeKeyOf(snapshot.index)): 
     items.push({ type: 'rule', origin, field: rule.fieldType, value: rule.action });
   }
   if (index.aliasProviderConfig.provider !== 'none') {
-    items.push({ type: 'addy', value: index.aliasProviderConfig });
+    items.push({ type: 'aliasProvider', value: index.aliasProviderConfig });
   }
   const known = new Set([
     ...Object.keys(index.serviceIdentities),
@@ -132,16 +133,25 @@ function sameValue(a: Item, b: Item): boolean {
     return y.kind === 'passkey' && x.rpId === y.rpId && x.credentialId === y.credentialId;
   }
   if (a.type === 'alias' && b.type === 'alias') {
-    return a.value.value === b.value.value && a.value.providerAliasId === b.value.providerAliasId;
+    return (
+      a.value.value === b.value.value &&
+      a.value.provider === b.value.provider &&
+      a.value.providerAliasId === b.value.providerAliasId
+    );
   }
   if (a.type === 'identity' && b.type === 'identity') return sameRoot(a.value, b.value);
   if (a.type === 'custom' && b.type === 'custom') {
     return a.value.label === b.value.label && a.value.value === b.value.value;
   }
-  if (a.type === 'addy' && b.type === 'addy') {
+  if (a.type === 'aliasProvider' && b.type === 'aliasProvider') {
     const x = a.value;
     const y = b.value;
-    return x.apiKey === y.apiKey && x.domain === y.domain && x.baseUrl === y.baseUrl;
+    return (
+      x.provider === y.provider &&
+      x.apiKey === y.apiKey &&
+      x.domain === y.domain &&
+      x.baseUrl === y.baseUrl
+    );
   }
   return a.value === b.value;
 }
@@ -244,7 +254,7 @@ function build(
     else if (item.type === 'alias') add(aliases, item.origin, item.value);
     else if (item.type === 'personal') personalData[item.field] = item.value;
     else if (item.type === 'custom') customFields.push(item.value);
-    else if (item.type === 'addy') aliasProviderConfig = item.value;
+    else if (item.type === 'aliasProvider') aliasProviderConfig = item.value;
     else if (item.type === 'rule') {
       const scope = item.origin
         ? ({ kind: 'origin', origin: item.origin } as const)
@@ -465,8 +475,8 @@ export function describeItem(item: Item): string {
       return `Rule for ${PERSONAL_DATA_FIELD_LABELS[item.field]} on ${site(item.origin)}`;
     case 'identity':
       return `Fake values for ${item.origin}`;
-    case 'addy':
-      return 'addy.io account';
+    case 'aliasProvider':
+      return `${providerLabel(item.value.provider)} account`;
   }
 }
 
