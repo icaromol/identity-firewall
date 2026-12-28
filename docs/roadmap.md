@@ -566,6 +566,25 @@ Model B must not be assumed safer than Model A by default — that needs to be d
 
 ---
 
+## Future idea — optional encrypted server sync
+
+**Not built, not scheduled.** Today there is no server. This records a direction the project may take later.
+
+A user could choose to upload their vault to a server, to keep a copy off the device or to use it on more than one. The conditions for building it:
+
+- **Encrypted before it leaves the device.** The server only ever receives ciphertext.
+- **Only the user can open it.** The private key is generated and kept on the user's side and is never sent. Whoever runs the server, this project included, cannot read the data or reset access to it.
+- **Lost key, lost data.** There is no recovery by the server, and the interface has to say so before the first upload.
+- **Opt-in and replaceable.** The vault keeps working fully without it, and the server can be self-hosted ([ADR-007](adr/ADR-007-no-server-dependency.md)).
+- **Sustained without ads.** Close to free, paid for by donations and a low monthly fee ([ADR-036](adr/ADR-036-no-ads-sustained-server.md)).
+- **What the server would still see** (IP address, upload times, data size) is documented before release.
+
+Still open: how a user recovers or replaces a key, how a second device gets it, how conflicting changes are merged, and whether anything can be shared with another person.
+
+It needs its own ADR and threat model update before any code.
+
+---
+
 ## MVP — Final scope
 
 - [x] Browser extension
