@@ -9,7 +9,7 @@ export default defineConfig({
   site: process.env.SITE_URL ?? `https://${host ?? 'identityfirewall.vercel.app'}`,
   trailingSlash: 'always',
   // The headline variants are noindex, so they stay out of the sitemap too.
-  integrations: [sitemap({ filter: (page) => !/\/(security|seguranca)\/[^/]+\//.test(page) })],
+  integrations: [sitemap({ filter: (page) => !/\/(security|seguranca)\/[^/]+\/|\/(search|busca)\//.test(page) })],
   // The CSP in vercel.json allows no inline style or script.
   build: { inlineStylesheets: 'never' },
   vite: { build: { assetsInlineLimit: 0 } },

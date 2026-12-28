@@ -156,7 +156,7 @@ pnpm build</code></pre>
           <p>{t.firefox}</p>
         </div>
       </div>
-      <p>{t.installAfter} <a href={`${REPO}/blob/main/docs/user-guide.md`}>{t.guide}</a>.</p>
+      <p>{t.installAfter} <a href={lang === 'en' ? '/guide/' : '/pt/guia/'}>{t.guide}</a>.</p>
     </div>
   </section>
 
@@ -180,7 +180,7 @@ pnpm build</code></pre>
           ))
         }
       </ul>
-      <p><a href={`${REPO}/blob/main/docs/limitations.md`}>{t.limitsFull}</a>.</p>
+      <p><a href={lang === 'en' ? '/limitations/' : '/pt/limitacoes/'}>{t.limitsFull}</a>.</p>
     </div>
   </section>
 </Base>

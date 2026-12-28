@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../i18n';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = {
+  en: {
+    title: 'Search',
+    description: 'Search the Identity Firewall guide, limitations and pages.',
+    label: 'What are you looking for?',
+    found: 'results',
+    none: 'Nothing found.',
+    failed: 'The search could not load. Use the menu.',
+    noScript: 'The search needs JavaScript. Use the menu instead.',
+  },
+  pt: {
+    title: 'Buscar',
+    description: 'Busque no guia, nas limitações e nas páginas do Identity Firewall.',
+    label: 'O que você procura?',
+    found: 'resultados',
+    none: 'Nada encontrado.',
+    failed: 'A busca não carregou. Use o menu.',
+    noScript: 'A busca precisa de JavaScript. Use o menu.',
+  },
+}[lang];
+---
+
+<Base lang={lang} page="search/" ptPage="busca/" noindex title={`${t.title} · Identity Firewall`} description={t.description}>
+  <div class="wrap prose">
+    <h1>{t.title}</h1>
+    <label for="search">{t.label}</label>
+    <input
+      id="search"
+      class="search"
+      type="search"
+      autocomplete="off"
+      data-index={`/search-${lang}.json`}
+      data-found={t.found}
+      data-none={t.none}
+      data-failed={t.failed}
+    />
+    <noscript><p>{t.noScript}</p></noscript>
+    <p id="search-status" role="status"></p>
+    <ul id="search-results" class="results"></ul>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/search';
+</script>

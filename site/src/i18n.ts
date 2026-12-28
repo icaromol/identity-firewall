@@ -15,12 +15,14 @@ export const ui = {
     nav: [
       ['how', 'How it works'],
       ['install', 'Install'],
-      ['limitations', 'Limitations'],
     ],
     privacy: 'Privacy policy',
     topics: [
       ['your-data/', 'Why use it'],
       ['security/', 'Security'],
+      ['guide/', 'Guide'],
+      ['limitations/', 'Limitations'],
+      ['search/', 'Search'],
     ],
     footer: 'A personal open-source project, not a company. Early development, not released.',
     fontLicense: 'Gabarito font license (OFL)',
@@ -34,12 +36,14 @@ export const ui = {
     nav: [
       ['how', 'Como funciona'],
       ['install', 'Instalar'],
-      ['limitations', 'Limitações'],
     ],
     privacy: 'Política de privacidade',
     topics: [
       ['privacidade/', 'Por que usar'],
       ['seguranca/', 'Segurança'],
+      ['guia/', 'Guia'],
+      ['limitacoes/', 'Limitações'],
+      ['busca/', 'Buscar'],
     ],
     footer:
       'Um projeto pessoal de código aberto, não uma empresa. Em desenvolvimento inicial, sem lançamento.',
@@ -246,7 +250,7 @@ export const landing = {
     firefox:
       'Rode pnpm build:firefox, abra about:debugging#/runtime/this-firefox, escolha “Carregar extensão temporária” e selecione o manifest.json dentro de .output/firefox-mv2. O Firefox remove a extensão ao fechar. O desbloqueio por passkey não funciona no Firefox.',
     installAfter: 'Depois, clique no ícone da extensão na barra para criar seu cofre.',
-    guide: 'Guia do usuário (em inglês)',
+    guide: 'Guia do usuário',
     limitsTitle: 'O que ela não faz',
     limits: [
       [
@@ -286,6 +290,6 @@ export const landing = {
         'Os testes em navegador da checagem de visibilidade cobrem só o Chrome.',
       ],
     ],
-    limitsFull: 'Ler a lista completa de limitações (em inglês)',
+    limitsFull: 'Ler a lista completa de limitações',
   },
 } as const;
