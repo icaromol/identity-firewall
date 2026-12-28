@@ -20,7 +20,7 @@ import { normalizeOrigin } from '../../shared/origin';
 import type { AliasProviderConfig } from '../../shared/vault-schema';
 import { assertExtensionPage } from '../extensionPageGuard';
 import { itemKey, stamp } from '../vault/stamps';
-import { readVaultIndex, updateTiers, updateVaultIndex } from '../vault/storage';
+import { readVaultIndex, updateTiers } from '../vault/storage';
 import { conflictsWithout } from '../vault/writes';
 import { getProvider } from './provider';
 import { disableSiteAlias, listAliases } from './storage';
@@ -80,13 +80,23 @@ export async function handleAliasConnect(
     apiKey,
     ...(await getProvider(provider).checkAccount(apiKey)),
   };
-  await updateVaultIndex((draft) => {
+  await updateTiers(null, ({ index, conflicts }) => {
     if (disconnects !== started) {
       throw new Error('The provider was disconnected while connecting.');
     }
-    const previous = draft.aliasProviderConfig;
-    const replaced = previous.provider !== provider || previous.apiKey !== apiKey;
-    return stamp({ ...draft, aliasProviderConfig: config }, itemKey.aliasProvider(), { replaced });
+    const previous = index.aliasProviderConfig;
+    const switched = previous.provider !== provider;
+    const replaced = switched || previous.apiKey !== apiKey;
+    const next = stamp({ ...index, aliasProviderConfig: config }, itemKey.aliasProvider(), {
+      replaced,
+    });
+    if (!switched) return { index: next };
+    // The other service's key must not stay in a difference or come back by undo.
+    return {
+      index: next,
+      conflicts: conflictsWithout(conflicts, [itemKey.aliasProvider()]),
+      discardUndo: true,
+    };
   });
   await removePermissions(provider);
   return aliasStatus(config);

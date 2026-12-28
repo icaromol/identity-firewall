@@ -71,7 +71,7 @@ button, the choice and the field pass the visibility check
   it can cover a button or a choice with something else and uncover it as your pointer arrives, or
   lay a cover over it that lets the pointer through (`pointer-events: none` or `inert`). Your
   click then counts. It can write an alias or a fake value, never a real one. The first alias of a
-  site is created on your addy.io account by that click.
+  site is created on your connected addy.io or SimpleLogin account by that click.
 - **A button moved under your pointer.** A click on a button or a menu that moved, changed size,
   was covered or appeared in the last half second is ignored, so clicking right after scrolling
   does nothing. So is every click while the page keeps itself faded. A page that moves a button
@@ -229,14 +229,15 @@ profile fields are answered; it does not affect capturing or filling a saved log
   free accounts (use only one per person).
 - **One alias per site address** (scheme, host and port): `www.example.com` and
   `example.com` get different ones.
-- **Changes made on addy.io are not noticed.** An alias deleted or disabled there is still
+- **Changes made on addy.io or SimpleLogin are not noticed.** An alias deleted or disabled there is still
   filled from the vault.
 - **Another account or service.** After connecting a different account, or the other
   service (which disconnects the first), older aliases stay listed with their service and
   are still filled, but cannot be disabled from the extension until that service is
   connected again.
 - **The permission prompt** may close the popup in some browsers. Open it again (the
-  permission is remembered, so the key field is already enabled), or use **Open the
+  permission is remembered, but the choice goes back to the connected service, or to addy.io with
+  none connected, so if you authorised SimpleLogin pick it again to enable the key field), or use **Open the
   Dashboard to connect**.
 - A restored backup holds the key but not the permission: connect again.
 - There is no button to delete an alias or to replace a disabled one.
@@ -323,5 +324,5 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
   backups are refused until real time catches up.
 - Vaults last saved by a version without import support carry no change times: every difference
   is listed, and a deletion made before this version is not known.
-- An alias created under another addy.io account than the connected one cannot be disabled from
+- An alias created under another account or alias service than the connected one cannot be disabled from
   the Dashboard.

@@ -177,6 +177,26 @@ test('pick SimpleLogin, connect it, fill one alias per site, then disable it', a
   await expect(after.locator('#email')).toHaveValue('');
 });
 
+test('a key typed for one service is cleared when the other is picked', async ({
+  context,
+  extensionId,
+}) => {
+  const simpleLogin = await fakeSimpleLogin(context);
+  await setUpVault(context, extensionId);
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.getByRole('button', { name: 'Settings' }).click();
+  const connect = options.getByTestId('alias-connect');
+
+  await connect.getByRole('radio', { name: 'SimpleLogin', exact: true }).check({ force: true });
+  await connect.getByPlaceholder('SimpleLogin API key').fill(KEY);
+  await connect.getByRole('radio', { name: 'addy.io' }).check({ force: true });
+  await expect(connect.getByPlaceholder('addy.io API key')).toHaveValue('');
+  await connect.getByRole('radio', { name: 'SimpleLogin', exact: true }).check({ force: true });
+  await expect(connect.getByPlaceholder('SimpleLogin API key')).toHaveValue('');
+  expect(simpleLogin.calls).toEqual([]);
+});
+
 test('picking another service says it disconnects the connected one first', async ({
   context,
   extensionId,

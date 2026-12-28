@@ -13,7 +13,7 @@ const toast = useToastStore();
 async function resolve(ids: string[], use: 'local' | 'other'): Promise<void> {
   const kept = use === 'local' ? "this device's value" : 'the imported value';
   const what = ids.length === 1 ? 'this difference' : `all ${ids.length} differences`;
-  const question = `Keep ${kept} for ${what}?\n\nThe other value is discarded. An e-mail alias left out is not deleted on addy.io.`;
+  const question = `Keep ${kept} for ${what}?\n\nThe other value is discarded. An e-mail alias left out is not deleted on the alias service.`;
   if (!window.confirm(question)) return;
   if (await merge.resolve(ids, use)) toast.push('Resolved.', 'success');
 }

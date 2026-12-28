@@ -121,13 +121,12 @@ describe('the alias provider interface', () => {
     ]);
   });
 
-  it('asks which provider a connect is for, and only knows addy.io', () => {
+  it('asks which provider a connect is for, and only knows addy.io and SimpleLogin', () => {
     const payload = { apiKey: KEY };
-    const accepted = AliasConnectMessageSchema.safeParse({
-      type: 'ALIAS_CONNECT',
-      payload: { provider: 'addy', ...payload },
-    });
-    expect(accepted.success).toBe(true);
+    for (const provider of ['addy', 'simplelogin']) {
+      const message = { type: 'ALIAS_CONNECT', payload: { provider, ...payload } };
+      expect(AliasConnectMessageSchema.safeParse(message).success).toBe(true);
+    }
     for (const provider of [undefined, 'none', 'other']) {
       const message = { type: 'ALIAS_CONNECT', payload: { provider, ...payload } };
       expect(AliasConnectMessageSchema.safeParse(message).success).toBe(false);

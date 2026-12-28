@@ -15,6 +15,7 @@ const DOCS = {
   'PRIVACY.md': read('PRIVACY.md'),
   'docs/store/chrome-web-store.md': read('docs/store/chrome-web-store.md'),
   'docs/store/firefox-amo.md': read('docs/store/firefox-amo.md'),
+  'components/ui/ConsentGate.vue': read('components/ui/ConsentGate.vue'),
 };
 
 describe('every alias provider host in the manifest is documented', () => {

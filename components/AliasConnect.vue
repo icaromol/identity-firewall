@@ -3,7 +3,7 @@
 // the popup when an alias is needed, and in Configuration.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { Check } from '@lucide/vue';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import {
   ALIAS_PROVIDER_INFO,
@@ -21,6 +21,14 @@ defineProps<{ inPopup?: boolean }>();
 const emit = defineEmits<{ connected: [] }>();
 const alias = useAliasStore();
 const apiKey = ref('');
+
+// A key typed for one service is never sent to the other.
+watch(
+  () => alias.provider,
+  () => {
+    apiKey.value = '';
+  },
+);
 
 // biome-ignore lint/correctness/noUnusedVariables: read from <template>
 const connectedProvider = computed(() => (alias.status?.connected ? alias.status.provider : null));

@@ -1,6 +1,7 @@
 // Importing a backup into the vault that already exists, and the screen that
 // settles what differed (ADR-024).
 
+import { providerLabel } from '../../shared/aliasProviders';
 import { base64ToBytes } from '../../shared/bytes';
 import type {
   Divergence,
@@ -108,7 +109,7 @@ async function summarize(item: Conflict['item']): Promise<string> {
     case 'identity':
       return fakeSample(item.origin, item.value);
     case 'aliasProvider':
-      return item.value.domain ?? 'connected account';
+      return `${providerLabel(item.value.provider)}: ${item.value.domain ?? 'connected account'}`;
     case 'custom':
       return `${item.value.label}: ${item.value.value}`;
     default:

@@ -44,9 +44,9 @@ The extension does not make backups on its own.
   the Privacy Ledger and the record of submitted fields.
 - Your personal data.
 - Every site's saved logins and e-mail aliases.
-- Your addy.io connection, **including the API key**. It goes inside the encrypted part of the
+- Your alias service connection (addy.io or SimpleLogin), **including the API key**. It goes inside the encrypted part of the
   file: whoever has the file and the backup passphrase has the key. If that may have happened,
-  revoke the key on addy.io.
+  revoke the key on that service.
 - What a later import needs: when each item was changed or deleted (never the deleted value),
   the secret of sites that came from another vault, and the differences you have not resolved.
 - The app's fixed salt, which is needed to derive the same per-site keys again.
@@ -117,12 +117,12 @@ What happens to the data:
 ### Resolve differences
 
 When the two hold different values for the same thing (the password of one username on a site, the alias of a site, a personal
-data field, a rule, the fake values of a site both had sent some, the addy.io account), both are
+data field, a rule, the fake values of a site both had sent some, the alias service account), both are
 kept and **this device's is used**. The **Resolve differences** tab, shown while something differs, lists them: choose one by
 one or all at once. Passwords are shown only when you press **Show passwords**. The value you
 leave out is discarded; a different value arriving later is listed again. When two files gave
 different values for the same thing, taking all of the other ones uses one and leaves the next
-listed. An alias left out is not deleted on addy.io.
+listed. An alias left out is not deleted on the alias service.
 
 ### Undo last merge
 
@@ -135,7 +135,7 @@ lost**, including logins, personal data and records saved afterwards. A site cre
 is removed again. Undoing keeps nothing: it cannot be undone itself.
 
 The kept state is discarded when you delete all records or the records of one site, delete a
-login or a custom field, clear a personal data field, disconnect addy.io or disable an alias, so
+login or a custom field, clear a personal data field, disconnect the alias service or switch to the other one, or disable an alias, so
 undoing never brings back what you deleted or turned off. It also disappears when you remove the
 extension. A value that undo brought back, if it differs from the one in a file you import later,
 is listed under **Resolve differences** instead of being replaced.

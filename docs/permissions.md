@@ -24,8 +24,8 @@ are what put code on pages.
 | `https://app.simplelogin.io/*` | When you choose SimpleLogin and press **Authorise access to app.simplelogin.io**, before you paste the API key | Lets the background call the SimpleLogin API to create, find and disable your e-mail aliases. **Disconnect SimpleLogin** gives it up. |
 
 They are declared as `optional_host_permissions` in the Chrome build and
-`optional_permissions` in the Firefox build. Only one is held at a time: connecting one
-service gives up the other. They are the only hosts the extension ever calls.
+`optional_permissions` in the Firefox build. Only one service is connected at a time, and
+connecting one gives up the other's permission. They are the only hosts the extension ever calls.
 
 ## Content script
 

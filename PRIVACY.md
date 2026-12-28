@@ -60,9 +60,10 @@ Data leaves your device only in these ways, all started by you or by the page yo
     searches your aliases for that description, and reads or disables an alias it made. New
     aliases use your username subdomain (`x@you.anonaddy.me`), so sites that compare
     addresses can tell they belong to the same person.
-  - **SimpleLogin:** the extension also reads whether your account is premium, searches
-    your aliases for that note, and reads or toggles an alias it made. New aliases use the
-    domain set in your SimpleLogin account.
+  - **SimpleLogin:** the extension also reads whether your account is premium (the reply
+    also carries your account's name and e-mail; the extension discards them and keeps only
+    the plan), searches your aliases for that note, and reads or toggles an alias it made.
+    New aliases use the domain set in your SimpleLogin account.
 - **Backup file.** When you press Download backup, the browser saves an encrypted file where
   you tell it to. What you do with that file is up to you. See
   [Backup and recovery](docs/backup-and-recovery.md).

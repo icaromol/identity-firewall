@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 8491e9aefc4e06780d0299268bf61a89282ddeb193a8b4aced015d7337a73ee3
+source: 3a42d5257e248c3fed7fe5dba00227c163abafdc9f28355e08c792f4aa92aa2b
 ---
 
 # Privacidade
@@ -68,7 +68,8 @@ você está:
     essa descrição nos seus aliases, e lê ou desativa um alias que ela criou. Aliases novos usam o
     subdomínio do seu nome de usuário (`x@you.anonaddy.me`), então sites que comparam endereços
     podem perceber que eles pertencem à mesma pessoa.
-  - **SimpleLogin:** a extensão também lê se sua conta é premium, procura essa nota nos seus
+  - **SimpleLogin:** a extensão também lê se sua conta é premium (a resposta traz também o nome e
+    o e-mail da conta; a extensão os descarta e guarda só o plano), procura essa nota nos seus
     aliases, e lê ou alterna um alias que ela criou. Aliases novos usam o domínio definido na sua
     conta do SimpleLogin.
 - **Arquivo de backup.** Quando você aperta Download backup, o navegador salva um arquivo
