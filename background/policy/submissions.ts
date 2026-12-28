@@ -108,14 +108,15 @@ export function flushPendingSubmissions(): Promise<void> {
   });
 }
 
-// The ledger and the history of one origin, or of all of them when null. Same
-// queue as the writes above, so it never interleaves with an append or a flush.
+// The ledger and the history of one origin, or of all of them when null. All of
+// them also takes the identities (personas). Same queue as the writes above, so it
+// never interleaves with an append or a flush.
 export function deleteRecords(origin: string | null): Promise<void> {
   const keep = (entry: { origin: string }) =>
     origin !== null && normalizeOrigin(entry.origin) !== origin;
   return enqueue(async () => {
-    await updateTiers(null, ({ index, conflicts }) => ({
-      index: stamp(
+    await updateTiers(null, ({ index, personalData, conflicts }) => {
+      let next = stamp(
         {
           ...index,
           privacyLedger: index.privacyLedger.filter(keep),
@@ -124,13 +125,23 @@ export function deleteRecords(origin: string | null): Promise<void> {
         },
         itemKey.records(origin),
         { deleted: true },
-      ),
-      // A waiting fake value difference names a site of the list being emptied.
-      ...(origin === null && {
-        conflicts: conflicts.filter((conflict) => conflict.item.type !== 'identity'),
-      }),
-      discardUndo: true,
-    }));
+      );
+      if (origin !== null) return { index: next, discardUndo: true };
+
+      const { personas = [], defaultPersonaId: _default, ...others } = personalData;
+      for (const persona of personas) {
+        next = stamp(next, itemKey.persona(persona.id), { deleted: true });
+      }
+      return {
+        index: next,
+        personalData: others,
+        // A waiting fake value difference names a site of the list being emptied.
+        conflicts: conflicts.filter(
+          (conflict) => conflict.item.type !== 'identity' && conflict.item.type !== 'persona',
+        ),
+        discardUndo: true,
+      };
+    });
     // Entries still waiting for an unlock would bring the records back.
     await browser.storage.session.set({ [PENDING_KEY]: (await readPending()).filter(keep) });
   });

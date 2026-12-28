@@ -34,6 +34,7 @@ import {
   DefaultBehaviourSchema,
   PersonalDataFieldNameSchema,
   PersonalDataPatchSchema,
+  PersonaSchema,
   PolicyRuleSchema,
   PolicyScopeSchema,
   ResponseTypeSchema,
@@ -502,6 +503,40 @@ export const DeleteCustomFieldMessageSchema = z.object({
 });
 export type DeleteCustomFieldMessage = z.infer<typeof DeleteCustomFieldMessageSchema>;
 
+// --- Options page -> Background: Identities (personas) ---
+const PersonaIdSchema = z.object({ id: z.string().min(1) });
+
+export const CreatePersonaMessageSchema = z.object({
+  type: z.literal('CREATE_PERSONA'),
+  payload: PersonaSchema.pick({ name: true, country: true }),
+});
+export type CreatePersonaMessage = z.infer<typeof CreatePersonaMessageSchema>;
+
+export const RenamePersonaMessageSchema = z.object({
+  type: z.literal('RENAME_PERSONA'),
+  payload: PersonaSchema.pick({ id: true, name: true }),
+});
+export type RenamePersonaMessage = z.infer<typeof RenamePersonaMessageSchema>;
+
+export const RegeneratePersonaMessageSchema = z.object({
+  type: z.literal('REGENERATE_PERSONA'),
+  payload: PersonaIdSchema,
+});
+export type RegeneratePersonaMessage = z.infer<typeof RegeneratePersonaMessageSchema>;
+
+export const DeletePersonaMessageSchema = z.object({
+  type: z.literal('DELETE_PERSONA'),
+  payload: PersonaIdSchema,
+});
+export type DeletePersonaMessage = z.infer<typeof DeletePersonaMessageSchema>;
+
+// A null id: always ask which identity.
+export const SetDefaultPersonaMessageSchema = z.object({
+  type: z.literal('SET_DEFAULT_PERSONA'),
+  payload: z.object({ id: z.string().min(1).nullable() }),
+});
+export type SetDefaultPersonaMessage = z.infer<typeof SetDefaultPersonaMessageSchema>;
+
 // --- Options page -> Background: App settings (Phase 7 Part A) ---
 // Deliberately separate from Personal Data/Credentials above -- see
 // shared/settings.ts's own header comment on the module boundary this
@@ -825,6 +860,11 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   SetPersonalDataMessageSchema,
   SaveCustomFieldMessageSchema,
   DeleteCustomFieldMessageSchema,
+  CreatePersonaMessageSchema,
+  RenamePersonaMessageSchema,
+  RegeneratePersonaMessageSchema,
+  DeletePersonaMessageSchema,
+  SetDefaultPersonaMessageSchema,
   GetAppSettingsMessageSchema,
   SetAppSettingsMessageSchema,
   GetLogsMessageSchema,
@@ -1007,6 +1047,7 @@ export type GetPersonalDataResponse = PersonalData;
 export type SetPersonalDataResponse = PersonalData;
 export type SaveCustomFieldResponse = PersonalData;
 export type DeleteCustomFieldResponse = PersonalData;
+export type PersonaResponse = PersonalData;
 
 // GET_APP_SETTINGS/SET_APP_SETTINGS's response payload shapes
 // (background/settings/handler.ts).

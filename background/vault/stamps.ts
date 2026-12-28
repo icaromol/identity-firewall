@@ -31,6 +31,7 @@ export const itemKey = {
   alias: (origin: string, field: string) => key('alias', origin, field),
   personal: (field: string) => key('personal', field),
   custom: (id: string) => key('custom', id),
+  persona: (id: string) => key('persona', id),
   rule: (scopeOrigin: string | null, field: string) => key('rule', scopeOrigin ?? '', field),
   trust: (origin: string) => key('trust', origin),
   aliasProvider: () => key('aliasProvider'),

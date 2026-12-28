@@ -112,6 +112,10 @@ async function summarize(item: Conflict['item']): Promise<string> {
       return `${providerLabel(item.value.provider)}: ${item.value.domain ?? 'connected account'}`;
     case 'custom':
       return `${item.value.label}: ${item.value.value}`;
+    case 'persona': {
+      const { name, values } = item.value;
+      return `${name}: ${values.firstName} ${values.lastName}, ${values.city}`;
+    }
     default:
       return item.value;
   }
@@ -136,6 +140,10 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
     }
     case 'custom': {
       const value = personalData.customFields?.find((f) => f.id === other.value.id);
+      return value ? { ...other, value } : null;
+    }
+    case 'persona': {
+      const value = personalData.personas?.find((p) => p.id === other.value.id);
       return value ? { ...other, value } : null;
     }
     case 'rule': {

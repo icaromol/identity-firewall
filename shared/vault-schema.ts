@@ -89,9 +89,7 @@ export const CustomFieldSchema = z.object({
 });
 export type CustomField = z.infer<typeof CustomFieldSchema>;
 
-export const PersonalDataSchema = z.object({
-  // No max here: joining two vaults keeps every field of both (ADR-026).
-  customFields: z.array(CustomFieldSchema).optional(),
+const ProfileSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   birthDate: z.string().optional(), // ISO 8601 date
@@ -110,10 +108,57 @@ export const PersonalDataSchema = z.object({
   company: z.string().optional(),
   jobTitle: z.string().optional(),
 });
+
+// --- Identities (personas) ---
+// A set of made-up values for one country, fixed once generated, offered as an
+// answer of its own next to Real and Fake. Named "persona" in code so it is not
+// taken for the root or a site identity; the interface says "Identity".
+export const MAX_PERSONAS = 100;
+
+export const PersonaCountrySchema = z.enum(['DE']);
+export type PersonaCountry = z.infer<typeof PersonaCountrySchema>;
+
+export const PersonaValuesSchema = ProfileSchema.pick({
+  firstName: true,
+  lastName: true,
+  birthDate: true,
+  email: true,
+  phone: true,
+  street: true,
+  number: true,
+  city: true,
+  state: true,
+  postalCode: true,
+  country: true,
+  company: true,
+}).required();
+export type PersonaValues = z.infer<typeof PersonaValuesSchema>;
+
+// `id` is random and never changes, so a rename or a regeneration is the same item
+// to a merge.
+export const PersonaSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
+  country: PersonaCountrySchema,
+  values: PersonaValuesSchema,
+  createdAt: z.number(),
+});
+export type Persona = z.infer<typeof PersonaSchema>;
+
+export const PersonalDataSchema = ProfileSchema.extend({
+  // No max here: joining two vaults keeps every field of both (ADR-026).
+  customFields: z.array(CustomFieldSchema).optional(),
+  // No max either, for the same reason.
+  personas: z.array(PersonaSchema).optional(),
+  // The identity offered first. Absent: always ask which one. Each device keeps its
+  // own on an import, as with the default behaviour.
+  defaultPersonaId: z.string().min(1).optional(),
+});
 export type PersonalData = z.infer<typeof PersonalDataSchema>;
 
-// What SET_PERSONAL_DATA may write: the profile fields, never the custom ones.
-export const PersonalDataPatchSchema = PersonalDataSchema.omit({ customFields: true });
+// What SET_PERSONAL_DATA may write: the profile fields, never the custom ones or
+// the identities.
+export const PersonalDataPatchSchema = ProfileSchema;
 export type PersonalDataPatch = z.infer<typeof PersonalDataPatchSchema>;
 
 // The literal set of the profile fields' own keys -- kept in exact sync
@@ -485,6 +530,7 @@ export const ConflictSchema = z.object({
     z.object({ type: z.literal('identity'), origin: z.string(), value: SiteRootSchema }),
     z.object({ type: z.literal('aliasProvider'), value: AliasProviderConfigSchema }),
     z.object({ type: z.literal('custom'), value: CustomFieldSchema }),
+    z.object({ type: z.literal('persona'), value: PersonaSchema }),
   ]),
 });
 export type Conflict = z.infer<typeof ConflictSchema>;

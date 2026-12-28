@@ -357,8 +357,8 @@ confirm first.
 - **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
   recorded as sent to it.
 - **Delete all records**: the same for every site. It also clears the list of sites that got
-  fake values, which deleting one site's records keeps. Importing an older backup later does not
-  bring that list back.
+  fake values, which deleting one site's records keeps, and deletes your identities. Importing an
+  older backup later does not bring that list or those identities back.
 - **Delete login**, under **Saved logins** in the card: removes that one saved login. A site with
   several accounts has one row, and one button, for each. The username and password are removed.
   A code of the username that cannot be reversed stays in the vault and goes into your backup
