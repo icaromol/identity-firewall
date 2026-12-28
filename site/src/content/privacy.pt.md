@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 3a42d5257e248c3fed7fe5dba00227c163abafdc9f28355e08c792f4aa92aa2b
+source: eea85bb22aa09b3ce25d37d3963bc1a50e83fd95714f70663be479e0df38aec3
 ---
 
 # Privacidade
