@@ -57,6 +57,7 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
         </>
       )
     }
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
     <a class="skip" href="#content">{t.skip}</a>

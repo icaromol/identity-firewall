@@ -31,7 +31,9 @@ test('every page has its language and nothing the CSP would block', () => {
   for (const [route, lang] of Object.entries(pages)) {
     const page = html(route);
     assert.match(page, new RegExp(`<html lang="${lang}"`), route);
-    assert.doesNotMatch(page, /<script|<style|<iframe|<form[\s>]|\sstyle=|\son[a-z]+=/i, route);
+    const visitCount = '<script defer src="/_vercel/insights/script.js"></script>';
+    assert.equal(page.split(visitCount).length, 2, route);
+    assert.doesNotMatch(page.replace(visitCount, ''), /<script|<style|<iframe|<form[\s>]|\sstyle=|\son[a-z]+=/i, route);
   }
 });
 
@@ -46,6 +48,7 @@ test('pages load only their own files, and local links resolve', () => {
     }
     for (const [, url] of page.matchAll(/(?:src|srcset|href)="(\/[^"]*)"/g)) {
       const [path, anchor] = url.split('#');
+      if (path.startsWith('/_vercel/')) continue; // served by Vercel
       assert.ok(existsSync(fileOf(path)), `${route}: ${url} is missing`);
       if (anchor) assert.match(readFileSync(fileOf(path), 'utf8'), new RegExp(`id="${anchor}"`), url);
     }
@@ -71,7 +74,7 @@ test('the privacy pages follow PRIVACY.md', () => {
   const english = html('/privacy/');
   for (const [, heading] of source.matchAll(/^## (.+)$/gm)) assert.ok(english.includes(heading), heading);
   assert.doesNotMatch(english, /href="docs\//);
-  assert.match(english, /no analytics, no cookies/);
+  assert.match(english, /Vercel Web Analytics, which sets no cookies/);
   assert.match(english, /Vercel, which logs visits/);
   assert.match(html('/pt/privacy/'), /Vercel, que registra os acessos/);
 });

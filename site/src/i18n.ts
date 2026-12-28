@@ -48,7 +48,7 @@ export const landing = {
     whyTitle: 'Back in your hands',
     why: [
       ['The choice.', 'Websites ask for more than they need. You answer field by field, and optional fields stay empty unless a rule of yours says otherwise.'],
-      ['The data.', 'Your vault is encrypted and stays in your browser. The project has no server, account or telemetry.'],
+      ['The data.', 'Your vault is encrypted and stays in your browser. The project has no server or accounts, and the extension has no telemetry.'],
       ['The damage.', 'When a company leaks, the data is yours. A site cannot leak what it never got.'],
     ],
     noAds: 'No ads, not now and not later. A personal open-source project that does not sell data.',
@@ -168,7 +168,7 @@ export const landing = {
     whyTitle: 'O que volta para a sua mão',
     why: [
       ['A escolha.', 'Sites pedem mais do que precisam. Você responde campo a campo, e campo opcional fica vazio, a não ser que uma regra sua diga o contrário.'],
-      ['Os dados.', 'Seu cofre é criptografado e fica no seu navegador. O projeto não tem servidor, conta nem telemetria.'],
+      ['Os dados.', 'Seu cofre é criptografado e fica no seu navegador. O projeto não tem servidor nem conta, e a extensão não tem telemetria.'],
       ['O estrago.', 'Quando uma empresa vaza, o dado é seu. Um site não vaza o que nunca recebeu.'],
     ],
     noAds: 'Sem anúncios, nem agora nem depois. Um projeto pessoal de código aberto que não vende dados.',
