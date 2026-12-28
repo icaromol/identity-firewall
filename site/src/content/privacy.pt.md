@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: eea85bb22aa09b3ce25d37d3963bc1a50e83fd95714f70663be479e0df38aec3
+source: 59a77adb347981a74201f95c4a6365d9ee8bc53d3db7b474657e5820610a8662
 ---
 
 # Privacidade
@@ -39,7 +39,7 @@ transmitido.
 
 ## O que sai do seu dispositivo
 
-**O projeto não recebe nada.** Não há telemetria, analytics, relatórios de falha, verificação de
+**O projeto não recebe nada.** A extensão não tem telemetria, analytics, relatórios de falha, verificação de
 atualização própria nem configuração remota. A lista de sites do Safe Mode é embutida na extensão e
 não é baixada.
 

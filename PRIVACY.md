@@ -33,7 +33,7 @@ before you accept, and nothing is sent.
 
 ## What leaves your device
 
-**The project receives nothing.** There is no telemetry, no analytics, no crash reports,
+**The project receives nothing.** The extension has no telemetry, no analytics, no crash reports,
 no update check of its own and no remote configuration. The Safe Mode site list is built
 into the extension and is not downloaded.
 

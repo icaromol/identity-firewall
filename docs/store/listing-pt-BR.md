@@ -53,7 +53,7 @@ Seus dados
 
 A extensão lê a estrutura dos formulários das páginas que você visita. Quando você envia um formulário, ela pode registrar os nomes dos campos e perguntar se você quer salvar o login digitado (existe uma opção, desligada por padrão, que salva sem perguntar). O cofre é cifrado. As configurações e o log de diagnóstico, que é opcional, não são. O registro dos campos enviados passa por uma limpeza, mas isso não é garantia: o rótulo de um campo ainda pode levar um nome, um endereço ou outro texto curto.
 
-O projeto não tem servidor, conta, analytics nem anúncio. A extensão só acessa o app.addy.io ou o app.simplelogin.io se você conectar a sua conta, e só o serviço que você conectou. Aí esse serviço recebe a sua chave de API e o endereço de cada site para o qual você criar um apelido.
+O projeto não tem servidor nem conta, e a extensão não tem analytics nem anúncio. A extensão só acessa o app.addy.io ou o app.simplelogin.io se você conectar a sua conta, e só o serviço que você conectou. Aí esse serviço recebe a sua chave de API e o endereço de cada site para o qual você criar um apelido.
 
 O que ele não faz
 

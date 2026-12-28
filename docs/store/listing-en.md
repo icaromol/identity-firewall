@@ -53,7 +53,7 @@ Your data
 
 The extension reads the structure of forms on the pages you visit. When you submit a form it can record the field names and offer to save the login you typed (an option, off by default, saves it without asking). The vault is encrypted. Settings and the optional diagnostic log are not. The record of submitted fields is cleaned, but that is not a guarantee: a field label can still carry a name, an address or other short text.
 
-The project has no server, no accounts, no analytics and no ads. The extension connects to app.addy.io or app.simplelogin.io only if you connect your own account there, and only to the service you connected. That service then receives your API key and the address of each site you create an alias for.
+The project has no server and no accounts, and the extension has no analytics and no ads. The extension connects to app.addy.io or app.simplelogin.io only if you connect your own account there, and only to the service you connected. That service then receives your API key and the address of each site you create an alias for.
 
 What it doesn't do
 
