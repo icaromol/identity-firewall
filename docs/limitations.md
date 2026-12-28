@@ -88,8 +88,9 @@ button, the choice and the field pass the visibility check
   a field a custom field claims was left empty.
 - **While the vault is locked**, the menu only asks you to unlock from the toolbar button.
 - **Nothing is not in the menu.** To send nothing, do not choose anything.
-- **The fake National ID does not validate.** It is CPF-shaped test data with wrong check digits
-  ([ADR-032](adr/ADR-032-fake-national-id.md)), so a form that checks the digits rejects it.
+- **The fake National ID may be a real person's number.** It is a CPF with valid check digits
+  ([ADR-032](adr/ADR-032-fake-national-id.md)), so it passes validation and may coincide with
+  someone's real CPF. Use it only to test your own applications.
 
 ## The button above a form
 

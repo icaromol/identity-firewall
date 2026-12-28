@@ -90,13 +90,15 @@ const two = (n: number) => String(n).padStart(2, '0');
 const cpfDigit = (base: string) =>
   (([...base].reduce((sum, d, i) => sum + Number(d) * (base.length + 1 - i), 0) * 10) % 11) % 10;
 
-// CPF-shaped test number: it starts with 000 and its last check digit is always
-// wrong, so it can never be anyone's real CPF (ADR-032).
+// Test CPF with correct check digits, so it passes validation: it may match a
+// real person's number (ADR-032). The 000 prefix leaves one repeated sequence,
+// all zeros, which validators reject.
 const testNationalId = (n: number) => {
-  const base = `000${digits(n, 6)}`;
+  const tail = digits(n, 6);
+  const base = `000${tail === '000000' ? '000001' : tail}`;
   const first = cpfDigit(base);
-  const wrong = (cpfDigit(`${base}${first}`) + 1) % 10;
-  return `000.${base.slice(3, 6)}.${base.slice(6)}-${first}${wrong}`;
+  const second = cpfDigit(`${base}${first}`);
+  return `000.${base.slice(3, 6)}.${base.slice(6)}-${first}${second}`;
 };
 
 // Each generator gets 32 bits that are stable for this (site, field).

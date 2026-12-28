@@ -30,7 +30,7 @@ Features
 - Recognizes the fields of a full profile in forms: first and last name, birth date, national ID, gender, e-mail, phone, website, address, company and job title.
 - Your real data is written into a page only after you click, unless you turn on the opt-in setting.
 - Once you have created a vault, a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form. They only write an alias or a fake value, never your real data.
-- For testing, a National ID can be faked (a CPF-shaped number with wrong check digits). Your real one is never filled automatically.
+- For testing, a National ID can be faked (a CPF with valid check digits, which may match a real person's: use it only in your own apps). Your real one is never filled automatically.
 - Rules: set a default answer per kind of data.
 - Safe Mode asks about every field on a built-in list of government and financial domains (the list is not complete), and on any site you choose.
 - Saves and fills logins per site, and generates random passwords.

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { generateSyntheticValue } from '../../../../background/firewall/syntheticGenerator';
+import * as vaultCrypto from '../../../../background/vault/crypto';
 import { normalizeOrigin } from '../../../../shared/origin';
 import { PersonalDataFieldNameSchema } from '../../../../shared/vault-schema';
 
@@ -23,7 +24,7 @@ describe('generateSyntheticValue', () => {
     }
   });
 
-  it('makes a test national ID whose check digits never validate', async () => {
+  it('makes a test national ID with valid check digits, stable per site', async () => {
     const valid = (digits: string) =>
       [9, 10].every((length) => {
         const sum = [...digits.slice(0, length)].reduce(
@@ -37,8 +38,15 @@ describe('generateSyntheticValue', () => {
       const origin = normalizeOrigin(`https://site-${i}.example`);
       const value = await generateSyntheticValue('nationalId', origin, rootSecret);
       expect(value).toMatch(/^000\.\d{3}\.\d{3}-\d{2}$/);
-      expect(valid(value.replace(/\D/g, ''))).toBe(false);
+      expect(valid(value.replace(/\D/g, ''))).toBe(true);
+      expect(await generateSyntheticValue('nationalId', origin, rootSecret)).toBe(value);
     }
+  });
+
+  it('never makes a repeated-sequence national ID', async () => {
+    const zeroToken = vi.spyOn(vaultCrypto, 'deriveHkdfBits').mockResolvedValue(new Uint8Array(4));
+    expect(await generateSyntheticValue('nationalId', originA, rootSecret)).toBe('000.000.001-91');
+    zeroToken.mockRestore();
   });
 
   // ADR-016 (Phase 5 M6) -- the actual bug this milestone fixes: the same
