@@ -12,8 +12,15 @@ describe('useAliasStore', () => {
     vi.spyOn(fakeBrowser.permissions, 'request').mockImplementation(async () => true);
   });
 
-  const connected = { connected: true, plan: 'free', domain: 'fulana.anonaddy.me' };
-  const list = [{ origin: 'https://a.example', email: 'x@fulana.anonaddy.me', active: true }];
+  const connected = {
+    connected: true,
+    provider: 'addy',
+    plan: 'free',
+    domain: 'fulana.anonaddy.me',
+  };
+  const list = [
+    { origin: 'https://a.example', email: 'x@fulana.anonaddy.me', active: true, provider: 'addy' },
+  ];
   type Store = ReturnType<typeof useAliasStore>;
 
   it.each([
@@ -40,5 +47,23 @@ describe('useAliasStore', () => {
     expect(sent).toBe(replies.length);
     expect(store.status).toBeNull();
     expect(store.aliases).toEqual([]);
+  });
+
+  it('does not apply a permission answer for an earlier selection', async () => {
+    const replies: ((granted: boolean) => void)[] = [];
+    vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(
+      () => new Promise<boolean>((resolve) => replies.push(resolve)),
+    );
+    const store = useAliasStore();
+    store.permitted = true;
+
+    const first = store.select('simplelogin');
+    expect(store.permitted).toBe(false);
+    const second = store.select('addy');
+    replies[1]?.(false);
+    replies[0]?.(true);
+    await Promise.all([first, second]);
+
+    expect(store.permitted).toBe(false);
   });
 });

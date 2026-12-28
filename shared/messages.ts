@@ -11,6 +11,7 @@
 // POLICY_DECISION, etc. still belong to Phase 3/4 and aren't here yet.
 
 import { z } from 'zod';
+import { CONNECTABLE_PROVIDERS, type ConnectableProvider } from './aliasProviders';
 import { sanitizeLabel } from './label';
 import type { AppSettings } from './settings';
 import { AppSettingsSchema } from './settings';
@@ -350,18 +351,21 @@ export const GetAllExposureMessageSchema = z.object({
 export type GetAllExposureMessage = z.infer<typeof GetAllExposureMessageSchema>;
 
 // --- Popup / Dashboard -> Background: e-mail aliases (ADR-023) ---
-export const AddyStatusMessageSchema = z.object({ type: z.literal('ADDY_STATUS') });
-export type AddyStatusMessage = z.infer<typeof AddyStatusMessageSchema>;
+export const AliasStatusMessageSchema = z.object({ type: z.literal('ALIAS_STATUS') });
+export type AliasStatusMessage = z.infer<typeof AliasStatusMessageSchema>;
 
-export const AddyConnectMessageSchema = z.object({
-  type: z.literal('ADDY_CONNECT'),
-  // Printable ASCII only: it goes into a request header.
-  payload: z.object({ apiKey: z.string().regex(/^[\x21-\x7e]+$/) }),
+export const AliasConnectMessageSchema = z.object({
+  type: z.literal('ALIAS_CONNECT'),
+  payload: z.object({
+    provider: z.enum(CONNECTABLE_PROVIDERS),
+    // Printable ASCII only: it goes into a request header.
+    apiKey: z.string().regex(/^[\x21-\x7e]+$/),
+  }),
 });
-export type AddyConnectMessage = z.infer<typeof AddyConnectMessageSchema>;
+export type AliasConnectMessage = z.infer<typeof AliasConnectMessageSchema>;
 
-export const AddyDisconnectMessageSchema = z.object({ type: z.literal('ADDY_DISCONNECT') });
-export type AddyDisconnectMessage = z.infer<typeof AddyDisconnectMessageSchema>;
+export const AliasDisconnectMessageSchema = z.object({ type: z.literal('ALIAS_DISCONNECT') });
+export type AliasDisconnectMessage = z.infer<typeof AliasDisconnectMessageSchema>;
 
 export const GetAliasesMessageSchema = z.object({ type: z.literal('GET_ALIASES') });
 export type GetAliasesMessage = z.infer<typeof GetAliasesMessageSchema>;
@@ -372,8 +376,9 @@ export const DisableAliasMessageSchema = z.object({
 });
 export type DisableAliasMessage = z.infer<typeof DisableAliasMessageSchema>;
 
-export interface AddyStatus {
+export interface AliasStatus {
   connected: boolean;
+  provider: ConnectableProvider | null;
   plan: string | null;
   domain: string | null;
 }
@@ -382,6 +387,8 @@ export interface SiteAlias {
   origin: string;
   email: string;
   active: boolean;
+  // The service that made it: only that service can disable it.
+  provider: string;
 }
 
 // --- Popup -> Background: vault unlock ---
@@ -781,9 +788,9 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   ResolveDivergencesMessageSchema,
   GetUndoActionMessageSchema,
   UndoMergeMessageSchema,
-  AddyStatusMessageSchema,
-  AddyConnectMessageSchema,
-  AddyDisconnectMessageSchema,
+  AliasStatusMessageSchema,
+  AliasConnectMessageSchema,
+  AliasDisconnectMessageSchema,
   GetAliasesMessageSchema,
   DisableAliasMessageSchema,
   FormDetectedMessageSchema,

@@ -39,6 +39,40 @@ The direct `dependencies` in [`package.json`](package.json), their packages that
 
 The other `devDependencies` (Vitest, Playwright, Biome, TypeScript and so on) build and test the extension and are not part of it.
 
+## Reference code
+
+| Item | Verified source | License |
+| --- | --- | --- |
+| SimpleLogin client, [`background/alias/simpleLogin.ts`](background/alias/simpleLogin.ts) | Written from [SimpleLogin's API documentation](https://github.com/simple-login/app/blob/master/docs/api.md), with the Aliasfill extension's SimpleLogin and addy.io clients read as a reference for which calls to make. The code is a new TypeScript implementation and nothing was copied, so the license text is not in `public/THIRD_PARTY_LICENSES.txt`. The notice is kept here as credit | MIT, Copyright (c) 2026 Aliasfill contributors, Throwaway Mail contributors and Fable contributors |
+
+The Aliasfill license, in full:
+
+```text
+MIT License
+
+Copyright (c) 2026 Aliasfill contributors
+Copyright (c) 2026 Throwaway Mail contributors
+Copyright (c) 2026 Fable contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Repository files that are not in the extension
 
 | Item | Verified source | License |

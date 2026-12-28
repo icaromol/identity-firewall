@@ -76,7 +76,7 @@ export const test = base.extend<{
         `--disable-extensions-except=${extensionPath}`,
         `--load-extension=${extensionPath}`,
         // No test may ever reach the real alias provider.
-        '--host-resolver-rules=MAP app.addy.io ~NOTFOUND',
+        '--host-resolver-rules=MAP app.addy.io ~NOTFOUND, MAP app.simplelogin.io ~NOTFOUND',
       ],
     });
     if (consentAccepted) await acceptConsent(context);

@@ -29,9 +29,12 @@ test.use({
     await cp(path.join(import.meta.dirname, '../../.output/chrome-mv3'), copy, { recursive: true });
     const manifestPath = path.join(copy, 'manifest.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
-    expect(manifest.optional_host_permissions).toEqual(['https://app.addy.io/*']);
+    expect(manifest.optional_host_permissions).toEqual([
+      'https://app.addy.io/*',
+      'https://app.simplelogin.io/*',
+    ]);
     expect(manifest.host_permissions).toBeUndefined();
-    delete manifest.optional_host_permissions;
+    manifest.optional_host_permissions = ['https://app.simplelogin.io/*'];
     manifest.host_permissions = ['http://127.0.0.1/*', 'https://app.addy.io/*'];
     await writeFile(manifestPath, JSON.stringify(manifest));
     await use(copy);
@@ -138,7 +141,7 @@ test('connect when needed, one alias per site, created only by the click, then d
   const field = page.locator('#email');
 
   const popup = await openPopupFor(context, extensionId, site.origin);
-  const connect = popup.getByTestId('addy-connect');
+  const connect = popup.getByTestId('alias-connect');
   await expect(connect.getByRole('link', { name: 'Create a free account' })).toBeVisible();
   await expect(connect).toContainText('username subdomain');
   await expect(connect).toContainText('mark forwarded e-mails as spam');
@@ -182,7 +185,7 @@ test('a failure never fills the real e-mail in its place', async ({ context, ext
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
   await options.getByRole('button', { name: 'Settings' }).click();
-  const connect = options.getByTestId('addy-connect');
+  const connect = options.getByTestId('alias-connect');
 
   await connect.getByPlaceholder('addy.io API key').fill('wrong-key');
   await connect.getByRole('button', { name: 'Connect addy.io' }).click();

@@ -16,7 +16,7 @@ export function availableResponses(
 ): ResponseType[] {
   let responses: ResponseType[] = ['real', 'synthetic', 'deny'];
 
-  // Scoped to email only. Offered before addy.io is connected too: choosing it
+  // Scoped to email only. Offered before an alias service is connected too: choosing it
   // is what asks the user to connect.
   if (fieldType === 'email') {
     responses = [...responses, 'alias'];

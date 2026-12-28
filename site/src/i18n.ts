@@ -53,7 +53,7 @@ export const landing = {
     what: [
       'Instead of handing every site your real name, e-mail and phone, you choose what each one receives.',
       'Your personal data, saved logins and rules live in an encrypted vault inside your browser. There is no server, no account with the project and no telemetry.',
-      'The extension makes no network requests unless you connect your own addy.io account for e-mail aliases. After that, it talks to app.addy.io and nothing else.',
+      'The extension makes no network requests unless you connect your own addy.io or SimpleLogin account for e-mail aliases. After that, it talks only to that service (app.addy.io or app.simplelogin.io) and nothing else.',
     ],
     howTitle: 'How it works',
     steps: [
@@ -161,7 +161,7 @@ export const landing = {
     what: [
       'Em vez de entregar nome, e-mail e telefone reais a todo site, você escolhe o que cada um recebe.',
       'Seus dados pessoais, logins salvos e regras ficam em um cofre criptografado dentro do navegador. Não há servidor, conta no projeto nem telemetria.',
-      'A extensão não faz nenhuma requisição de rede, a menos que você conecte sua própria conta addy.io para aliases de e-mail. A partir daí, ela fala com app.addy.io e mais nada.',
+      'A extensão não faz nenhuma requisição de rede, a menos que você conecte sua própria conta addy.io ou SimpleLogin para aliases de e-mail. A partir daí, ela fala só com esse serviço (app.addy.io ou app.simplelogin.io) e mais nada.',
     ],
     howTitle: 'Como funciona',
     steps: [

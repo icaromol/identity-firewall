@@ -53,8 +53,9 @@ onMounted(() => {
         with a password, to offer to save the login.
       </li>
       <li>
-        If you connect an addy.io account, and only then, it contacts app.addy.io: your API key goes
-        with every request, and the address of a site when you create an alias for it.
+        If you connect an addy.io or SimpleLogin account, and only then, it contacts the service you
+        connected and no other (app.addy.io or app.simplelogin.io): your API key goes with every
+        request, and the address of a site when you create an alias for it.
       </li>
       <li>Settings and the optional log are stored without encryption.</li>
       <li>It does not make you anonymous. It does not hide your IP address or your traffic.</li>

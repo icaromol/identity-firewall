@@ -21,7 +21,7 @@
 import { DatabaseBackup, GitMerge, Lock, ScrollText, Settings, UserRound } from '@lucide/vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
-import AddyConnect from '../../components/AddyConnect.vue';
+import AliasConnect from '../../components/AliasConnect.vue';
 import BackupImport from '../../components/BackupImport.vue';
 import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
@@ -39,8 +39,9 @@ import UiTooltip from '../../components/ui/UiTooltip.vue';
 import UnlockMethods from '../../components/ui/UnlockMethods.vue';
 import VaultLockedNotice from '../../components/ui/VaultLockedNotice.vue';
 import VaultOutdatedNotice from '../../components/ui/VaultOutdatedNotice.vue';
-import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/messages';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
+import { providerLabel } from '../../shared/aliasProviders';
+import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import { RESPONSE_LABELS } from '../../shared/plainLabels';
@@ -201,8 +202,8 @@ async function deleteLogin(login: SavedLogin): Promise<void> {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template>
-async function disableAlias({ origin, email }: SiteAlias): Promise<void> {
-  const question = `Disable ${email}, the alias for ${origin}?\n\nIt stops receiving mail. To use it again, enable it on addy.io.`;
+async function disableAlias({ origin, email, provider }: SiteAlias): Promise<void> {
+  const question = `Disable ${email}, the alias for ${origin}?\n\nIt stops receiving mail. To use it again, enable it on ${providerLabel(provider)}.`;
   if (!window.confirm(question)) return;
   if (await aliasStore.disable(origin)) toast.push('Alias disabled.', 'success');
 }
@@ -831,7 +832,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         <div class="space-y-4">
           <UnlockMethods />
 
-          <AddyConnect v-if="!vault.locked && vault.initialized" />
+          <AliasConnect v-if="!vault.locked && vault.initialized" />
 
           <div class="rounded-xl border border-if-hairline p-3">
             <label for="auto-lock-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">

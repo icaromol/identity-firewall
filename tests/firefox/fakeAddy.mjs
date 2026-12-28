@@ -1,6 +1,6 @@
-// A fake addy.io for a real Firefox: a local proxy answers TLS for app.addy.io
-// with a throwaway certificate and refuses every other host, so no test can
-// reach the real service.
+// A fake addy.io and SimpleLogin for a real Firefox: a local proxy answers TLS
+// for their two hosts with a throwaway certificate and refuses every other
+// host, so no test can reach the real services.
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -9,6 +9,9 @@ import { createServer as createHttpsServer } from 'node:https';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createFakeSimpleLogin } from './fakeSimpleLogin.mjs';
+
+const HOSTS = ['app.addy.io:443', 'app.simplelogin.io:443'];
 
 export const ALIAS = 'x1@tester.anonaddy.me';
 
@@ -25,20 +28,23 @@ function certificate() {
 
 export async function startFakeAddy() {
   // `createStatus` is what POST /aliases answers; 201 creates the alias.
-  const addy = { calls: [], createStatus: 201 };
+  const addy = { calls: [], createStatus: 201, simpleLogin: createFakeSimpleLogin() };
   const aliases = [];
 
   const api = createHttpsServer(certificate(), async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
-    const call = `${request.method} ${new URL(request.url, 'https://app.addy.io').pathname.replace('/api/v1', '')}`;
-    addy.calls.push(call);
     const reply = (status, json) => {
       response.writeHead(status, {
         'Content-Type': 'application/json',
       });
       response.end(JSON.stringify(json));
     };
+    if (request.headers.host === 'app.simplelogin.io') {
+      return addy.simpleLogin.handle(request, body, reply);
+    }
+    const call = `${request.method} ${new URL(request.url, 'https://app.addy.io').pathname.replace('/api/v1', '')}`;
+    addy.calls.push(call);
     if (call === 'GET /account-details') {
       return reply(200, { data: { username: 'tester', subscription: 'free' } });
     }
@@ -58,7 +64,7 @@ export async function startFakeAddy() {
   const sockets = new Set();
   proxy.on('connect', (request, client, head) => {
     client.on('error', () => {});
-    if (request.url !== 'app.addy.io:443') return client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    if (!HOSTS.includes(request.url)) return client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     const upstream = connect(api.address().port, '127.0.0.1', () => {
       client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
       upstream.write(head);

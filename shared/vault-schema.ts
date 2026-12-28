@@ -317,7 +317,7 @@ export const AliasRecordSchema = z
     createdAt: z.number(),
     // false once disabled from the Dashboard: it no longer receives mail.
     active: z.boolean().default(true),
-    // Set while a disable is not confirmed by addy.io: the alias is not filled.
+    // Set while a disable is not confirmed by the provider: the alias is not filled.
     pendingDisable: z.boolean().optional(),
   })
   // Enforces the invariant the field comment above already documents:
@@ -328,7 +328,7 @@ export const AliasRecordSchema = z
   });
 export type AliasRecord = z.infer<typeof AliasRecordSchema>;
 
-// 'none' until the user connects their own addy.io account (ADR-023).
+// 'none' until the user connects their own alias provider account (ADR-023).
 export const AliasProviderConfigSchema = z.object({
   provider: AliasProviderNameSchema.default('none'),
   apiKey: z.string().optional(),
@@ -483,7 +483,7 @@ export const ConflictSchema = z.object({
       value: PolicyActionSchema,
     }),
     z.object({ type: z.literal('identity'), origin: z.string(), value: SiteRootSchema }),
-    z.object({ type: z.literal('addy'), value: AliasProviderConfigSchema }),
+    z.object({ type: z.literal('aliasProvider'), value: AliasProviderConfigSchema }),
     z.object({ type: z.literal('custom'), value: CustomFieldSchema }),
   ]),
 });

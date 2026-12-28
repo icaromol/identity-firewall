@@ -1,6 +1,7 @@
 // One e-mail alias per site, kept in that site's encrypted payload (ADR-015);
-// the addy.io connection sits in the encrypted vault index (ADR-023).
+// the provider connection sits in the encrypted vault index (ADR-023).
 
+import { providerLabel } from '../../shared/aliasProviders';
 import { base64ToBytes } from '../../shared/bytes';
 import type { SiteAlias } from '../../shared/messages';
 import type { CanonicalOrigin } from '../../shared/origin';
@@ -10,7 +11,7 @@ import { createSerialQueue } from '../vault/serialQueue';
 import { deriveSitePayloadKey } from '../vault/siteKey';
 import { itemKey, stamp } from '../vault/stamps';
 import { readSitePayload, readVaultIndex, updateTiers } from '../vault/storage';
-import { createAlias, deactivateAlias, findAlias, getAlias } from './addy';
+import { type Account, type AliasProvider, connectPrompt, getProvider } from './provider';
 
 // Every create/disable goes through one queue: a second click waits for the
 // first and finds its alias.
@@ -65,23 +66,36 @@ async function writeAlias(
   });
 }
 
-function requireAccount(index: VaultIndex): { apiKey: string; domain: string } {
-  const { provider, apiKey, domain } = index.aliasProviderConfig;
-  if (provider !== 'addy' || !apiKey || !domain) {
-    throw new Error('Connect your addy.io account to use an alias.');
+function requireAccount(index: VaultIndex): { provider: AliasProvider; account: Account } {
+  const { provider: name, apiKey, domain } = index.aliasProviderConfig;
+  const provider = getProvider(name);
+  if (!apiKey) throw new Error(connectPrompt());
+  return { provider, account: { apiKey, domain } };
+}
+
+// An alias can only be reached through the provider that made it.
+function assertMadeBy(provider: AliasProvider, record: AliasRecord): void {
+  if (record.provider !== provider.name) {
+    throw new Error(
+      `The alias for this site was made with ${providerLabel(record.provider)}. Connect it again to use it.`,
+    );
   }
-  return { apiKey, domain };
 }
 
 // Another account may have been connected while a request was in flight.
-async function assertSameAccount(account: ReturnType<typeof requireAccount>): Promise<void> {
+async function assertSameAccount(connected: ReturnType<typeof requireAccount>): Promise<void> {
   const { provider, apiKey, domain } = (await readVaultIndex()).aliasProviderConfig;
-  if (provider !== 'addy' || apiKey !== account.apiKey || domain !== account.domain) {
-    throw new Error('The addy.io account changed while creating the alias. Try again.');
+  const { account } = connected;
+  if (
+    provider !== connected.provider.name ||
+    apiKey !== account.apiKey ||
+    domain !== account.domain
+  ) {
+    throw new Error(
+      `The ${connected.provider.label} account changed while creating the alias. Try again.`,
+    );
   }
 }
-
-const DISABLED = 'The alias for this site is disabled. Enable it on addy.io to use it.';
 
 // The alias this site can be filled with right now, without any network call.
 export async function findSiteAlias(origin: CanonicalOrigin): Promise<string | null> {
@@ -89,17 +103,18 @@ export async function findSiteAlias(origin: CanonicalOrigin): Promise<string | n
   return record?.active && !record.pendingDisable ? record.value : null;
 }
 
-// Creates at addy.io: call it only for a fill the user clicked.
+// Creates at the connected provider: call it only for a fill the user clicked.
 export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
   return enqueue(async () => {
     const index = await readVaultIndex();
     const record = await readAlias(index, origin);
     if (record?.active && !record.pendingDisable) return record.value;
 
-    const account = requireAccount(index);
-    const { apiKey, domain } = account;
+    const connected = requireAccount(index);
+    const { provider, account } = connected;
     if (record?.providerAliasId) {
-      const remote = await getAlias(apiKey, record.providerAliasId);
+      assertMadeBy(provider, record);
+      const remote = await provider.getAlias(account, record.providerAliasId);
       if (record.pendingDisable) {
         if (remote.active) {
           throw new Error(
@@ -109,7 +124,11 @@ export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
         const off = { ...record, active: false, pendingDisable: undefined };
         await writeAlias(origin, off, { discardUndo: true });
       }
-      if (!remote.active) throw new Error(DISABLED);
+      if (!remote.active) {
+        throw new Error(
+          `The alias for this site is disabled. Enable it on ${provider.label} to use it.`,
+        );
+      }
       await writeAlias(origin, { ...record, active: true });
       return record.value;
     }
@@ -117,14 +136,14 @@ export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
     // Before the request, so that saving the answer has nothing left to set up.
     await createServiceIdentity(origin);
     const note = `Identity Firewall: ${origin}`;
-    let alias = await findAlias(apiKey, note);
+    let alias = await provider.findAlias(account, note);
     if (!alias) {
-      await assertSameAccount(account);
-      alias = await createAlias(apiKey, domain, note);
+      await assertSameAccount(connected);
+      alias = await provider.createAlias(account, note);
     }
-    await assertSameAccount(account);
+    await assertSameAccount(connected);
     await writeAlias(origin, {
-      provider: 'addy',
+      provider: provider.name,
       providerAliasId: alias.id,
       field: 'email',
       value: alias.email,
@@ -142,7 +161,9 @@ export async function listAliases(): Promise<SiteAlias[]> {
   const perSite = await Promise.all(
     origins.map(async (origin) => {
       const record = await readAlias(index, origin);
-      return record ? [{ origin, email: record.value, active: record.active }] : [];
+      return record
+        ? [{ origin, email: record.value, active: record.active, provider: record.provider }]
+        : [];
     }),
   );
   return perSite.flat();
@@ -153,11 +174,12 @@ export function disableSiteAlias(origin: CanonicalOrigin): Promise<void> {
     const index = await readVaultIndex();
     const record = await readAlias(index, origin);
     if (!record?.providerAliasId) throw new Error(`No alias for ${origin}`);
-    const { apiKey } = requireAccount(index);
+    const { provider, account } = requireAccount(index);
+    assertMadeBy(provider, record);
     // Saved first: the reply to the DELETE may never arrive.
     await writeAlias(origin, { ...record, pendingDisable: true }, { discardUndo: true });
-    await deactivateAlias(apiKey, record.providerAliasId);
-    // Again: an import may have kept a new state while addy.io was answering.
+    await provider.disableAlias(account, record.providerAliasId);
+    // Again: an import may have kept a new state while the provider was answering.
     const off = { ...record, active: false, pendingDisable: undefined };
     await writeAlias(origin, off, { discardUndo: true });
   });

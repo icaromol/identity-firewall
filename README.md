@@ -38,9 +38,10 @@ is a personal project, not a company.
   random password, and fill a saved login on request.
 - **Keeps a local record of what each site received** (the Privacy Ledger) and of which
   form fields you submitted to a site, by field name only, never by value.
-- **Fills an e-mail alias** from your own [addy.io](https://addy.io) account, one per site,
-  created only when you click. This is optional and the only time the extension uses the
-  network. See [Privacy](PRIVACY.md).
+- **Fills an e-mail alias** from your own [addy.io](https://addy.io) or
+  [SimpleLogin](https://simplelogin.io) account (one at a time), one per site, created only
+  when you click. This is optional and the only time the extension uses the network. See
+  [Privacy](PRIVACY.md).
 - **Exports an encrypted backup**, restores it into an empty vault, and merges it into an existing one after a preview.
 
 ## What it does not do
@@ -122,7 +123,7 @@ pnpm test:e2e                           # builds the extension, then runs tests/
 `pnpm test:firefox` builds the Firefox extension and drives it in a real, headless Firefox:
 the toolbar popup, the buttons in the page, aliases, the Dashboard, saving a login, backup
 export and import, and auto-lock (Selenium downloads Firefox and geckodriver if needed; `openssl`
-makes the certificate of the fake addy.io, so nothing reaches the real one). The auto-lock
+makes the certificate of the fake addy.io and SimpleLogin, so nothing reaches the real ones). The auto-lock
 test waits for the browser to be idle, so the run takes about a minute. CI runs it too.
 
 To click through the extension by hand against test pages, see

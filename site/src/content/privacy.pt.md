@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 8491e9aefc4e06780d0299268bf61a89282ddeb193a8b4aced015d7337a73ee3
+source: 3a42d5257e248c3fed7fe5dba00227c163abafdc9f28355e08c792f4aa92aa2b
 ---
 
 # Privacidade
@@ -22,14 +22,14 @@ Web Store, incluindo os requisitos de Uso Limitado.
 Em termos simples: os dados que a extensão manipula são usados apenas para sua única finalidade,
 escolher o que os formulários de cada site recebem de você. Eles não são vendidos, não são
 transferidos a ninguém, não são usados para publicidade, para avaliar capacidade de crédito ou para
-empréstimos, e nenhuma pessoa os lê: o projeto não recebe nada deles. A única exceção é o addy.io,
-se você conectar sua própria conta (veja abaixo).
+empréstimos, e nenhuma pessoa os lê: o projeto não recebe nada deles. A única exceção é o serviço
+de alias que você escolher, addy.io ou SimpleLogin, se você conectar sua própria conta (veja abaixo).
 
 ## Primeira execução
 
 Antes de poder criar um cofre, ou restaurar um a partir de um backup, a extensão mostra um
 comunicado em palavras simples: o que ela armazena, que isso fica no seu dispositivo, e o que vai
-para `app.addy.io` se você conectar uma conta. Um botão, **I understand and accept**, é o único
+para um serviço de alias se você conectar uma conta. Um botão, **I understand and accept**, é o único
 caminho adiante, e a extensão se recusa a criar ou restaurar um cofre até você apertá-lo. A resposta
 é guardada nas configurações abaixo. Remover a extensão a remove, e uma nova instalação pergunta de
 novo. Até você aceitar, o content script ainda olha a estrutura dos formulários (veja abaixo): a
@@ -43,8 +43,14 @@ transmitido.
 atualização própria nem configuração remota. A lista de sites do Safe Mode é embutida na extensão e
 não é baixada.
 
-A extensão não faz **nenhuma requisição de rede, a menos que você conecte uma conta addy.io** para
-aliases de e-mail. Depois disso, ela fala com `https://app.addy.io` e mais nada.
+A extensão não faz **nenhuma requisição de rede, a menos que você conecte uma conta addy.io ou
+SimpleLogin** para aliases de e-mail. Depois disso, ela fala só com o endereço do serviço que você
+conectou: `https://app.addy.io` ou `https://app.simplelogin.io`. Cada endereço é uma permissão
+opcional que o navegador pede para você conceder quando aperta **Authorise access**, e só um serviço
+fica conectado por vez; conectar um abre mão da permissão do outro. As permissões opcionais das APIs
+de alias nunca cobrem todos os sites, e um servidor próprio (self-hosted) não é suportado. À parte
+disso, o content script da extensão tem acesso a toda página `http` e `https`, para detectar e
+preencher formulários.
 
 Dados saem do seu dispositivo apenas destas formas, todas iniciadas por você ou pela página em que
 você está:
@@ -53,15 +59,21 @@ você está:
   que ela escreveu, do mesmo jeito que se você os tivesse digitado. Esse é o propósito da extensão,
   e é por isso que você escolhe campo a campo o que enviar. Os scripts de uma página também podem
   ler o que você digita.
-- **Aliases de e-mail (opcional).** Se você conectar sua própria conta
-  [addy.io](https://addy.io/privacy/), o addy.io recebe sua chave de API a cada requisição, e o
-  endereço de um site quando você cria um alias para ele: o endereço é salvo como descrição do alias
-  (`Identity Firewall: https://site.example`). A extensão também lê o nome de usuário, o plano e os
-  domínios da sua conta, procura essa descrição nos seus aliases, e lê ou desativa um alias que ela
-  criou. Ela nunca envia seu cofre, seu e-mail real nem qualquer outro dado pessoal. O addy.io
-  encaminha os e-mails, então trata essas mensagens conforme a política dele. Aliases novos usam o
-  subdomínio do seu nome de usuário (`x@you.anonaddy.me`), então sites que comparam endereços podem
-  perceber que eles pertencem à mesma pessoa.
+- **Aliases de e-mail (opcional).** Se você conectar sua própria conta no
+  [addy.io](https://addy.io/privacy/) ou no [SimpleLogin](https://simplelogin.io/privacy/), esse
+  serviço recebe sua chave de API a cada requisição, e o endereço de um site quando você cria um
+  alias para ele: o endereço é salvo como descrição ou nota do alias
+  (`Identity Firewall: https://site.example`). A extensão nunca envia seu cofre, seu e-mail real nem
+  qualquer outro dado pessoal. O serviço encaminha os e-mails, então trata essas mensagens conforme
+  a política dele.
+  - **addy.io:** a extensão também lê o nome de usuário, o plano e os domínios da sua conta, procura
+    essa descrição nos seus aliases, e lê ou desativa um alias que ela criou. Aliases novos usam o
+    subdomínio do seu nome de usuário (`x@you.anonaddy.me`), então sites que comparam endereços
+    podem perceber que eles pertencem à mesma pessoa.
+  - **SimpleLogin:** a extensão também lê se sua conta é premium (a resposta traz também o nome e
+    o e-mail da conta; a extensão os descarta e guarda só o plano), procura essa nota nos seus
+    aliases, e lê ou alterna um alias que ela criou. Aliases novos usam o domínio definido na sua
+    conta do SimpleLogin.
 - **Arquivo de backup.** Quando você aperta Download backup, o navegador salva um arquivo
   criptografado onde você indicar. O que você faz com esse arquivo é por sua conta. Veja
   [Backup e recuperação](https://github.com/icaromol/identity-firewall/blob/main/docs/backup-and-recovery.md)
@@ -82,7 +94,7 @@ chave de dados aleatória. Essa chave só é armazenada criptografada, uma vez s
 sob cada passkey que você adiciona. São três partes, cada uma criptografada separadamente:
 
 - **Índice:** o segredo raiz, a lista de sites que têm uma identidade, suas regras, os sites de Safe
-  Mode que você escolheu, sua chave de API, subdomínio e plano do addy.io (se conectado), o Privacy
+  Mode que você escolheu, a chave de API e o plano do serviço de alias conectado, e no addy.io o subdomínio, o Privacy
   Ledger (por site: quais campos foram enviados com qual resposta, quais foram negados, os rótulos
   dos campos personalizados enviados, nunca os valores, e quando) e o registro de campos enviados
   (rótulos e o tipo de dado, como e-mail ou telefone, nunca valores, no máximo 500 por site; veja
@@ -183,8 +195,9 @@ desbloqueado, você pode apagar os registros de um site ou de todos (o Privacy L
 campos enviados) e qualquer login salvo. Desligar o registro de campos enviados interrompe novas
 entradas, mas não remove as antigas.
 
-Aliases são desativados pelo Dashboard e apagados no site do addy.io; apagar registros não mexe
-neles. **Disconnect addy.io** em Settings remove a chave armazenada e a permissão. Arquivos de
+Aliases são desativados pelo Dashboard e apagados no site do serviço de alias; apagar registros não
+mexe neles. **Disconnect** (addy.io ou SimpleLogin) em Settings remove a chave armazenada e a
+permissão. Arquivos de
 backup feitos enquanto conectado ainda contêm a chave.
 
 A exclusão é local. Um site guarda o que já recebeu. O log de desenvolvimento é limpo separadamente,
@@ -219,7 +232,7 @@ Para juntar corretamente, o cofre criptografado guarda:
   colocá-lo de volta. É uma cópia criptografada de tudo que o cofre contém, senhas incluídas, e só a
   mais recente, com uma descrição curta da ação (pode nomear sites e usuários). Um login que uma
   importação removeu fica nela até então. Ela é apagada quando você desfaz, quando apaga registros,
-  um login, um campo personalizado, um campo de dado pessoal ou a conexão com o addy.io, quando
+  um login, um campo personalizado, um campo de dado pessoal ou a conexão com o serviço de alias, quando
   desativa um alias, e quando remove a extensão. Os arquivos de backup não a carregam.
 
-Um arquivo de backup carrega todo o resto, e sua chave de API do addy.io, criptografados.
+Um arquivo de backup carrega todo o resto, e a chave de API do seu serviço de alias, criptografados.

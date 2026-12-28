@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
-import { ADDY_DATA_COLLECTION, ADDY_ORIGINS } from './shared/addy';
+import { ALIAS_DATA_COLLECTION, ALIAS_ORIGINS } from './shared/aliasProviders';
 
 // See https://wxt.dev/api/config.html
 // Permissions are kept minimal on purpose — see docs/security-model.md
@@ -38,21 +38,22 @@ export default defineConfig({
       files.push({ absoluteSrc: resolve(wxt.config.root, 'LICENSE'), relativeDest: 'LICENSE.txt' });
     },
   },
-  // app.addy.io is optional: asked for only when the user connects an alias
-  // account (ADR-023). Manifest V2 (the Firefox build) lists it with the
-  // optional permissions.
+  // Each alias provider's host is optional: asked for only when the user
+  // connects that provider (ADR-023). Manifest V2 (the Firefox build) lists it
+  // with the optional permissions.
   //
   // The Firefox id cannot change after the first signed version. The only data
-  // that leaves the browser is for addy.io, and only once the user connects it:
-  // the API key (authenticationInfo) and the site address (browsingActivity).
+  // that leaves the browser is for the connected alias provider, and only once
+  // the user connects it: the API key (authenticationInfo) and the site address
+  // (browsingActivity).
   manifest: ({ browser, manifestVersion }) => ({
     name: 'Identity Firewall',
     description:
       'Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.',
     permissions: ['storage', 'activeTab', 'idle'],
     ...(manifestVersion === 3
-      ? { optional_host_permissions: ADDY_ORIGINS }
-      : { optional_permissions: ADDY_ORIGINS }),
+      ? { optional_host_permissions: ALIAS_ORIGINS }
+      : { optional_permissions: ALIAS_ORIGINS }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
@@ -60,7 +61,7 @@ export default defineConfig({
           strict_min_version: '140.0',
           data_collection_permissions: {
             required: ['none'],
-            optional: ADDY_DATA_COLLECTION,
+            optional: ALIAS_DATA_COLLECTION,
           },
         },
       },

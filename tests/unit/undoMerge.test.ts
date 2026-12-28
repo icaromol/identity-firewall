@@ -440,6 +440,83 @@ const extensionPage = () => ({
   sender: { id: fakeBrowser.runtime.id, url: fakeBrowser.runtime.getURL('/options.html') },
 });
 
+const connect = (provider: 'addy' | 'simplelogin', apiKey: string) => {
+  fakeBrowser.permissions.contains = async () => true;
+  fakeBrowser.permissions.remove = async () => true;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.endsWith('/user_info')) return Response.json({ is_premium: false });
+      if (url.endsWith('/domain-options')) return Response.json({ data: ['me.addy.io'] });
+      return Response.json({ data: { username: 'me', subscription: null } });
+    }),
+  );
+  return vault.handleAliasConnect(
+    { type: 'ALIAS_CONNECT', payload: { provider, apiKey } },
+    extensionPage(),
+  );
+};
+
+/** This device on addy.io, after importing a file that held another addy.io key. */
+async function mergedWithAnotherKey() {
+  await newVault();
+  await connect('addy', 'other-key');
+  const file = await vault.exportVaultBackup(FILE_PASS);
+  await newVault();
+  await connect('addy', 'old-key');
+  await importFile(file);
+  expect(await vault.listDivergences()).toHaveLength(1);
+  expect(await vault.hasUndoState()).toBe(true);
+}
+
+it('keeps no key of the service switched away from, in the undo state or a difference', async () => {
+  await mergedWithAnotherKey();
+
+  await connect('simplelogin', 'sl-key');
+
+  expect(await vault.hasUndoState()).toBe(false);
+  expect(await vault.listDivergences()).toEqual([]);
+  expect((await vault.readSnapshot()).conflicts).toEqual([]);
+  await expect(vault.undoLastMerge()).rejects.toThrow('no merge to undo');
+  expect((await vault.readSnapshot()).index.aliasProviderConfig.apiKey).toBe('sl-key');
+});
+
+it('keeps the undo state and the difference when the same service is reconnected', async () => {
+  await mergedWithAnotherKey();
+
+  await connect('addy', 'new-key');
+
+  expect(await vault.hasUndoState()).toBe(true);
+  expect(await vault.listDivergences()).toHaveLength(1);
+});
+
+it('keeps no undo state when a resolution takes the other service', async () => {
+  await newVault();
+  await connect('simplelogin', 'sl-key');
+  const file = await vault.exportVaultBackup(FILE_PASS);
+  await newVault();
+  await connect('addy', 'old-key');
+  await importFile(file);
+  expect(await vault.hasUndoState()).toBe(true);
+  const ids = (await vault.listDivergences()).map((d) => d.id);
+
+  await vault.resolveDivergences(ids, 'other');
+
+  expect((await vault.readSnapshot()).index.aliasProviderConfig.apiKey).toBe('sl-key');
+  expect(await vault.hasUndoState()).toBe(false);
+});
+
+it('keeps the undo state when a resolution stays on the same service', async () => {
+  await mergedWithAnotherKey();
+  const ids = (await vault.listDivergences()).map((d) => d.id);
+
+  await vault.resolveDivergences(ids, 'other');
+
+  expect((await vault.readSnapshot()).index.aliasProviderConfig.apiKey).toBe('other-key');
+  await vault.undoLastMerge();
+  expect((await vault.readSnapshot()).index.aliasProviderConfig.apiKey).toBe('old-key');
+});
+
 const DELETIONS: [string, () => Promise<unknown>][] = [
   ['a login', () => vault.deleteCredential(MINE, 'password', 'me')],
   ['all records', () => vault.deleteRecords(null)],
@@ -455,7 +532,7 @@ const DELETIONS: [string, () => Promise<unknown>][] = [
     'the addy.io account',
     async () => {
       fakeBrowser.permissions.remove = async () => true;
-      await vault.handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, extensionPage());
+      await vault.handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, extensionPage());
     },
   ],
   ['an alias', () => vault.disableSiteAlias(MINE)],

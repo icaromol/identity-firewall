@@ -86,7 +86,7 @@ Both are expressions of the same rule: **required fields get reviewed and consci
 
 ## The four response types
 
-For each field the user chooses to act on, the Firewall supports four distinct response types — not just yes/no. Real, Synthetic, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)). National ID is offered as Real, Synthetic or Deny, never Alias ([ADR-032](adr/ADR-032-fake-national-id.md)).
+For each field the user chooses to act on, the Firewall supports four distinct response types — not just yes/no. Real, Synthetic, and Deny are implemented. **Alias** is offered for email only and uses the user's own addy.io or SimpleLogin account ([ADR-023](adr/ADR-023-addy-email-aliases.md), [ADR-033](adr/ADR-033-alias-provider-interface.md)). National ID is offered as Real, Synthetic or Deny, never Alias ([ADR-032](adr/ADR-032-fake-national-id.md)).
 
 ### 🟢 Real
 
@@ -230,7 +230,7 @@ The baseline, from `PERSONAL_DATA_FIELD_DEFAULT_ACTION` in `shared/vault-schema.
 
 | Field | Classification | Baseline |
 |---|---|---|
-| Email | Private | Alias once addy.io is connected, otherwise Ask |
+| Email | Private | Alias once addy.io or SimpleLogin is connected, otherwise Ask |
 | First name, last name, birth date, gender | Sensitive | Ask |
 | Phone | Sensitive | Ask |
 | Street, number, complement, postal code | Sensitive | Ask |

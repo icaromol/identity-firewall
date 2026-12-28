@@ -37,7 +37,7 @@ export async function startSite(pages, fallback) {
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
 }
 
-// A Firefox whose every request outside this machine goes to the fake addy.io;
+// A Firefox whose every request outside this machine goes to the fake services;
 // downloads are saved without asking into `downloadDir`.
 export async function startBrowser({ downloadDir } = {}) {
   const fakeAddy = await startFakeAddy();

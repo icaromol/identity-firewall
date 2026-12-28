@@ -33,7 +33,7 @@ export const itemKey = {
   custom: (id: string) => key('custom', id),
   rule: (scopeOrigin: string | null, field: string) => key('rule', scopeOrigin ?? '', field),
   trust: (origin: string) => key('trust', origin),
-  addy: () => key('addy'),
+  aliasProvider: () => key('aliasProvider'),
   identity: (origin: string) => key('identity', origin),
   /** Ledger and history of one site, or of all of them when null. */
   records: (origin: string | null) => key('records', origin ?? ''),

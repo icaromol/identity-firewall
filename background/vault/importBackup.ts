@@ -1,6 +1,7 @@
 // Importing a backup into the vault that already exists, and the screen that
 // settles what differed (ADR-024).
 
+import { providerLabel } from '../../shared/aliasProviders';
 import { base64ToBytes } from '../../shared/bytes';
 import type {
   Divergence,
@@ -104,11 +105,11 @@ async function summarize(item: Conflict['item']): Promise<string> {
         ? 'passkey'
         : `user: ${item.value.username ?? '(no username)'}`;
     case 'alias':
-      return `${item.value.value}${item.value.active ? '' : ' (disabled)'}`;
+      return `${providerLabel(item.value.provider)}: ${item.value.value}${item.value.active ? '' : ' (disabled)'}`;
     case 'identity':
       return fakeSample(item.origin, item.value);
-    case 'addy':
-      return item.value.domain ?? 'connected account';
+    case 'aliasProvider':
+      return `${providerLabel(item.value.provider)}: ${item.value.domain ?? 'connected account'}`;
     case 'custom':
       return `${item.value.label}: ${item.value.value}`;
     default:
@@ -147,7 +148,7 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
     }
     case 'identity':
       return { ...other, value: index.siteRoots?.[other.origin] ?? defaultRoot(snapshot) };
-    case 'addy':
+    case 'aliasProvider':
       return index.aliasProviderConfig.provider === 'none'
         ? null
         : { ...other, value: index.aliasProviderConfig };
@@ -201,5 +202,8 @@ export async function resolveDivergences(ids: string[], use: 'local' | 'other'):
       const choice = use === 'local' ? "Kept this device's value" : 'Took the other value';
       return `${choice}: ${listed(settled.map((c) => describeItem(c.item)))}`;
     },
+    // The other service's key must not come back by undo.
+    (before, after) =>
+      before.index.aliasProviderConfig.provider !== after.index.aliasProviderConfig.provider,
   );
 }

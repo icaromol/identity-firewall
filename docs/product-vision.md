@@ -132,7 +132,7 @@ The product is built in three levels, each of which delivers value on its own â€
 
 ### Level 1 â€” Privacy Vault (partly built)
 
-Built: a per-site identity derived from the root secret, a unique generated password per site, and local encrypted storage. The unique email alias is available through the user's own addy.io account ([ADR-023](adr/ADR-023-addy-email-aliases.md)).
+Built: a per-site identity derived from the root secret, a unique generated password per site, and local encrypted storage. The unique email alias is available through the user's own addy.io or SimpleLogin account ([ADR-023](adr/ADR-023-addy-email-aliases.md), [ADR-033](adr/ADR-033-alias-provider-interface.md)).
 
 ```text
 Service
@@ -261,7 +261,7 @@ Because HTML form markup doesn't reliably reflect what the backend truly require
 
 ### Response types per field
 
-For each requested field, the user can choose one of the responses below. All four are implemented; Alias needs the user's own addy.io account.
+For each requested field, the user can choose one of the responses below. All four are implemented; Alias needs the user's own addy.io or SimpleLogin account.
 
 | Response | Behavior | Example |
 |---|---|---|

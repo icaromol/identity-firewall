@@ -11,9 +11,9 @@
 import type { Browser } from 'wxt/browser';
 import type { ExtensionMessage } from '../../shared/messages';
 import {
-  handleAddyConnect,
-  handleAddyDisconnect,
-  handleAddyStatus,
+  handleAliasConnect,
+  handleAliasDisconnect,
+  handleAliasStatus,
   handleDisableAlias,
   handleGetAliases,
 } from '../alias/handler';
@@ -106,17 +106,17 @@ type Registry = Partial<{
 }>;
 
 export const registry: Registry = {
-  ADDY_STATUS: {
+  ALIAS_STATUS: {
     capability: 'alias',
-    handle: (message, ctx) => handleAddyStatus(message, ctx),
+    handle: (message, ctx) => handleAliasStatus(message, ctx),
   },
-  ADDY_CONNECT: {
+  ALIAS_CONNECT: {
     capability: 'alias',
-    handle: (message, ctx) => handleAddyConnect(message, ctx),
+    handle: (message, ctx) => handleAliasConnect(message, ctx),
   },
-  ADDY_DISCONNECT: {
+  ALIAS_DISCONNECT: {
     capability: 'alias',
-    handle: (message, ctx) => handleAddyDisconnect(message, ctx),
+    handle: (message, ctx) => handleAliasDisconnect(message, ctx),
   },
   GET_ALIASES: {
     capability: 'alias',

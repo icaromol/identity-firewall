@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import {
-  handleAddyConnect,
-  handleAddyDisconnect,
-  handleAddyStatus,
+  handleAliasConnect,
+  handleAliasDisconnect,
+  handleAliasStatus,
   handleDisableAlias,
   handleGetAliases,
 } from '../../../../background/alias/handler';
@@ -21,7 +21,7 @@ import { setAppSettings } from '../../../../background/settings/storage';
 import { setPersonalData } from '../../../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../../../background/vault/setup';
 import { readVaultIndex, updateVaultIndex } from '../../../../background/vault/storage';
-import { AddyConnectMessageSchema, type FormDetectedMessage } from '../../../../shared/messages';
+import { AliasConnectMessageSchema, type FormDetectedMessage } from '../../../../shared/messages';
 
 const KEY = 'addy_test_fake_key_123';
 const ORIGIN = 'https://shop.example';
@@ -106,7 +106,7 @@ const contentScript = { sender: { url: `${ORIGIN}/signup` } };
 const posts = () => calls.filter((call) => call === 'POST /aliases').length;
 
 function connect(apiKey = KEY, ctx = page) {
-  return handleAddyConnect({ type: 'ADDY_CONNECT', payload: { apiKey } }, ctx);
+  return handleAliasConnect({ type: 'ALIAS_CONNECT', payload: { provider: 'addy', apiKey } }, ctx);
 }
 
 async function visit(origin = ORIGIN): Promise<void> {
@@ -160,8 +160,8 @@ beforeEach(async () => {
   page.sender.url = browser.runtime.getURL('/popup.html');
   vi.stubGlobal('fetch', vi.fn(fakeAddy));
   vi.spyOn(browser.permissions, 'contains').mockImplementation(async () => permitted);
-  vi.spyOn(browser.permissions, 'remove').mockImplementation(async () => {
-    permitted = false;
+  vi.spyOn(browser.permissions, 'remove').mockImplementation(async ({ origins }) => {
+    if (origins?.includes('https://app.addy.io/*')) permitted = false;
     return true;
   });
   vi.spyOn(browser.tabs, 'get').mockImplementation(async () => tab(`${ORIGIN}/signup`));
@@ -188,6 +188,7 @@ describe('connecting addy.io', () => {
   it('stores the key only inside the encrypted vault', async () => {
     await expect(connect()).resolves.toEqual({
       connected: true,
+      provider: 'addy',
       plan: 'free',
       domain: 'fulana.anonaddy.me',
     });
@@ -212,14 +213,14 @@ describe('connecting addy.io', () => {
     await expect(handleGetAliases({ type: 'GET_ALIASES' }, contentScript)).rejects.toThrow(
       'NOT_ALLOWED',
     );
-    const message = { type: 'ADDY_CONNECT', payload: { apiKey: 'a\nb' } };
-    expect(AddyConnectMessageSchema.safeParse(message).success).toBe(false);
+    const message = { type: 'ALIAS_CONNECT', payload: { provider: 'addy', apiKey: 'a\nb' } };
+    expect(AliasConnectMessageSchema.safeParse(message).success).toBe(false);
   });
 
   it('does not write the key back after a disconnect', async () => {
     vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
       if (input.endsWith('/domain-options')) {
-        await handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, page);
+        await handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, page);
       }
       return fakeAddy(input, init);
     });
@@ -234,7 +235,7 @@ describe('connecting addy.io', () => {
       fail = { match: 'GET /account-details', status };
       await new Promise((resolve) => {
         handleRuntimeMessage(
-          { type: 'ADDY_CONNECT', payload: { apiKey: KEY } },
+          { type: 'ALIAS_CONNECT', payload: { provider: 'addy', apiKey: KEY } },
           page.sender,
           resolve,
         );
@@ -265,7 +266,7 @@ describe('with an e-mail to alias rule', () => {
     expect(request.availableResponses['0:0:email']).toContain('alias');
     expect(request.aliasReady).toBe(false);
     await expect(click()).resolves.toMatchObject({
-      aliasError: expect.stringContaining('Connect your addy.io account'),
+      aliasError: expect.stringContaining('Connect your addy.io or SimpleLogin account'),
     });
     expect(calls).toEqual([]);
     expect(relayed).toEqual([]);
@@ -316,8 +317,8 @@ describe('with an e-mail to alias rule', () => {
 
     expect(posts()).toBe(2);
     await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toEqual([
-      { origin: 'https://other.example', email: aliases[1]?.email, active: true },
-      { origin: ORIGIN, email: aliases[0]?.email, active: true },
+      { origin: 'https://other.example', email: aliases[1]?.email, active: true, provider: 'addy' },
+      { origin: ORIGIN, email: aliases[0]?.email, active: true, provider: 'addy' },
     ]);
   });
 
@@ -641,10 +642,10 @@ describe('disabling and disconnecting', () => {
   });
 
   it('forgets the key on disconnect and still fills the aliases it has', async () => {
-    await handleAddyDisconnect({ type: 'ADDY_DISCONNECT' }, page);
+    await handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, page);
 
     expect((await readVaultIndex()).aliasProviderConfig).toEqual({ provider: 'none' });
-    await expect(handleAddyStatus({ type: 'ADDY_STATUS' }, page)).resolves.toMatchObject({
+    await expect(handleAliasStatus({ type: 'ALIAS_STATUS' }, page)).resolves.toMatchObject({
       connected: false,
     });
     await click();

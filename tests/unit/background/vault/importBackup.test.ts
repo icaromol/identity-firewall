@@ -6,6 +6,7 @@ import { setAppSettings } from '../../../../background/settings/storage';
 import { base64ToBytes, bytesToBase64 } from '../../../../shared/bytes';
 import type { VaultBackupBundle } from '../../../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../../../shared/origin';
+import type { AliasProviderConfig } from '../../../../shared/vault-schema';
 
 const PASS = 'correct horse battery staple';
 const FILE_PASS = 'backup-passphrase-1234';
@@ -313,6 +314,22 @@ describe('importing a backup into an existing vault', () => {
 });
 
 describe('differences', () => {
+  it('names the service on each side of an alias account difference', async () => {
+    const connect = async (aliasProviderConfig: AliasProviderConfig) => {
+      const { updateVaultIndex } = await import('../../../../background/vault/storage');
+      await updateVaultIndex((draft) => ({ ...draft, aliasProviderConfig }));
+    };
+    await connect({ provider: 'simplelogin', apiKey: 'sl-key', plan: 'free' });
+    const file = await exportFile();
+    await newVault();
+    await connect({ provider: 'addy', apiKey: 'addy-key', domain: 'me.anonaddy.me' });
+    await importFile(file);
+
+    expect(await vault.listDivergences()).toMatchObject([
+      { local: 'addy.io: me.anonaddy.me', other: 'SimpleLogin: connected account' },
+    ]);
+  });
+
   async function seedAlias(email: string, id: string) {
     const { updateSitePayload, readVaultIndex } = await import(
       '../../../../background/vault/storage'
@@ -381,6 +398,10 @@ describe('differences', () => {
       'Rule for Phone on all sites',
     ]);
     expect(JSON.stringify(list)).not.toMatch(/their-secret|my-secret/);
+    expect(list[0]).toMatchObject({
+      local: 'addy.io: my@alias.example',
+      other: 'addy.io: their@alias.example',
+    });
     const login = list.find((d) => d.hasPassword);
     expect(await vault.revealDivergence(login?.id as string)).toEqual({
       local: 'my-secret',
