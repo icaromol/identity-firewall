@@ -5,9 +5,17 @@
 
 import type { PersonaCountry, PersonaValues } from '../vault-schema';
 import { germany } from './de';
+import { france } from './fr';
+import { unitedKingdom } from './gb';
 import type { CountrySheet, Rand } from './sheet';
+import { unitedStates } from './us';
 
-export const COUNTRY_SHEETS: Record<PersonaCountry, CountrySheet> = { DE: germany };
+export const COUNTRY_SHEETS: Record<PersonaCountry, CountrySheet> = {
+  DE: germany,
+  US: unitedStates,
+  GB: unitedKingdom,
+  FR: france,
+};
 
 const RANGE = 0x1_0000_0000;
 const DAY_MS = 86_400_000;
@@ -72,7 +80,7 @@ export function generatePersonaValues(country: PersonaCountry, now = new Date())
     lastName,
     birthDate: birthDate(now),
     email: `${ascii(firstName)}.${ascii(lastName)}.${token}@example.com`,
-    phone: sheet.phone.generate(rand),
+    phone: sheet.phone.generate(rand, place),
     street: pick(sheet.streets),
     number: String(integer(sheet.maxHouseNumber) + 1),
     city: place.city,

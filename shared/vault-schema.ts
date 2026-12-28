@@ -115,7 +115,7 @@ const ProfileSchema = z.object({
 // taken for the root or a site identity; the interface says "Identity".
 export const MAX_PERSONAS = 100;
 
-export const PersonaCountrySchema = z.enum(['DE']);
+export const PersonaCountrySchema = z.enum(['DE', 'US', 'GB', 'FR']);
 export type PersonaCountry = z.infer<typeof PersonaCountrySchema>;
 
 export const PersonaValuesSchema = ProfileSchema.pick({

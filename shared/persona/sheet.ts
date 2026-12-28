@@ -16,6 +16,8 @@ export interface Place {
   region: string;
   /** Postcodes that really belong to the town. */
   postcodes: readonly string[];
+  /** The telephone area code of the town, where numbers are drawn per area. */
+  areaCode?: string;
 }
 
 export interface CountrySheet {
@@ -33,6 +35,6 @@ export interface CountrySheet {
     reserved: boolean;
     /** Where the range is published. */
     source: string;
-    generate(rand: Rand): string;
+    generate(rand: Rand, place: Place): string;
   };
 }
