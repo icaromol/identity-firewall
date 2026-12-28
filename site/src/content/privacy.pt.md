@@ -1,12 +1,12 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: f3c491194416865d92f8e2ed2a5c830738d99786573c6fcd18a0d148461ac3ec
+source: c5137f9af2f285f1f099835806dc8135b8466bd283dbba07f89aebdce39dcdde
 ---
 
 # Privacidade
 
-O Identity Firewall roda inteiramente dentro do seu navegador. O projeto não opera servidor, não
-tem contas e não coleta nada. Esta página diz o que a extensão armazena, onde, e o que sai do seu
+O Identity Firewall roda inteiramente dentro do seu navegador. A extensão não usa servidor do projeto,
+não pede conta nele e não envia nada a ele. Esta página diz o que a extensão armazena, onde, e o que sai do seu
 dispositivo. Ela descreve o código deste repositório; se você mudar o código, confira por conta
 própria.
 
@@ -39,7 +39,7 @@ transmitido.
 
 ## O que sai do seu dispositivo
 
-**O projeto não recebe nada.** Não há telemetria, analytics, relatórios de falha, verificação de
+**O projeto não recebe nada da extensão.** A extensão não tem telemetria, analytics, relatórios de falha, verificação de
 atualização própria nem configuração remota. A lista de sites do Safe Mode é embutida na extensão e
 não é baixada.
 

@@ -466,3 +466,41 @@ footer {
   color: var(--muted);
   font-size: 1rem;
 }
+
+@media (max-width: 40rem) {
+  .top {
+    gap: 0.5rem;
+  }
+
+  .brand img {
+    width: 240px;
+    height: auto;
+  }
+
+  nav ul {
+    gap: 0 0.9rem;
+    font-size: 0.9rem;
+  }
+}
+
+.search {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 2px solid currentcolor;
+  border-radius: 12px;
+}
+
+.results {
+  padding: 0;
+  list-style: none;
+}
+
+.prose table {
+  display: block;
+  overflow-x: auto;
+}

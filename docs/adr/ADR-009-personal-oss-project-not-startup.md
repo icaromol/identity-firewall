@@ -1,7 +1,7 @@
 # ADR-009: Personal open-source project, not a startup
 
 ## Status
-Accepted
+Accepted. The "no monetization" part is superseded by [ADR-036](ADR-036-no-ads-sustained-server.md).
 
 ## Context
 The original brainstorm spent its first third framing this idea as a venture-backed startup: TAM/SAM/SOM market sizing, investor lists, customer personas, B2B stakeholders, competitors framed as potential acquirers, go-to-market strategy, and pricing tiers. Partway through, that framing was explicitly rejected:

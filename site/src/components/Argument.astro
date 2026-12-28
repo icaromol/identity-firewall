@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { argumentPages, slugs, type ArgumentKey } from '../arguments';
+import { landing, REPO, type Lang } from '../i18n';
+
+const { lang, name } = Astro.props as { lang: Lang; name: ArgumentKey };
+const t = argumentPages[lang][name];
+const { en, pt, variant } = slugs[name];
+const home = lang === 'en' ? '/' : '/pt/';
+---
+
+<Base lang={lang} page={en} ptPage={pt} noindex={variant} title={t.title} description={t.description}>
+  <div class="wrap prose">
+    <h1>{t.headline}</h1>
+    <p class="lead">{t.lead}</p>
+    {t.note && <p><strong>{t.note}</strong></p>}
+    {
+      t.blocks.map(([title, text]) => (
+        <>
+          <h2>{title}</h2>
+          <p>{text}</p>
+        </>
+      ))
+    }
+    {
+      t.list && (
+        <>
+          <h2>{t.list[0]}</h2>
+          <ul>
+            {t.list[1].map(([term, text]) => (
+              <li>
+                <strong>{term}</strong>, {text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+    <h2>{t.limitsTitle}</h2>
+    <p>{t.limits}</p>
+    <p class="actions">
+      <a class="button" href={`${home}#install`}>{landing[lang].installCta}</a>
+      <a class="button ghost" href={REPO}>{landing[lang].sourceCta}</a>
+    </p>
+    <p class="status">{landing[lang].status}</p>
+  </div>
+</Base>

@@ -4,7 +4,7 @@ import Divider from './art/Divider.astro';
 import Hero from './art/Hero.astro';
 import Icon from './art/Icon.astro';
 import Step from './art/Step.astro';
-import { landing, REPO, type Lang } from '../i18n';
+import { installCommands, landing, REPO, type Lang } from '../i18n';
 
 const { lang } = Astro.props as { lang: Lang };
 const t = landing[lang];
@@ -32,6 +32,32 @@ const limitIcons = ['anon', 'trap', 'eye', 'form', 'guess', 'gap', 'plain', 'mis
     </div>
     <Hero />
   </div>
+
+  <section aria-labelledby="why-title">
+    <div class="wrap">
+      <h2 id="why-title">{t.whyTitle}</h2>
+      <ul class="cards three">
+        {
+          t.why.map(([lead, rest]) => (
+            <li class="card">
+              <strong>{lead}</strong> {rest}
+            </li>
+          ))
+        }
+      </ul>
+      <p>{t.noAds}</p>
+      <h3>{t.moreTitle}</h3>
+      <ul>
+        {
+          t.more.map(([slug, label]) => (
+            <li>
+              <a href={`${lang === 'en' ? '/' : '/pt/'}${slug}`}>{label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
 
   <section id="what" class="band" aria-labelledby="what-title">
     <div class="wrap">
@@ -116,10 +142,7 @@ const limitIcons = ['anon', 'trap', 'eye', 'form', 'guess', 'gap', 'plain', 'mis
         <h2 id="install-title">{t.installTitle}</h2>
       </div>
       <p>{t.installNeeds}</p>
-      <pre tabindex="0"><code>git clone {REPO}.git
-cd identity-firewall
-pnpm install
-pnpm build</code></pre>
+      <pre tabindex="0"><code>{installCommands}</code></pre>
       <div class="cards two">
         <div class="card">
           <h3>{t.chromeTitle}</h3>
@@ -130,7 +153,7 @@ pnpm build</code></pre>
           <p>{t.firefox}</p>
         </div>
       </div>
-      <p>{t.installAfter} <a href={`${REPO}/blob/main/docs/user-guide.md`}>{t.guide}</a>.</p>
+      <p>{t.installAfter} <a href={lang === 'en' ? '/guide/' : '/pt/guia/'}>{t.guide}</a>.</p>
     </div>
   </section>
 
@@ -154,7 +177,7 @@ pnpm build</code></pre>
           ))
         }
       </ul>
-      <p><a href={`${REPO}/blob/main/docs/limitations.md`}>{t.limitsFull}</a>.</p>
+      <p><a href={lang === 'en' ? '/limitations/' : '/pt/limitacoes/'}>{t.limitsFull}</a>.</p>
     </div>
   </section>
 </Base>

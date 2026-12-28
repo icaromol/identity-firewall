@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import { docs, render, type DocKey } from '../docs';
+import type { Lang } from '../i18n';
+
+const { lang, name } = Astro.props as { lang: Lang; name: DocKey };
+const { slug, source, description } = docs[name];
+const [{ text: heading }] = await source[lang].getHeadings();
+const html = await render(name, lang);
+---
+
+<Base
+  lang={lang}
+  page={slug.en}
+  ptPage={slug.pt}
+  title={`${heading} · Identity Firewall`}
+  description={description[lang]}
+>
+  <article class="wrap prose">
+    <Fragment set:html={html} />
+  </article>
+</Base>

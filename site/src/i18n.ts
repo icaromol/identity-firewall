@@ -5,6 +5,25 @@ export const REPO = 'https://github.com/icaromol/identity-firewall';
 
 export type Lang = 'en' | 'pt';
 
+export const installCommands = `git clone ${REPO}.git
+cd identity-firewall
+pnpm install
+pnpm build`;
+
+// About the site itself, so not in PRIVACY.md. Shown below it on the privacy pages.
+export const thisWebsite = {
+  en: {
+    id: 'this-website',
+    title: 'This website',
+    text: "This website counts page views with Vercel Web Analytics, which sets no cookies and sends the data only to this site's own address. It is hosted on Vercel, which logs visits. None of this is in the extension.",
+  },
+  pt: {
+    id: 'este-site',
+    title: 'Este site',
+    text: 'Este site conta as visitas às páginas com o Vercel Web Analytics, que não usa cookies e envia os dados só para o endereço do próprio site. Ele é hospedado na Vercel, que registra os acessos. Nada disso existe na extensão.',
+  },
+} as const;
+
 export const ui = {
   en: {
     name: 'English',
@@ -15,11 +34,18 @@ export const ui = {
     nav: [
       ['how', 'How it works'],
       ['install', 'Install'],
-      ['limitations', 'Limitations'],
     ],
-    privacy: 'Privacy',
+    privacy: 'Privacy policy',
+    topics: [
+      ['your-data/', 'Why use it'],
+      ['security/', 'Security'],
+      ['guide/', 'Guide'],
+      ['limitations/', 'Limitations'],
+      ['search/', 'Search'],
+    ],
     footer: 'A personal open-source project, not a company. Early development, not released.',
     fontLicense: 'Gabarito font license (OFL)',
+    searchLicense: 'MiniSearch license (MIT)',
   },
   pt: {
     name: 'Português',
@@ -30,12 +56,19 @@ export const ui = {
     nav: [
       ['how', 'Como funciona'],
       ['install', 'Instalar'],
-      ['limitations', 'Limitações'],
     ],
-    privacy: 'Privacidade',
+    privacy: 'Política de privacidade',
+    topics: [
+      ['privacidade/', 'Por que usar'],
+      ['seguranca/', 'Segurança'],
+      ['guia/', 'Guia'],
+      ['limitacoes/', 'Limitações'],
+      ['busca/', 'Buscar'],
+    ],
     footer:
       'Um projeto pessoal de código aberto, não uma empresa. Em desenvolvimento inicial, sem lançamento.',
     fontLicense: 'Licença da fonte Gabarito (OFL)',
+    searchLicense: 'Licença do MiniSearch (MIT)',
   },
 } as const;
 
@@ -44,8 +77,20 @@ export const landing = {
     title: 'Identity Firewall: decide what each website gets to know about you',
     description:
       'Open-source browser extension that answers forms field by field: real, generated, an identity, e-mail alias or nothing. Local encrypted vault.',
-    headline: 'Decide what each website gets to know about you.',
-    lead: 'A browser extension that handles forms field by field: send your real value, a generated one that stays the same for that site, the made-up data of an identity you created, an e-mail alias, or nothing. Local-first and open source.',
+    headline: 'Control of your digital life should belong to you.',
+    whyTitle: 'Back in your hands',
+    why: [
+      ['The choice.', 'Websites ask for more than they need. You answer field by field, and optional fields stay empty unless a rule of yours says otherwise.'],
+      ['The data.', 'Your vault is encrypted and stays in your browser. The project has no server or accounts, and the extension has no telemetry.'],
+      ['The damage.', 'When a company leaks, the data is yours. A site cannot leak what it never got.'],
+    ],
+    noAds: 'No ads, not now and not later. A personal open-source project that does not sell data.',
+    moreTitle: 'Look closer',
+    more: [
+      ['your-data/', 'Do you use the internet, or does it use you?'],
+      ['security/', 'A site cannot leak what it never got'],
+    ],
+    lead: 'Start by deciding what each website gets to know. A browser extension that handles forms field by field: send your real value, a generated one that stays the same for that site, the made-up data of an identity you created, an e-mail alias, or nothing. Local-first and open source.',
     status: 'Not in any browser store yet. For now you install it from the source code.',
     installCta: 'Install from source',
     sourceCta: 'Read the code',
@@ -152,8 +197,20 @@ export const landing = {
     title: 'Identity Firewall: decida o que cada site fica sabendo sobre você',
     description:
       'Extensão de navegador de código aberto que responde formulários campo a campo: real, gerado, uma identidade, alias de e-mail ou nada. Cofre local criptografado.',
-    headline: 'Decida o que cada site fica sabendo sobre você.',
-    lead: 'Uma extensão de navegador que trata formulários campo a campo: envie o valor real, um gerado que se mantém igual para aquele site, os dados inventados de uma identidade que você criou, um alias de e-mail, ou nada. Local-first e de código aberto.',
+    headline: 'O controle da sua vida digital deveria pertencer a você.',
+    whyTitle: 'O que volta para a sua mão',
+    why: [
+      ['A escolha.', 'Sites pedem mais do que precisam. Você responde campo a campo, e campo opcional fica vazio, a não ser que uma regra sua diga o contrário.'],
+      ['Os dados.', 'Seu cofre é criptografado e fica no seu navegador. O projeto não tem servidor nem conta, e a extensão não tem telemetria.'],
+      ['O estrago.', 'Quando uma empresa vaza, o dado é seu. Um site não vaza o que nunca recebeu.'],
+    ],
+    noAds: 'Sem anúncios, nem agora nem depois. Um projeto pessoal de código aberto que não vende dados.',
+    moreTitle: 'Veja de perto',
+    more: [
+      ['privacidade/', 'Você usa a internet. Ou a internet usa você?'],
+      ['seguranca/', 'Um site não vaza o que nunca recebeu'],
+    ],
+    lead: 'Comece decidindo o que cada site fica sabendo. Uma extensão de navegador que trata formulários campo a campo: envie o valor real, um gerado que se mantém igual para aquele site, os dados inventados de uma identidade que você criou, um alias de e-mail, ou nada. Local-first e de código aberto.',
     status: 'Ainda não está em nenhuma loja de extensões. Por enquanto, a instalação é a partir do código-fonte.',
     installCta: 'Instalar a partir do código',
     sourceCta: 'Ler o código',
@@ -214,7 +271,7 @@ export const landing = {
     firefox:
       'Rode pnpm build:firefox, abra about:debugging#/runtime/this-firefox, escolha “Carregar extensão temporária” e selecione o manifest.json dentro de .output/firefox-mv2. O Firefox remove a extensão ao fechar. O desbloqueio por passkey não funciona no Firefox.',
     installAfter: 'Depois, clique no ícone da extensão na barra para criar seu cofre.',
-    guide: 'Guia do usuário (em inglês)',
+    guide: 'Guia do usuário',
     limitsTitle: 'O que ela não faz',
     limits: [
       [
@@ -254,6 +311,6 @@ export const landing = {
         'Os testes em navegador da checagem de visibilidade cobrem só o Chrome.',
       ],
     ],
-    limitsFull: 'Ler a lista completa de limitações (em inglês)',
+    limitsFull: 'Ler a lista completa de limitações',
   },
 } as const;
