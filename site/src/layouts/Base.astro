@@ -9,14 +9,17 @@ import { REPO, ui, type Lang } from '../i18n';
 interface Props {
   lang: Lang;
   /** Path without the language prefix: '' for the landing, 'privacy/' for privacy. */
-  page: '' | 'privacy/';
+  page: string;
+  /** The Portuguese slug, when it differs. */
+  ptPage?: string;
+  noindex?: boolean;
   title: string;
   description: string;
 }
 
-const { lang, page, title, description } = Astro.props;
+const { lang, page, ptPage = page, noindex = false, title, description } = Astro.props;
 const t = ui[lang];
-const paths = { en: `/${page}`, pt: `/pt/${page}` };
+const paths = { en: `/${page}`, pt: `/pt/${ptPage}` };
 const other: Lang = lang === 'en' ? 'pt' : 'en';
 const home = lang === 'en' ? '/' : '/pt/';
 const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : undefined);
@@ -29,6 +32,7 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>{title}</title>
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -39,7 +43,7 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
     <meta property="og:locale" content={t.ogLocale} />
     <meta name="twitter:card" content="summary_large_image" />
     {
-      Astro.site && (
+      Astro.site && !noindex && (
         <>
           <link rel="canonical" href={absolute(paths[lang])} />
           <link rel="alternate" hreflang="en" href={absolute(paths.en)} />
@@ -73,7 +77,7 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
             ))
           }
           <li>
-            <a href={`${home}privacy/`} aria-current={page ? 'page' : undefined}>
+            <a href={`${home}privacy/`} aria-current={page === 'privacy/' ? 'page' : undefined}>
               {t.privacy}
             </a>
           </li>

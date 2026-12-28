@@ -14,6 +14,14 @@ const pages = {
   '/privacy/': 'en',
   '/pt/': 'pt-BR',
   '/pt/privacy/': 'pt-BR',
+  '/your-data/': 'en',
+  '/security/': 'en',
+  '/security/concentration/': 'en',
+  '/security/passwords/': 'en',
+  '/pt/privacidade/': 'pt-BR',
+  '/pt/seguranca/': 'pt-BR',
+  '/pt/seguranca/concentracao/': 'pt-BR',
+  '/pt/seguranca/senhas/': 'pt-BR',
 };
 const html = (route) => read(`dist${route}index.html`);
 const fileOf = (path) =>
@@ -97,5 +105,12 @@ test('the drawings are decorative and there is one per step', () => {
     for (const [tag] of page.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/, tag);
     const steps = page.match(/<ol class="cards steps">.*?<\/ol>/s)[0];
     assert.equal(steps.match(/<svg\b/g).length, 4, route);
+  }
+});
+
+test('only the headline variants are kept out of search engines', () => {
+  for (const route of Object.keys(pages)) {
+    const variant = /\/(security|seguranca)\/.+\//.test(route);
+    assert.equal(/name="robots" content="noindex"/.test(html(route)), variant, route);
   }
 });

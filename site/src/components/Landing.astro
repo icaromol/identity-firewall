@@ -33,6 +33,32 @@ const limitIcons = ['anon', 'trap', 'eye', 'form', 'guess', 'gap', 'plain', 'mis
     <Hero />
   </div>
 
+  <section aria-labelledby="why-title">
+    <div class="wrap">
+      <h2 id="why-title">{t.whyTitle}</h2>
+      <ul class="cards three">
+        {
+          t.why.map(([lead, rest]) => (
+            <li class="card">
+              <strong>{lead}</strong> {rest}
+            </li>
+          ))
+        }
+      </ul>
+      <p>{t.noAds}</p>
+      <h3>{t.moreTitle}</h3>
+      <ul>
+        {
+          t.more.map(([slug, label]) => (
+            <li>
+              <a href={`${lang === 'en' ? '/' : '/pt/'}${slug}`}>{label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
   <section id="what" class="band" aria-labelledby="what-title">
     <div class="wrap">
       <div class="heading">
