@@ -8,64 +8,20 @@ Requirements were read on 2026-12-26 from the pages linked in each section. Chec
 
 Fields and image sizes: <https://developer.chrome.com/docs/webstore/cws-dashboard-listing>, <https://developer.chrome.com/docs/webstore/images>. Listing rules: <https://developer.chrome.com/docs/webstore/program-policies/listing-requirements>.
 
-### Name
+### Name, summary and description
 
-Identity Firewall
-
-Taken from the manifest `name`, 75 characters at most (<https://developer.chrome.com/docs/extensions/reference/manifest/name>).
-
-### Summary
-
-Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.
-
-110 of 132 characters. Taken from the manifest `description` (<https://developer.chrome.com/docs/extensions/reference/manifest/description>).
-
-### Description
-
-Identity Firewall lets you decide what each website gets to know about you. When a page has a form, you answer per field: send your real value, send a fake one that stays the same for that site, or send nothing.
-
-Features
-
-- Encrypted vault kept in your browser, unlocked with a passphrase of at least 12 characters or, once you turn it on, with a passkey. It locks itself after inactivity (30 seconds by default).
-- Recognizes the fields of a full profile in forms: first and last name, birth date, national ID, gender, e-mail, phone, website, address, company and job title.
-- Your real data is written into a page only after you click, unless you turn on the opt-in setting.
-- Once you have created a vault, a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form. They only write an alias or a fake value, never your real data.
-- For testing, a National ID can be faked (a CPF with valid check digits, which may match a real person's: use it only in your own apps). Your real one is never filled automatically.
-- Rules: set a default answer per kind of data.
-- Safe Mode asks about every field on a built-in list of government and financial domains (the list is not complete), and on any site you choose.
-- Saves and fills logins per site, and generates random passwords.
-- Keeps a record of what each site received and which form fields you submitted. It records field labels, not the values you typed.
-- Optional e-mail aliases, one per site, through your own addy.io or SimpleLogin account.
-- Encrypted backup file that restores into an empty vault, or merges into an existing one after a preview.
-
-What data it handles
-
-- The extension reads the structure of forms on the web pages you visit. When you submit a form, it can record the field labels, not the values you typed, and save the login you typed: it asks first by default, and an option that is off by default saves it without asking.
-- What you give it is stored in your browser. The vault is encrypted; settings and the optional diagnostic log are not.
-- The project has no server, no accounts, no analytics and no ads.
-- The only network destinations are https://app.addy.io and https://app.simplelogin.io, and only the one of the service whose account you connect. That service then receives your API key and the address of each site you create an alias for.
-
-What it does not do
-
-- It does not make you anonymous. It does not hide your IP address, fingerprint, DNS lookups, cookies or network traffic. It is not a VPN or a tracker blocker.
-- It does not stop a site from keeping what you sent, or from collecting what you type yourself.
-- The record of submitted fields is cleaned, but that is not a guarantee: a field label can still carry a name, an address or other short text.
-- A hostile page can still capture a value written into a field you cannot see. See the limitations page.
-- Forms added after the page loads are not in the popup and are not filled automatically; only the buttons in the page work on them. Forms inside frames are not detected.
-- It does not create passkeys for websites, use biometrics to release data, or sync between devices.
-
-Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
+The copy is in [listing-en.md](listing-en.md) (English) and [listing-pt-BR.md](listing-pt-BR.md) (Brazilian Portuguese). Name and summary are not typed in the dashboard: they come from the manifest, which reads [`public/_locales/`](../../public/_locales/) (<https://developer.chrome.com/docs/extensions/reference/manifest/name>, <https://developer.chrome.com/docs/extensions/reference/manifest/description>). The description is pasted, once per language.
 
 ### Other fields
 
 | Field | Proposal |
 | --- | --- |
 | Category | Privacy & Security (pick from the dashboard list) |
-| Language | English |
+| Language | English; Portuguese (Brazil) for the listing only, the interface is in English |
 | Homepage URL | <https://github.com/icaromol/identity-firewall> |
 | Support URL | <https://github.com/icaromol/identity-firewall/issues> |
 | Mature content | No |
-| Store icon | 128x128 PNG, with the artwork at 96x96 and transparent padding. [`public/icon/128.png`](../../public/icon/128.png) has the artwork at 110x102 |
+| Store icon | [`images/icon-128.png`](images/icon-128.png): 128x128 PNG, artwork 96 wide, transparent padding. The package icon [`public/icon/128.png`](../../public/icon/128.png) has the same measure |
 
 ## Privacy practices tab
 
@@ -126,9 +82,18 @@ The first screen of the popup shows the data handling in plain words and needs a
 
 No account is needed. Open the toolbar popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard, then open a page with a signup form and answer per field in the popup. Aliases need an addy.io or SimpleLogin account (free) and its API key.
 
-## Screenshots
+## Images
 
-Five images in [screenshots/](screenshots/), 1280x800, light theme, made-up data only:
+In [images/](images/), made-up data only:
+
+| File | Size | Where |
+| --- | --- | --- |
+| `screenshot-01-in-page-menu.png` to `screenshot-05-backup.png` | 1280x800 | Screenshots, with a title. Captions are in the listing files |
+| `icon-128.png` | 128x128 | Store icon |
+| `promo-small-440x280.png` | 440x280 | Small promo tile |
+| `promo-marquee-1400x560.png` | 1400x560 | Marquee (optional) |
+
+The untitled screenshots are in [screenshots/](screenshots/):
 
 1. [`01-in-page-menu.png`](screenshots/01-in-page-menu.png): the button beside the e-mail field and its menu offering Alias and Fake, on a signup form (the alias service is faked locally; nothing leaves the machine).
 2. [`02-popup.png`](screenshots/02-popup.png): the whole popup on that form, with a different answer chosen per field (Real, Fake, Nothing), on a plain white page.
@@ -136,6 +101,4 @@ Five images in [screenshots/](screenshots/), 1280x800, light theme, made-up data
 4. [`04-personal-data.png`](screenshots/04-personal-data.png): Dashboard, Personal data with the default rule per field.
 5. [`05-backup.png`](screenshots/05-backup.png): Dashboard, Backup.
 
-They come from the built extension in Chromium. After `pnpm build`, run `node scripts/store-screenshots.mjs` to take them again; the script uses a throwaway profile and local pages only. Look at every image after a run, as the script does not check them.
-
-Optional promo images, not made: 440x280 small tile, 1400x560 marquee.
+To take them again, run `pnpm build`, then `node scripts/store-screenshots.mjs` (the built extension in Chromium, a throwaway profile and local pages only), then `node scripts/store-images.mjs`, which also draws the package icons. Look at every image after a run, as the scripts do not check them.

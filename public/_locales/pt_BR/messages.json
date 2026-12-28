@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "Identity Firewall"
+  },
+  "extensionDescription": {
+    "message": "Escolha o que cada site fica sabendo de você: dado real, falso ou nada, campo por campo. Cofre cifrado no seu navegador."
+  }
+}

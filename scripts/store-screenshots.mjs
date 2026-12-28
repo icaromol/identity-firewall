@@ -109,7 +109,8 @@ async function extensionWithAddyHost() {
   await cp(builtPath, copy, { recursive: true });
   const manifestPath = join(copy, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
-  manifest.optional_host_permissions = undefined;
+  // Connecting addy.io gives up SimpleLogin's permission, so that one stays optional.
+  manifest.optional_host_permissions = ['https://app.simplelogin.io/*'];
   manifest.host_permissions = ['https://app.addy.io/*'];
   await writeFile(manifestPath, JSON.stringify(manifest));
   return copy;

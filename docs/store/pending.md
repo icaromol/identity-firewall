@@ -24,4 +24,4 @@ None of these was changed here. Each needs the maintainer's decision.
 - Data collection: forms filled at the user's direction are not counted as collection (see the open question in [firefox-amo.md](firefox-amo.md)).
 - Chrome "User activity" is ticked, to be on the safe side.
 - Gecko ID `identity-firewall@icaromol.github.io` is set in the manifest and cannot be changed after the first signed version.
-- Manifest `name` is `Identity Firewall` and `description` is the Chrome summary.
+- Manifest `name` and `description` come from `public/_locales` (`en` by default, `pt_BR`). The interface is in English only.
