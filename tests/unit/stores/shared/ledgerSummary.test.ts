@@ -85,3 +85,20 @@ describe('summarizeLedgerEntries', () => {
     expect(result.lastAccess).toBe(2000);
   });
 });
+
+describe('summarizeLedgerEntries and a stale identity name', () => {
+  it('names an identity only for a field answered with ID', () => {
+    const result = summarizeLedgerEntries([
+      {
+        origin: 'https://example.com',
+        at: 1000,
+        requestedFields: ['firstName'],
+        disclosedFields: { firstName: 'synthetic' },
+        personas: { firstName: { id: 'p1', name: 'Shopping' } },
+        deniedFields: [],
+        authorizationMethod: null,
+      },
+    ]);
+    expect(result.personas.size).toBe(0);
+  });
+});

@@ -69,8 +69,9 @@ identity**. Every value is listed under its label. The values are made once and 
 until you press **Generate again**, which replaces all of them. **Rename** changes only the
 name. **Delete** asks first; a site that already received the values keeps them.
 
-**Default identity** is the one a field answered with ID gets, or **Always ask** to pick one
-each time. If you delete the default, the setting goes back to Always ask. The e-mail of an identity is on `example.com`, so it
+**Default identity** is the one a field answered with ID gets when no rule names another and the
+site got none yet. With **Always ask** there is no default: a rule's identity comes first, then
+the one the site already got, and you are asked only when there is neither. If you delete the default, the setting goes back to Always ask. The e-mail of an identity is on `example.com`, so it
 reaches nobody. Phone numbers come from ranges reserved for fiction, except in Brazil, which
 has none: a Brazilian identity says so beside its phone number, because that number may belong
 to someone. Identities are stored encrypted, are part of the backup and are merged like the
@@ -119,7 +120,8 @@ For each field you pick one answer:
 **ID.** A form is filled from one identity. When a field is answered with ID, the popup shows
 an **Identity** selector under the form's fields, set to the identity this site already got,
 or else to your default identity. With Always ask and a site that got none yet, it starts on
-"Choose…" and you pick one. The choice applies to every field of the form answered with ID.
+"Choose…" and you pick one. It also stays on "Choose…" when rules name different identities for
+the form's fields. The choice applies to every field of the form answered with ID.
 The site keeps the identity it was given: next time it is preselected again. "What this site
 knows about you" and the Dashboard name the identity, for example `ID "Shopping"`. A field
 answered with ID is never filled when the page loads; it waits for the fill button.

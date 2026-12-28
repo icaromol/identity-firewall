@@ -31,7 +31,7 @@ is a personal project, not a company.
   site) or Nothing. Your real data is only sent after you click, unless you turn on an opt-in
   setting.
 - **Keeps identities**: sets of made-up data for Germany, the United States, the United
-  Kingdom, France or Brazil, with fixed values, as many as you want. One can be the default, or
+  Kingdom, France or Brazil, with fixed values. You can create up to 100 (merging backups can bring in more). One can be the default, or
   you can choose "Always ask". Phone numbers come from ranges reserved for fiction, except
   Brazil's, which may belong to someone. They are made-up data, not real data, and live in the
   encrypted vault like the rest ([ADR-035](docs/adr/ADR-035-identities.md)).

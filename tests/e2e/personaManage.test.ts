@@ -116,6 +116,7 @@ test('the default identity is chosen from the list or set to always ask', async 
 
   await select.selectOption({ label: 'Travel' });
   await expect(select.locator('option:checked')).toHaveText('Travel');
+  await expect(options.getByText('Default identity updated.')).toBeVisible();
 
   await options.reload();
   await options.getByRole('button', { name: 'Identities' }).click();
@@ -124,6 +125,7 @@ test('the default identity is chosen from the list or set to always ask', async 
   );
 
   await options.getByLabel('Default identity').selectOption({ label: 'Always ask' });
+  await expect(options.getByText('Default identity updated.')).toBeVisible();
   await options.reload();
   await options.getByRole('button', { name: 'Identities' }).click();
   await expect(options.getByLabel('Default identity').locator('option:checked')).toHaveText(

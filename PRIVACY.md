@@ -100,7 +100,8 @@ under each passkey you add. Three parts, each encrypted separately:
   e-mail on example.com, phone, address, company and, for Brazil, a test CPF), each with a name
   you gave it, and which one is the default. The values are made by the extension, once, from
   your browser's random number generator, and stay the same until you generate them again.
-  They are not real data, but they are kept here with the rest, and in backup files. The
+  The extension makes them up, but a Brazilian phone number may belong to someone and the test
+  CPF may coincide with a real person's. They are kept here with the rest, and in backup files. The
   Privacy Ledger records only the id and the name of the identity a site was given, never its
   values.
 - **Your default behaviour:** which answer the popup preselects for a field no rule

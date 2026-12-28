@@ -97,15 +97,16 @@ export async function handleInPageFillAll(
     else if (response) decisions[key] = response;
     if (response !== 'persona' || !field.fieldType) return;
     const recognized = { ...field, fieldType: field.fieldType };
+    // The user's pick covers every ID field of the form, over any rule.
     const personaId =
-      personaIdFor(origin, recognized, index.policies, site, personalData) ??
-      message.payload.personaId;
+      message.payload.personaId ??
+      personaIdFor(origin, recognized, index.policies, site, personalData);
     if (personaId) personaIds[key] = personaId;
     else choosePersona = true;
   });
   // One identity per form: nothing is filled until the user picks it.
-  if (choosePersona) {
-    return { filled: [], failed: [], useIcon: [], byHand: [], choosePersona };
+  if (choosePersona || new Set(Object.values(personaIds)).size > 1) {
+    return { filled: [], failed: [], useIcon: [], byHand: [], choosePersona: true };
   }
 
   const plan = await planFills(

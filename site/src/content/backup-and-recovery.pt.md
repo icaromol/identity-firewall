@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/backup-and-recovery.md this translates; the site test fails when it changes.
-source: dac52fb39088a81efafabe9e025f064727f937bee0d0fc2e84a13e22ba61b52b
+source: 4a6836abe037d4932f09838f96e8925753a113bc6da30064a8f9a97473bb21a1
 ---
 
 # Backup e recuperação
@@ -118,7 +118,8 @@ O que acontece com os dados:
   exclusão. Isso vale também para cofres criados separadamente, então leia a prévia.
 - **Identidades são unidas pelo id.** Uma identidade presente nos dois cofres que mudou de um lado
   recebe essa mudança; uma que mudou nos dois é uma diferença a resolver; uma excluída em qualquer um dos
-  cofres continua excluída. Cada dispositivo mantém a sua própria identidade padrão.
+  cofres continua excluída, a menos que tenha sido alterada no outro depois da exclusão: aí ela volta,
+  sem diferença a resolver. Cada dispositivo mantém a sua própria identidade padrão.
 - **Um site mantém os valores gerados que recebeu.** Um site ao qual só o outro cofre tinha enviado algum
   continua recebendo esses.
 - A frase-senha do seu cofre, as passkeys e as configurações continuam como estão.

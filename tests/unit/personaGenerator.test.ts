@@ -271,3 +271,21 @@ describe('identities in backups, merges and delete all', () => {
     expect((await getPersonalData()).personas).toBeUndefined();
   });
 });
+
+describe('the birth date drawn on 29 February', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is never that of someone under 18', () => {
+    const day = 86_400_000;
+    // The last day of the range, from 28 February 75 years before to 28 February 18 years before.
+    const last = (Date.UTC(2010, 1, 28) - Date.UTC(1953, 1, 28)) / day;
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      (array as Uint32Array).fill(last);
+      return array;
+    });
+
+    const values = generatePersonaValues('US', new Date('2028-02-29T12:00:00Z'));
+
+    expect(values.birthDate).toBe('2010-02-28');
+  });
+});

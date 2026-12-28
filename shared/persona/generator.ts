@@ -62,8 +62,13 @@ const ascii = (text: string) =>
 
 /** An ISO date of someone between 18 and 75 years old. */
 function birthDate(now: Date): string {
-  const yearsAgo = (years: number) =>
-    Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate());
+  const month = now.getUTCMonth();
+  const yearsAgo = (years: number) => {
+    const year = now.getUTCFullYear() - years;
+    // 29 February in a year without one is the 28th, not 1 March.
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    return Date.UTC(year, month, Math.min(now.getUTCDate(), lastDay));
+  };
   const first = yearsAgo(75);
   const days = Math.floor((yearsAgo(18) - first) / DAY_MS) + 1;
   return new Date(first + integer(days) * DAY_MS).toISOString().slice(0, 10);

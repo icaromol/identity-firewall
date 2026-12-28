@@ -347,3 +347,68 @@ describe('the form button', () => {
     ]);
   });
 });
+
+describe('identities named by rules', () => {
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await createRootIdentity('correct horse battery staple');
+    await setDefaultBehaviour('persona');
+  });
+
+  async function twoIdentities() {
+    await createPersona('Shopping', 'US');
+    const { personas = [] } = await createPersona('Travel', 'US');
+    const [a, b] = personas;
+    if (!a || !b) throw new Error('no identity');
+    return [a, b] as const;
+  }
+
+  const rule = (fieldType: 'firstName' | 'lastName', personaId: string) =>
+    setPolicy({ scope: { kind: 'global' }, fieldType, action: 'persona', personaId });
+
+  const pick = (personaId: string, form = FORM) => {
+    const picked = message(form);
+    return handleInPageFillAll({ ...picked, payload: { ...picked.payload, personaId } }, ctx);
+  };
+
+  it("gives every ID field the user's pick, over a rule", async () => {
+    const [a, b] = await twoIdentities();
+    await rule('firstName', a.id);
+    const relay = contentWritesAll();
+
+    expect((await fillAll()).choosePersona).toBe(true);
+    await pick(b.id);
+
+    expect(sentValues(relay)).toMatchObject({
+      '0:first-name': b.values.firstName,
+      '1:last-name': b.values.lastName,
+    });
+  });
+
+  it('fills nothing until a pick when rules name two identities', async () => {
+    const [a, b] = await twoIdentities();
+    await setDefaultPersona(a.id);
+    await rule('firstName', a.id);
+    await rule('lastName', b.id);
+    const relay = contentWritesAll();
+
+    expect((await fillAll()).choosePersona).toBe(true);
+    expect(relay).not.toHaveBeenCalled();
+  });
+
+  it('applies neither identity, nor the default, to a joined field they disagree on', async () => {
+    const [a, b] = await twoIdentities();
+    await setDefaultPersona(a.id);
+    await rule('firstName', a.id);
+    await rule('lastName', b.id);
+    const relay = contentWritesAll();
+
+    const reply = await handleInPageFillAll(
+      message({ ...FORM, fields: [field('name', 'Full name')] }),
+      ctx,
+    );
+
+    expect(reply.choosePersona).toBe(true);
+    expect(relay).not.toHaveBeenCalled();
+  });
+});

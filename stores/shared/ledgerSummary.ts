@@ -45,7 +45,7 @@ export function summarizeLedgerEntries(entries: PrivacyLedgerEntry[]): LedgerSum
       disclosed.set(field, responseType);
       denied.delete(field);
       const persona = entry.personas?.[field];
-      if (persona) personas.set(field, persona.name);
+      if (persona && responseType === 'persona') personas.set(field, persona.name);
       else personas.delete(field);
     }
   }

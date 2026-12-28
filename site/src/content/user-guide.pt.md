@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: aafe77ffa7a26f8fad17daa5f0e0082a73332bbf0f2244e17bdc8c73808f4587
+source: 0c2dd8ab246bdc064cb5cd70294c0c27bc17e0de12c4c23dce72e78e03d78763
 ---
 
 # Guia do usuário
@@ -74,8 +74,10 @@ identity**. Cada valor aparece sob o seu rótulo. Os valores são feitos uma vez
 até você pressionar **Generate again**, que substitui todos. **Rename** muda só o
 nome. **Delete** pede confirmação antes; um site que já recebeu os valores fica com eles.
 
-**Default identity** é a que um campo respondido com ID recebe, ou **Always ask** para escolher
-a cada vez. Se você excluir a padrão, a configuração volta para Always ask. O e-mail de uma identidade é em `example.com`, então
+**Default identity** é a que um campo respondido com ID recebe quando nenhuma regra indica outra
+e o site ainda não recebeu nenhuma. Com **Always ask** não há padrão: vale primeiro a identidade de
+uma regra, depois a que o site já recebeu, e a pergunta só aparece quando não há nenhuma das duas.
+Se você excluir a padrão, a configuração volta para Always ask. O e-mail de uma identidade é em `example.com`, então
 não chega a ninguém. Os telefones vêm de faixas reservadas para ficção, exceto no Brasil, que
 não tem nenhuma: uma identidade brasileira avisa isso ao lado do telefone, porque o número pode ser
 de alguém. As identidades são armazenadas criptografadas, fazem parte do backup e são mescladas como
@@ -124,7 +126,8 @@ Para cada campo você escolhe uma resposta:
 **ID.** Um formulário é preenchido com uma identidade. Quando um campo é respondido com ID, o popup mostra
 um seletor **Identity** abaixo dos campos do formulário, definido com a identidade que este site já recebeu
 ou, se não houver, com a sua identidade padrão. Com Always ask e um site que ainda não recebeu nenhuma, ele começa em
-"Choose…" e você escolhe uma. A escolha vale para todos os campos do formulário respondidos com ID.
+"Choose…" e você escolhe uma. Ele também fica em
+"Choose…" quando as regras indicam identidades diferentes para os campos do formulário. A escolha vale para todos os campos do formulário respondidos com ID.
 O site fica com a identidade que recebeu: na próxima vez, ela é pré-selecionada de novo. "What this site
 knows about you" e o Dashboard mostram o nome da identidade, por exemplo `ID "Shopping"`. Um campo
 respondido com ID nunca é preenchido quando a página carrega; ele espera o botão de preenchimento.

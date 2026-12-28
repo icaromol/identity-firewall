@@ -9,6 +9,7 @@ import type {
   SubmitFieldDecisionsMessage,
   SubmitFieldDecisionsResponse,
 } from '../../shared/messages';
+import { NO_PERSONA } from '../../shared/messages';
 import { normalizeOrigin } from '../../shared/origin';
 import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
 import { aliasStatus } from '../alias/handler';
@@ -32,8 +33,6 @@ import {
   generatePersonaValue,
   generateResponseValue,
 } from './responseGenerator';
-
-export const NO_PERSONA = 'Choose the identity to fill the fields answered with ID.';
 
 export async function loadPolicyContext() {
   const index = await readVaultIndex();

@@ -53,6 +53,8 @@ export async function relayAutofill(
     result.values[fill.key] = fill.value;
     for (const fieldType of fill.fieldTypes) {
       const persona = fill.persona;
+      // The last fill of a field type decides which identity, if any, it names.
+      delete result.personas[fieldType];
       if (persona && !persona.parts.includes(fieldType)) {
         result.disclosedFields[fieldType] = 'synthetic';
         continue;

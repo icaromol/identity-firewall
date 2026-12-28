@@ -9,7 +9,7 @@ import type {
   PolicyRule,
   PrivacyLedgerEntry,
 } from '../../shared/vault-schema';
-import { rulePersonaId } from '../policy/resolve';
+import { rulePersonaIds } from '../policy/resolve';
 import type { FieldShape } from './classifier';
 
 const exists = (personalData: PersonalData, id: string | undefined): id is string =>
@@ -41,6 +41,8 @@ export function personaIdFor(
   site: string | null,
   personalData: PersonalData,
 ): string | null {
-  const ruled = rulePersonaId(origin, field, policies);
-  return exists(personalData, ruled) ? ruled : site;
+  const ruled = rulePersonaIds(origin, field, policies).filter((id) => exists(personalData, id));
+  // Rules naming two identities for one field: neither, the user picks.
+  if (ruled.length > 1) return null;
+  return ruled[0] ?? site;
 }

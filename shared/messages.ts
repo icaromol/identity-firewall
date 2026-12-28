@@ -244,6 +244,8 @@ export interface InPageFillAllResponse {
   choosePersona?: boolean;
 }
 
+export const NO_PERSONA = 'Choose the identity to fill the fields answered with ID.';
+
 // --- Popup -> Background ---
 export const GetSessionStateMessageSchema = z.object({
   type: z.literal('GET_SESSION_STATE'),

@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: c5137f9af2f285f1f099835806dc8135b8466bd283dbba07f89aebdce39dcdde
+source: 3c021bd78c8ccef7f792297f98dd043a79fb56042038fec87c1155cf99d7fef3
 ---
 
 # Privacidade
@@ -110,7 +110,8 @@ sob cada passkey que você adiciona. São três partes, cada uma criptografada s
   nascimento, e-mail em example.com, telefone, endereço, empresa e, para o Brasil, um CPF de teste),
   cada um com o nome que você deu, e qual deles é o padrão. Os valores são feitos pela extensão, uma
   vez, com o gerador de números aleatórios do seu navegador, e ficam iguais até você gerá-los de
-  novo. Não são dados reais, mas ficam guardados aqui com o resto, e nos arquivos de backup. O
+  novo. A extensão os inventa, mas um telefone brasileiro pode ser de alguém e o CPF de teste pode
+  coincidir com o de uma pessoa real. Eles ficam guardados aqui com o resto, e nos arquivos de backup. O
   Privacy Ledger registra apenas o id e o nome da identidade que um site recebeu, nunca os valores.
 - **Seu comportamento padrão:** qual resposta o popup pré-seleciona para um campo que nenhuma regra
   responde (Alias e gerado, ID, Real, Ask ou Nothing). Ele só pré-seleciona; nada é preenchido até você

@@ -113,7 +113,8 @@ What happens to the data:
   deletion. This applies to vaults created separately too, so read the preview.
 - **Identities are joined by their id.** An identity in both vaults that changed on one side
   takes that change; one changed on both is a difference to resolve; one deleted in either vault
-  stays deleted. Each device keeps its own default identity.
+  stays deleted, unless it was changed in the other after the deletion: then it comes back, with
+  no difference to resolve. Each device keeps its own default identity.
 - **A site keeps the generated values it was given.** A site that only the other vault had sent any
   keeps receiving those.
 - Your vault passphrase, passkeys and settings stay as they are.
