@@ -22,6 +22,14 @@ const pages = {
   '/pt/seguranca/': 'pt-BR',
   '/pt/seguranca/concentracao/': 'pt-BR',
   '/pt/seguranca/senhas/': 'pt-BR',
+  '/guide/': 'en',
+  '/limitations/': 'en',
+  '/backup/': 'en',
+  '/search/': 'en',
+  '/pt/guia/': 'pt-BR',
+  '/pt/limitacoes/': 'pt-BR',
+  '/pt/backup/': 'pt-BR',
+  '/pt/busca/': 'pt-BR',
 };
 const html = (route) => read(`dist${route}index.html`);
 const fileOf = (path) =>
@@ -33,7 +41,10 @@ test('every page has its language and nothing the CSP would block', () => {
     assert.match(page, new RegExp(`<html lang="${lang}"`), route);
     const visitCount = '<script defer src="/_vercel/insights/script.js"></script>';
     assert.equal(page.split(visitCount).length, 2, route);
-    assert.doesNotMatch(page.replace(visitCount, ''), /<script|<style|<iframe|<form[\s>]|\sstyle=|\son[a-z]+=/i, route);
+    const searchScript = /<script type="module" src="\/_astro\/[^"]+\.js"><\/script>/;
+    const rest = page.replace(visitCount, '');
+    assert.equal(searchScript.test(rest), /\/(search|busca)\//.test(route), route);
+    assert.doesNotMatch(rest.replace(searchScript, ''), /<script|<style|<iframe|<form[\s>]|\sstyle=|\son[a-z]+=/i, route);
   }
 });
 
@@ -111,9 +122,9 @@ test('the drawings are decorative and there is one per step', () => {
   }
 });
 
-test('only the headline variants are kept out of search engines', () => {
+test('only the headline variants and the search are kept out of search engines', () => {
   for (const route of Object.keys(pages)) {
-    const variant = /\/(security|seguranca)\/.+\//.test(route);
+    const variant = /\/(security|seguranca)\/.+\/|\/(search|busca)\//.test(route);
     assert.equal(/name="robots" content="noindex"/.test(html(route)), variant, route);
   }
 });
@@ -133,4 +144,26 @@ test('every page has a preview image, and the sitemap lists only the indexable o
   const indexable = Object.keys(pages).filter((route) => !html(route).includes('content="noindex"'));
   assert.deepEqual(listed.sort(), indexable.sort());
   assert.match(readFileSync(fileOf('/robots.txt'), 'utf8'), /Sitemap: https:\/\/\S+\/sitemap-index\.xml/);
+});
+
+test('the translated guides follow docs/', () => {
+  for (const name of ['user-guide', 'limitations', 'backup-and-recovery']) {
+    const source = read(`../docs/${name}.md`).replaceAll('\r\n', '\n');
+    const translation = read(`src/content/${name}.pt.md`);
+    const hash = createHash('sha256').update(source).digest('hex');
+    assert.ok(translation.includes(`source: ${hash}`), `docs/${name}.md changed: update its translation`);
+  }
+});
+
+test('the search indexes point to pages and sections that exist', () => {
+  for (const lang of ['en', 'pt']) {
+    const entries = JSON.parse(readFileSync(fileOf(`/search-${lang}.json`), 'utf8'));
+    assert.ok(entries.length > 20, lang);
+    for (const { url } of entries) {
+      const [path, anchor] = url.split('#');
+      assert.equal(path.startsWith('/pt/'), lang === 'pt', url);
+      if (anchor) assert.ok(html(path).includes(`id="${anchor}"`), url);
+      else assert.ok(existsSync(fileOf(path)), url);
+    }
+  }
 });
