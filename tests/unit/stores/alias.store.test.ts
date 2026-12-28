@@ -48,4 +48,22 @@ describe('useAliasStore', () => {
     expect(store.status).toBeNull();
     expect(store.aliases).toEqual([]);
   });
+
+  it('does not apply a permission answer for an earlier selection', async () => {
+    const replies: ((granted: boolean) => void)[] = [];
+    vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(
+      () => new Promise<boolean>((resolve) => replies.push(resolve)),
+    );
+    const store = useAliasStore();
+    store.permitted = true;
+
+    const first = store.select('simplelogin');
+    expect(store.permitted).toBe(false);
+    const second = store.select('addy');
+    replies[1]?.(false);
+    replies[0]?.(true);
+    await Promise.all([first, second]);
+
+    expect(store.permitted).toBe(false);
+  });
 });

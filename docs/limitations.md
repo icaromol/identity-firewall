@@ -233,8 +233,8 @@ profile fields are answered; it does not affect capturing or filling a saved log
   filled from the vault.
 - **Another account or service.** After connecting a different account, or the other
   service (which disconnects the first), older aliases stay listed with their service and
-  are still filled, but cannot be disabled from the extension until that service is
-  connected again.
+  are still filled, but cannot be disabled from the extension until the original account,
+  the one that made them, is connected again. Another account on the same service is not enough.
 - **The permission prompt** may close the popup in some browsers. Open it again (the
   permission is remembered, but the choice goes back to the connected service, or to addy.io with
   none connected, so if you authorised SimpleLogin pick it again to enable the key field), or use **Open the

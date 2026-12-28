@@ -19,6 +19,7 @@ import type {
 import { normalizeOrigin } from '../../shared/origin';
 import type { AliasProviderConfig } from '../../shared/vault-schema';
 import { assertExtensionPage } from '../extensionPageGuard';
+import { createSerialQueue } from '../vault/serialQueue';
 import { itemKey, stamp } from '../vault/stamps';
 import { readVaultIndex, updateTiers } from '../vault/storage';
 import { conflictsWithout } from '../vault/writes';
@@ -32,6 +33,9 @@ interface Context {
 // Bumped by every disconnect, so a connect still waiting on the provider does
 // not write the key back.
 let disconnects = 0;
+
+// The stored choice and the host permissions change together, one at a time.
+const enqueue = createSerialQueue();
 
 // One provider at a time: no host stays allowed for a provider that is not the
 // connected one. Only a granted origin is removed: Chrome refuses to remove a
@@ -80,26 +84,34 @@ export async function handleAliasConnect(
     apiKey,
     ...(await getProvider(provider).checkAccount(apiKey)),
   };
-  await updateTiers(null, ({ index, conflicts }) => {
-    if (disconnects !== started) {
-      throw new Error('The provider was disconnected while connecting.');
-    }
-    const previous = index.aliasProviderConfig;
-    const switched = previous.provider !== provider;
-    const replaced = switched || previous.apiKey !== apiKey;
-    const next = stamp({ ...index, aliasProviderConfig: config }, itemKey.aliasProvider(), {
-      replaced,
+  return enqueue(async () => {
+    // A connect queued before this one may have given up this permission.
+    const allowed = await browser.permissions.contains(providerPermission(provider));
+    await updateTiers(null, ({ index, conflicts }) => {
+      if (disconnects !== started) {
+        throw new Error('The provider was disconnected while connecting.');
+      }
+      if (!allowed) {
+        const { label } = getProvider(provider);
+        throw new Error(`Access to ${label} is not allowed. Connect ${label} again.`);
+      }
+      const previous = index.aliasProviderConfig;
+      const switched = previous.provider !== provider;
+      const replaced = switched || previous.apiKey !== apiKey;
+      const next = stamp({ ...index, aliasProviderConfig: config }, itemKey.aliasProvider(), {
+        replaced,
+      });
+      if (!switched) return { index: next };
+      // The other service's key must not stay in a difference or come back by undo.
+      return {
+        index: next,
+        conflicts: conflictsWithout(conflicts, [itemKey.aliasProvider()]),
+        discardUndo: true,
+      };
     });
-    if (!switched) return { index: next };
-    // The other service's key must not stay in a difference or come back by undo.
-    return {
-      index: next,
-      conflicts: conflictsWithout(conflicts, [itemKey.aliasProvider()]),
-      discardUndo: true,
-    };
+    await removePermissions(provider);
+    return aliasStatus(config);
   });
-  await removePermissions(provider);
-  return aliasStatus(config);
 }
 
 export async function handleAliasDisconnect(
@@ -109,15 +121,17 @@ export async function handleAliasDisconnect(
   assertExtensionPage(ctx.sender);
   disconnects++;
   const config: AliasProviderConfig = { provider: 'none' };
-  await updateTiers(null, ({ index, conflicts }) => ({
-    index: stamp({ ...index, aliasProviderConfig: config }, itemKey.aliasProvider(), {
-      deleted: true,
-    }),
-    conflicts: conflictsWithout(conflicts, [itemKey.aliasProvider()]),
-    discardUndo: true,
-  }));
-  await removePermissions();
-  return aliasStatus(config);
+  return enqueue(async () => {
+    await updateTiers(null, ({ index, conflicts }) => ({
+      index: stamp({ ...index, aliasProviderConfig: config }, itemKey.aliasProvider(), {
+        deleted: true,
+      }),
+      conflicts: conflictsWithout(conflicts, [itemKey.aliasProvider()]),
+      discardUndo: true,
+    }));
+    await removePermissions();
+    return aliasStatus(config);
+  });
 }
 
 export async function handleGetAliases(

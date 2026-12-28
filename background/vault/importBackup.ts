@@ -105,7 +105,7 @@ async function summarize(item: Conflict['item']): Promise<string> {
         ? 'passkey'
         : `user: ${item.value.username ?? '(no username)'}`;
     case 'alias':
-      return `${item.value.value}${item.value.active ? '' : ' (disabled)'}`;
+      return `${providerLabel(item.value.provider)}: ${item.value.value}${item.value.active ? '' : ' (disabled)'}`;
     case 'identity':
       return fakeSample(item.origin, item.value);
     case 'aliasProvider':
@@ -202,5 +202,8 @@ export async function resolveDivergences(ids: string[], use: 'local' | 'other'):
       const choice = use === 'local' ? "Kept this device's value" : 'Took the other value';
       return `${choice}: ${listed(settled.map((c) => describeItem(c.item)))}`;
     },
+    // The other service's key must not come back by undo.
+    (before, after) =>
+      before.index.aliasProviderConfig.provider !== after.index.aliasProviderConfig.provider,
   );
 }

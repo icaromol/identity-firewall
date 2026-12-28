@@ -490,6 +490,33 @@ it('keeps the undo state and the difference when the same service is reconnected
   expect(await vault.listDivergences()).toHaveLength(1);
 });
 
+it('keeps no undo state when a resolution takes the other service', async () => {
+  await newVault();
+  await connect('simplelogin', 'sl-key');
+  const file = await vault.exportVaultBackup(FILE_PASS);
+  await newVault();
+  await connect('addy', 'old-key');
+  await importFile(file);
+  expect(await vault.hasUndoState()).toBe(true);
+  const ids = (await vault.listDivergences()).map((d) => d.id);
+
+  await vault.resolveDivergences(ids, 'other');
+
+  expect((await vault.readSnapshot()).index.aliasProviderConfig.apiKey).toBe('sl-key');
+  expect(await vault.hasUndoState()).toBe(false);
+});
+
+it('keeps the undo state when a resolution stays on the same service', async () => {
+  await mergedWithAnotherKey();
+  const ids = (await vault.listDivergences()).map((d) => d.id);
+
+  await vault.resolveDivergences(ids, 'other');
+
+  expect((await vault.readSnapshot()).index.aliasProviderConfig.apiKey).toBe('other-key');
+  await vault.undoLastMerge();
+  expect((await vault.readSnapshot()).index.aliasProviderConfig.apiKey).toBe('old-key');
+});
+
 const DELETIONS: [string, () => Promise<unknown>][] = [
   ['a login', () => vault.deleteCredential(MINE, 'password', 'me')],
   ['all records', () => vault.deleteRecords(null)],

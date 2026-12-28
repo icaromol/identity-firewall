@@ -3,7 +3,7 @@
 // the popup when an alias is needed, and in Configuration.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { Check } from '@lucide/vue';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import {
   ALIAS_PROVIDER_INFO,
@@ -21,6 +21,9 @@ defineProps<{ inPopup?: boolean }>();
 const emit = defineEmits<{ connected: [] }>();
 const alias = useAliasStore();
 const apiKey = ref('');
+// The popup has one box per form: radios sharing a name are one group.
+// biome-ignore lint/correctness/noUnusedVariables: read from <template>
+const radioName = useId();
 
 // A key typed for one service is never sent to the other.
 watch(
@@ -74,7 +77,7 @@ onUnmounted(
         <input
           type="radio"
           class="sr-only"
-          name="alias-provider"
+          :name="radioName"
           :value="name"
           :checked="alias.provider === name"
           :disabled="alias.busy"

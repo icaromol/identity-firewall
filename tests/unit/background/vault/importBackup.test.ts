@@ -398,6 +398,10 @@ describe('differences', () => {
       'Rule for Phone on all sites',
     ]);
     expect(JSON.stringify(list)).not.toMatch(/their-secret|my-secret/);
+    expect(list[0]).toMatchObject({
+      local: 'addy.io: my@alias.example',
+      other: 'addy.io: their@alias.example',
+    });
     const login = list.find((d) => d.hasPassword);
     expect(await vault.revealDivergence(login?.id as string)).toEqual({
       local: 'my-secret',

@@ -197,3 +197,32 @@ describe('the provider an alias belongs to', () => {
     expect(describeItem(item)).toBe('addy.io account');
   });
 });
+
+describe('two connects at once', () => {
+  it('leaves the stored service with its permission', async () => {
+    const allowed = new Set<string>(ALIAS_ORIGINS);
+    vi.spyOn(browser.permissions, 'contains').mockImplementation(async ({ origins }) =>
+      (origins ?? []).every((origin) => allowed.has(origin)),
+    );
+    vi.spyOn(browser.permissions, 'remove').mockImplementation(async ({ origins }) => {
+      for (const origin of origins ?? []) allowed.delete(origin);
+      return true;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/user_info')) return json({ is_premium: false });
+        if (url.endsWith('/domain-options')) return json({ data: ['fulana.anonaddy.me'] });
+        return json({ data: { username: 'fulana', subscription: null } });
+      }),
+    );
+
+    const connect = (provider: 'addy' | 'simplelogin') =>
+      handleAliasConnect({ type: 'ALIAS_CONNECT', payload: { provider, apiKey: KEY } }, page);
+    await Promise.allSettled([connect('addy'), connect('simplelogin')]);
+
+    const { provider } = (await readVaultIndex()).aliasProviderConfig;
+    if (provider === 'none') throw new Error('nothing connected');
+    expect([...allowed]).toEqual(ALIAS_PROVIDER_INFO[provider].origins);
+  });
+});

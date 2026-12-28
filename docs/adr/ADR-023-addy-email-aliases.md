@@ -7,7 +7,7 @@ Accepted.
 The "alias" answer existed in the design (ADR-007 already allowed a third party the user chooses) but no provider was connected. The research note compared SimpleLogin and addy.io. SimpleLogin's free plan stops at 10 aliases; addy.io's free plan has unlimited standard aliases on the user's username subdomain, and its API creates them.
 
 ## Decision
-- **addy.io only.** No SimpleLogin, no self-hosted URL. (The code now sits behind one provider interface: [ADR-033](ADR-033-alias-provider-interface.md).) Each user connects their own account by pasting an API key, when an alias is first needed or in Configuration.
+- **addy.io only** (the exclusivity is superseded by [ADR-033](ADR-033-alias-provider-interface.md) and [ADR-034](ADR-034-alias-provider-permissions-and-disclosure.md), which add SimpleLogin). No SimpleLogin, no self-hosted URL. (The code now sits behind one provider interface: [ADR-033](ADR-033-alias-provider-interface.md).) Each user connects their own account by pasting an API key, when an alias is first needed or in Configuration.
 - **First network calls.** `https://app.addy.io` is an optional host permission, requested by an "Authorise access to app.addy.io" button, the first of two steps; the API key field stays disabled until it is granted. Nothing else is contacted. Requests are made by the background only, without cookies, and do not follow redirects.
 - **The key lives in the encrypted vault index**, so it is in backups too. It is never logged, and error messages carry neither it nor a response body.
 - **Only a click creates an alias.** A page load never calls addy.io. It may fill an alias the site already has; otherwise the field waits for Submit in the popup.

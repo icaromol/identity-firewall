@@ -20,6 +20,8 @@ async function send<T>(message: ExtensionMessage): Promise<T> {
 let stopWatchingLock: (() => void) | undefined;
 // Bumped on every lock: an answer requested before it is not put back.
 let locks = 0;
+// Only the latest permission check is applied.
+let checks = 0;
 
 export const useAliasStore = defineStore('alias', {
   state: () => ({
@@ -64,6 +66,7 @@ export const useAliasStore = defineStore('alias', {
 
     async select(provider: ConnectableProvider): Promise<void> {
       this.provider = provider;
+      this.permitted = false;
       this.error = null;
       await this.checkPermission();
     },
@@ -78,7 +81,10 @@ export const useAliasStore = defineStore('alias', {
     },
 
     async checkPermission(): Promise<void> {
-      this.permitted = await browser.permissions.contains(providerPermission(this.provider));
+      const check = ++checks;
+      const provider = this.provider;
+      const permitted = await browser.permissions.contains(providerPermission(provider));
+      if (check === checks && provider === this.provider) this.permitted = permitted;
     },
 
     // The permission may be granted or removed in another page. Returns the

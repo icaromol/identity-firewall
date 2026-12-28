@@ -47,8 +47,10 @@ A extensão não faz **nenhuma requisição de rede, a menos que você conecte u
 SimpleLogin** para aliases de e-mail. Depois disso, ela fala só com o endereço do serviço que você
 conectou: `https://app.addy.io` ou `https://app.simplelogin.io`. Cada endereço é uma permissão
 opcional que o navegador pede para você conceder quando aperta **Authorise access**, e só um serviço
-fica conectado por vez; conectar um abre mão da permissão do outro. A extensão nunca pede acesso a
-todos os sites, e um servidor próprio (self-hosted) não é suportado.
+fica conectado por vez; conectar um abre mão da permissão do outro. As permissões opcionais das APIs
+de alias nunca cobrem todos os sites, e um servidor próprio (self-hosted) não é suportado. À parte
+disso, o content script da extensão tem acesso a toda página `http` e `https`, para detectar e
+preencher formulários.
 
 Dados saem do seu dispositivo apenas destas formas, todas iniciadas por você ou pela página em que
 você está:

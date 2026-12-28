@@ -41,8 +41,10 @@ The extension makes **no network requests unless you connect an addy.io or Simpl
 account** for e-mail aliases. After that, it talks only to the host of the service you
 connected: `https://app.addy.io` or `https://app.simplelogin.io`. Each host is an optional
 permission that the browser asks you to grant when you press **Authorise access**, and only
-one service is connected at a time; connecting one gives up the other's permission. The
-extension never asks for access to all sites, and a self-hosted server is not supported.
+one service is connected at a time; connecting one gives up the other's permission. The optional
+permissions for the alias APIs never cover all sites, and a self-hosted server is not supported.
+Separately, the extension's content script has access to every `http` and `https` page, to detect
+and fill forms.
 
 Data leaves your device only in these ways, all started by you or by the page you are on:
 
