@@ -80,10 +80,12 @@ describe('addy.io permission and the Firefox data collection permissions', () =>
     });
   });
 
-  it('removes both when disconnecting on Firefox', async () => {
+  it('removes both when disconnecting on Firefox, even with only the origin granted', async () => {
     vi.stubEnv('BROWSER', 'firefox');
     const remove = vi.spyOn(fakeBrowser.permissions, 'remove').mockImplementation(async () => true);
-    vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(async () => false);
+    vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(
+      async (permissions) => !('data_collection' in permissions),
+    );
     await createRootIdentity('correct horse battery staple');
 
     await handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, extensionPage);

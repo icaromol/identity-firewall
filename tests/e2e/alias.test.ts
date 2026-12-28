@@ -29,9 +29,12 @@ test.use({
     await cp(path.join(import.meta.dirname, '../../.output/chrome-mv3'), copy, { recursive: true });
     const manifestPath = path.join(copy, 'manifest.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
-    expect(manifest.optional_host_permissions).toEqual(['https://app.addy.io/*']);
+    expect(manifest.optional_host_permissions).toEqual([
+      'https://app.addy.io/*',
+      'https://app.simplelogin.io/*',
+    ]);
     expect(manifest.host_permissions).toBeUndefined();
-    delete manifest.optional_host_permissions;
+    manifest.optional_host_permissions = ['https://app.simplelogin.io/*'];
     manifest.host_permissions = ['http://127.0.0.1/*', 'https://app.addy.io/*'];
     await writeFile(manifestPath, JSON.stringify(manifest));
     await use(copy);

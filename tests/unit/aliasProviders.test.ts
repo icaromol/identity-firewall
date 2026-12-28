@@ -71,7 +71,7 @@ describe('the alias provider interface', () => {
     expect(addy.name).toBe('addy');
     expect(addy.origins).toEqual(['https://app.addy.io/*']);
     expect(addy.dataCollection).toEqual(['authenticationInfo', 'browsingActivity']);
-    expect(ALIAS_ORIGINS).toEqual(addy.origins);
+    expect(ALIAS_ORIGINS).toContain(addy.origins[0]);
     for (const operation of [
       'checkAccount',
       'findAlias',
@@ -94,7 +94,7 @@ describe('the alias provider interface', () => {
   });
 
   it('has no provider to use until one is connected', () => {
-    expect(() => getProvider('none')).toThrow('Connect your addy.io account');
+    expect(() => getProvider('none')).toThrow('Connect your addy.io or SimpleLogin account');
   });
 
   it('checks the account, then finds, creates, reads and disables through one object', async () => {
@@ -183,7 +183,7 @@ describe('the provider an alias belongs to', () => {
 
     await expect(
       handleDisableAlias({ type: 'DISABLE_ALIAS', payload: { origin: ORIGIN } }, page),
-    ).rejects.toThrow('made with simplelogin');
+    ).rejects.toThrow('made with SimpleLogin');
     expect(calls).toEqual([]);
     expect((await storedAlias()).aliases[0]?.active).toBe(true);
   });

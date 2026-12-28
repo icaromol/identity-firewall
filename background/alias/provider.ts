@@ -10,6 +10,7 @@ import {
 } from '../../shared/aliasProviders';
 import type { AliasProviderName } from '../../shared/vault-schema';
 import { addy } from './addy';
+import { simpleLogin } from './simpleLogin';
 
 export interface RemoteAlias {
   id: string;
@@ -38,7 +39,7 @@ export interface AliasProvider extends ProviderInfo {
   disableAlias(account: Account, id: string): Promise<void>;
 }
 
-const PROVIDERS: Record<ConnectableProvider, AliasProvider> = { addy };
+const PROVIDERS: Record<ConnectableProvider, AliasProvider> = { addy, simplelogin: simpleLogin };
 
 export function getProvider(name: AliasProviderName): AliasProvider {
   if (!isConnectable(name)) throw new Error(connectPrompt());

@@ -34,10 +34,15 @@ interface Context {
 let disconnects = 0;
 
 // One provider at a time: no host stays allowed for a provider that is not the
-// connected one.
+// connected one. Only a granted origin is removed: Chrome refuses to remove a
+// host the content scripts match, even one never granted.
 async function removePermissions(except?: ConnectableProvider): Promise<void> {
   for (const name of CONNECTABLE_PROVIDERS) {
-    if (name !== except) await browser.permissions.remove(providerPermission(name));
+    if (name === except) continue;
+    const permission = providerPermission(name);
+    if (await browser.permissions.contains({ origins: permission.origins })) {
+      await browser.permissions.remove(permission);
+    }
   }
 }
 

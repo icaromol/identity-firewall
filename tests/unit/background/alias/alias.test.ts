@@ -160,8 +160,8 @@ beforeEach(async () => {
   page.sender.url = browser.runtime.getURL('/popup.html');
   vi.stubGlobal('fetch', vi.fn(fakeAddy));
   vi.spyOn(browser.permissions, 'contains').mockImplementation(async () => permitted);
-  vi.spyOn(browser.permissions, 'remove').mockImplementation(async () => {
-    permitted = false;
+  vi.spyOn(browser.permissions, 'remove').mockImplementation(async ({ origins }) => {
+    if (origins?.includes('https://app.addy.io/*')) permitted = false;
     return true;
   });
   vi.spyOn(browser.tabs, 'get').mockImplementation(async () => tab(`${ORIGIN}/signup`));
@@ -265,7 +265,7 @@ describe('with an e-mail to alias rule', () => {
     expect(request.availableResponses['0:0:email']).toContain('alias');
     expect(request.aliasReady).toBe(false);
     await expect(click()).resolves.toMatchObject({
-      aliasError: expect.stringContaining('Connect your addy.io account'),
+      aliasError: expect.stringContaining('Connect your addy.io or SimpleLogin account'),
     });
     expect(calls).toEqual([]);
     expect(relayed).toEqual([]);

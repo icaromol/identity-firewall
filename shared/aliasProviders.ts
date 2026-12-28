@@ -1,4 +1,4 @@
-export const CONNECTABLE_PROVIDERS = ['addy'] as const;
+export const CONNECTABLE_PROVIDERS = ['addy', 'simplelogin'] as const;
 export type ConnectableProvider = (typeof CONNECTABLE_PROVIDERS)[number];
 
 export interface ProviderInfo {
@@ -20,6 +20,14 @@ export const ALIAS_PROVIDER_INFO: Record<ConnectableProvider, ProviderInfo> = {
     dataCollection: ['authenticationInfo', 'browsingActivity'],
     signupUrl: 'https://app.addy.io/register',
     keysUrl: 'https://app.addy.io/settings/api',
+  },
+  simplelogin: {
+    label: 'SimpleLogin',
+    host: 'app.simplelogin.io',
+    origins: ['https://app.simplelogin.io/*'],
+    dataCollection: ['authenticationInfo', 'browsingActivity'],
+    signupUrl: 'https://app.simplelogin.io/auth/register',
+    keysUrl: 'https://app.simplelogin.io/dashboard/api_key',
   },
 };
 
