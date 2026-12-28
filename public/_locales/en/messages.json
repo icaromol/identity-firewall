@@ -3,6 +3,6 @@
     "message": "Identity Firewall"
   },
   "extensionDescription": {
-    "message": "Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault."
+    "message": "Decide what each website gets to know about you: real, generated or nothing, field by field. Local encrypted vault."
   }
 }

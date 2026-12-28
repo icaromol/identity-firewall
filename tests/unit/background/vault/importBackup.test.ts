@@ -518,7 +518,7 @@ describe('every other version is its own difference', () => {
 
     expect(await vault.previewBackupImport(fa, FILE_PASS)).toContainEqual({
       kind: 'conflict',
-      label: `Fake values for ${BOTH}`,
+      label: `Generated values for ${BOTH}`,
     });
     await importFile(fa);
 
@@ -938,7 +938,7 @@ describe('fake values other than the e-mail', () => {
 
     expect(await fake('phone')).toBe(mine);
     const [difference] = await vault.listDivergences();
-    expect(difference?.label).toBe(`Fake values for ${BOTH}`);
+    expect(difference?.label).toBe(`Generated values for ${BOTH}`);
     expect(difference?.local).toContain(mine);
     expect(difference?.other).toContain(theirs);
   });

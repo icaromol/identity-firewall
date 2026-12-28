@@ -236,7 +236,7 @@ test('the button beside a field fills it on real clicks, never on the page’s o
   await driver.sleep(700);
   await clickAt(itemBox(menuOrigin(button, width), 0));
 
-  // The first choice is Fake: there is no Real, whatever the stored rule says.
+  // The first choice is Generated: there is no Real, whatever the stored rule says.
   await driver.wait(async () => (await fieldValues())['first-name'] !== '', 15_000);
   const values = await fieldValues();
   assert.notEqual(values['first-name'], REAL_NAME);

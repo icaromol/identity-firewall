@@ -6,7 +6,7 @@
 //
 // Unlike Germany, the United States, the United Kingdom and France, Brazil has no
 // range of telephone numbers reserved for fiction: a number made up here may belong
-// to someone, and the interface says so. The CPF is the same test number the Fake
+// to someone, and the interface says so. The CPF is the same test number the Generated
 // answer uses (shared/cpf.ts).
 
 import { testCpf } from '../cpf';

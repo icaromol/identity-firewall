@@ -514,7 +514,7 @@ export function describeItem(item: Item): string {
     case 'rule':
       return `Rule for ${PERSONAL_DATA_FIELD_LABELS[item.field]} on ${site(item.origin)}`;
     case 'identity':
-      return `Fake values for ${item.origin}`;
+      return `Generated values for ${item.origin}`;
     case 'aliasProvider':
       return `${providerLabel(item.value.provider)} account`;
   }

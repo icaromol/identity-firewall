@@ -43,7 +43,7 @@ defineEmits<{
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 const OUTCOMES: { value: Outcome; label: string }[] = [
   { value: 'real', label: 'Real data' },
-  { value: 'fake', label: 'Fake data' },
+  { value: 'fake', label: 'Generated data' },
   { value: 'denied', label: 'Got nothing' },
 ];
 

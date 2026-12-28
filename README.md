@@ -7,8 +7,8 @@
 
 A browser extension that decides what each website gets to know about you. Instead of
 handing every site your real name, e-mail, phone and the same password, you answer per
-field: send the real value, send a fake one that is stable for that site,
-or send nothing.
+field: send the real value, send a generated one that is stable for that site, send the made-up
+data of an identity you created, or send nothing.
 
 It is local-first and open source. Everything lives in an encrypted vault inside your
 browser. There is no server, no account with the project and nothing to sign up for. This
@@ -26,9 +26,15 @@ is a personal project, not a company.
   fields you name yourself, which are always sensitive and never filled automatically. It also
   guesses which fields the site seems to
   require. Optional fields are denied unless you have a rule saying otherwise.
-- **Asks what to send, per field.** The answers are real, synthetic (a fake value that is
-  the same every time for the same site), or deny. Your real data is only sent
-  after you click, unless you turn on an opt-in setting.
+- **Asks what to send, per field.** The answers are Real, Alias (e-mail only), ID (the
+  values of an identity), Generated (a made-up value that is the same every time for the same
+  site) or Nothing. Your real data is only sent after you click, unless you turn on an opt-in
+  setting.
+- **Keeps identities**: sets of made-up data for Germany, the United States, the United
+  Kingdom, France or Brazil, with fixed values, as many as you want. One can be the default, or
+  you can choose "Always ask". Phone numbers come from ranges reserved for fiction, except
+  Brazil's, which may belong to someone. They are made-up data, not real data, and live in the
+  encrypted vault like the rest ([ADR-035](docs/adr/ADR-035-identities.md)).
 - **Applies your rules.** A default answer per field type can be set in the Dashboard.
   When every field on a form has a rule, the form is filled without asking.
 - **Switches to Safe Mode on government and financial sites**, where it ignores your
@@ -121,7 +127,7 @@ pnpm test:e2e                           # builds the extension, then runs tests/
 ```
 
 `pnpm test:firefox` builds the Firefox extension and drives it in a real, headless Firefox:
-the toolbar popup, the buttons in the page, aliases, the Dashboard, saving a login, backup
+the toolbar popup, the buttons in the page, aliases, identities, the Dashboard, saving a login, backup
 export and import, and auto-lock (Selenium downloads Firefox and geckodriver if needed; `openssl`
 makes the certificate of the fake addy.io and SimpleLogin, so nothing reaches the real ones). The auto-lock
 test waits for the browser to be idle, so the run takes about a minute. CI runs it too.

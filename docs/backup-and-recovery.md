@@ -15,11 +15,12 @@ If any of these happens and you have no backup, the vault and everything in it i
 
 What goes with it:
 
-- Your personal data (name, e-mail, phone, address, birth date, national ID).
+- Your personal data (name, e-mail, phone, address, birth date, national ID) and your
+  identities, the sets of made-up data you created.
 - Every saved login.
-- The root secret that the fake (synthetic) values and per-site keys come from. Without
-  it, the same site gets a different synthetic value the next time, so a site that knows
-  an earlier fake value no longer sees the same one.
+- The root secret that the generated values and per-site keys come from. Without
+  it, the same site gets a different generated value the next time, so a site that knows
+  an earlier generated value no longer sees the same one.
 - Your rules, your Safe Mode list, the Privacy Ledger and the record of submitted fields.
 
 ## Make a backup
@@ -110,14 +111,17 @@ What happens to the data:
 - **Deletions carry over.** A login, rule, Safe Mode site, personal data field or site record
   deleted in one vault is removed from the other, unless it was changed there after the
   deletion. This applies to vaults created separately too, so read the preview.
-- **A site keeps the fake values it was given.** A site that only the other vault had sent any
+- **Identities are joined by their id.** An identity in both vaults that changed on one side
+  takes that change; one changed on both is a difference to resolve; one deleted in either vault
+  stays deleted. Each device keeps its own default identity.
+- **A site keeps the generated values it was given.** A site that only the other vault had sent any
   keeps receiving those.
 - Your vault passphrase, passkeys and settings stay as they are.
 
 ### Resolve differences
 
 When the two hold different values for the same thing (the password of one username on a site, the alias of a site, a personal
-data field, a rule, the fake values of a site both had sent some, the alias service account), both are
+data field, a rule, an identity, the generated values of a site both had sent some, the alias service account), both are
 kept and **this device's is used**. The **Resolve differences** tab, shown while something differs, lists them: choose one by
 one or all at once. Passwords are shown only when you press **Show passwords**. The value you
 leave out is discarded; a different value arriving later is listed again. When two files gave

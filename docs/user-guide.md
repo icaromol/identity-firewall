@@ -189,7 +189,7 @@ the menu shows one identity at a time: click it to fill, or **Another identity**
 next. ID is listed even before you create an identity, then says "No identity yet".
 **Real is not offered in the page**: to send real data, open the popup from the toolbar button.
 The buttons do not look at your custom fields: a field that is one of yours but looks like a
-profile field (a custom "Mother name" looks like a full name) may get a button that offers a fake
+profile field (a custom "Mother name" looks like a full name) may get a button that offers a generated
 profile value. Answer your custom fields in the popup. Above the choices the menu names the data
 that would be filled (for example **First name**), whatever the page calls the field: check it.
 The buttons and menus look the same whatever you have saved. To send nothing, close the menu
@@ -348,7 +348,7 @@ session storage, which the browser clears when it closes.
   **Details** on a card shows the answers given, whether the data was typed or filled, the first
   and last date, the site's saved logins and alias, and the delete buttons. The search matches a
   site address or a kind of data. **Filters and totals** shows how many sites have your real
-  data, have fake data, or got nothing (one site can count in more than one), filters by data
+  data, have generated data, or got nothing (one site can count in more than one), filters by data
   type and by that kind, and switches to **By data type**, which shows, for example, every site
   that has your phone.
   - **Real** means the extension filled your real value or a saved login, or you typed into
@@ -389,7 +389,7 @@ confirm first.
 - **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
   recorded as sent to it.
 - **Delete all records**: the same for every site. It also clears the list of sites that got
-  fake values, which deleting one site's records keeps, and deletes your identities. Importing an
+  generated values, which deleting one site's records keeps, and deletes your identities. Importing an
   older backup later does not bring that list or those identities back.
 - **Delete login**, under **Saved logins** in the card: removes that one saved login. A site with
   several accounts has one row, and one button, for each. The username and password are removed.

@@ -96,8 +96,15 @@ under each passkey you add. Three parts, each encrypted separately:
   national ID, gender, e-mail, phone, website, street, number, complement, city, state,
   postal code, country, company and job title, and the custom fields you added (a label and
   a value each).
+- **Your identities:** sets of made-up data for a country (first and last name, birth date,
+  e-mail on example.com, phone, address, company and, for Brazil, a test CPF), each with a name
+  you gave it, and which one is the default. The values are made by the extension, once, from
+  your browser's random number generator, and stay the same until you generate them again.
+  They are not real data, but they are kept here with the rest, and in backup files. The
+  Privacy Ledger records only the id and the name of the identity a site was given, never its
+  values.
 - **Your default behaviour:** which answer the popup preselects for a field no rule
-  answers (Alias and fake, Real, Ask or Nothing). It only preselects; nothing is filled until
+  answers (Alias and generated, ID, Real, Ask or Nothing). It only preselects; nothing is filled until
   you press the fill button.
 - **One block per site:** that site's saved logins (one or more accounts, each a username and password) and its e-mail
   alias.
@@ -151,7 +158,7 @@ Once a vault exists, it also draws a small button beside each field it recognize
 closed shadow root the page cannot read. The page can see that the button is there, and so
 that the extension is installed and which of its fields it recognized. The buttons and their
 menus are the same whatever you have saved. The menu names the data it would fill and never holds
-a value. It offers only an alias or a fake value: the one you choose is sent by the extension's
+a value. It offers only an alias, a generated value or an identity's made-up values: the one you choose is sent by the extension's
 background process to that tab only after it checks the tab's address, and written only into that
 field. No button in the page writes real data, and the background process refuses such a request;
 a real value you ask for is written from the toolbar button's popup. The automatic fill is apart
@@ -159,8 +166,11 @@ from this: with "Fill real data automatically" on (off by default), it writes re
 page loads.
 
 It also draws a "Fill with ID Firewall" button above each such form. One click on it writes, into
-the form's visible fields, the fake values and aliases your rules and your default behaviour would
-preselect in the popup. A field whose answer is real data is left empty. The
+the form's visible fields, the generated values, aliases and identity values your rules and your default behaviour would
+preselect in the popup. A field whose answer is real data is left empty. With "Always ask" and no
+identity known for the site, it first asks which identity, with a picker whose size does not
+depend on how many identities you have, and the names are drawn only inside the closed shadow
+root, so the page cannot read them. The
 extension then lists in the page which field labels it filled, which failed, which were left for
 you to fill from the toolbar button and which required fields you must fill by hand. No value is
 in that list, and the Privacy Ledger records the fill like any other.
@@ -189,7 +199,7 @@ stored key and the permission. Backup files made while connected still hold the 
 
 Deleting is local. A site keeps what it already received. The dev log is cleared
 separately, and the list of sites that have an identity is not removed. Deleting all records
-also clears the list of sites that were given fake values. Of a deleted login's username only
+also clears the list of sites that were given generated values and deletes your identities. Of a deleted login's username only
 a code that cannot be reversed is kept (see Importing backups). Deleting data also discards the
 copy kept for **Undo last merge** (see Importing backups).
 A backup file you saved stays where you saved it, with what it held at the time.
@@ -209,7 +219,7 @@ correctly, the encrypted vault keeps:
   your vault or a backup can still check whether a username they guess is that one. A backup
   made before the deletion still holds the username;
 - the code keys of the vaults you imported, so their deletions are recognised;
-- the list of sites that were given fake values, so each keeps receiving the same ones. **It
+- the list of sites that were given generated values, so each keeps receiving the same ones. **It
   stays after you delete the records of one site. Deleting all records clears it**, and an older
   backup you import afterwards does not bring it back;
 - until you resolve them, both values of anything that differed, passwords included.

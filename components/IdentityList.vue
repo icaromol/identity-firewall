@@ -125,7 +125,7 @@ function renamed(id: string, name: string): boolean {
       </h2>
       <p class="mt-1 text-xs text-if-faint">
         Sets of made-up data for a country. The values are made once and stay the same until you
-        generate them again. An identity is an answer of its own, next to Real and Fake.
+        generate them again. An identity is an answer of its own, next to Real and Generated.
       </p>
     </div>
 

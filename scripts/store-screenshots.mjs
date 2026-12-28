@@ -196,7 +196,7 @@ async function main() {
     await send(admin, 'SET_APP_SETTINGS', { autoLockSeconds: null });
     await send(admin, 'SET_PERSONAL_DATA', PROFILE);
 
-    // Each site gets fake values and an alias-free fill, so the ledger has history.
+    // Each site gets generated values and an alias-free fill, so the ledger has history.
     for (const host of SITES) {
       const site = await context.newPage();
       await site.goto(`http://${host}/`);
@@ -206,7 +206,7 @@ async function main() {
       await site.close();
     }
 
-    // 1. The menu beside a field, with addy.io connected so it offers Alias and Fake.
+    // 1. The menu beside a field, with addy.io connected so it offers Alias and Generated.
     await send(admin, 'ALIAS_CONNECT', { provider: 'addy', apiKey: ADDY_KEY });
     const signup = await context.newPage();
     await signup.goto(`http://${SITES[0]}/`);

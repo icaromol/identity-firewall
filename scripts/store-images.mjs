@@ -53,13 +53,13 @@ const bricks = (x, y, w, rows, bw, bh, gap, color) => {
 const SHOTS = [
   {
     file: '01-in-page-menu',
-    title: 'Alias or fake, right next to the field',
+    title: 'Alias or generated, right next to the field',
     note: 'Aliases use your own addy.io or SimpleLogin account',
     crop: [96, 88, 766, 500],
   },
   {
     file: '02-popup',
-    title: 'Real, fake or nothing, field by field',
+    title: 'Real, generated or nothing, field by field',
     note: 'You decide before the form is filled',
     crop: [446, 174, 388, 452],
   },
@@ -127,7 +127,7 @@ const marquee = base(
     <img src="${mark}" style="width:220px">
   </div>
   <img class="abs" src="${logo}" style="left:84px;top:92px;width:520px">
-  <h1 class="abs" style="left:84px;top:220px;font-size:76px;line-height:86px">Real, fake<br>or nothing</h1>
+  <h1 class="abs" style="left:84px;top:220px;font-size:76px;line-height:86px">Real, generated<br>or nothing</h1>
   <p class="abs" style="left:84px;top:418px;font-size:32px;color:${BLUE}">You choose what each site gets, field by field</p>`,
 );
 
