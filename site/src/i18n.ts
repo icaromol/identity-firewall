@@ -17,7 +17,11 @@ export const ui = {
       ['install', 'Install'],
       ['limitations', 'Limitations'],
     ],
-    privacy: 'Privacy',
+    privacy: 'Privacy policy',
+    topics: [
+      ['your-data/', 'Why use it'],
+      ['security/', 'Security'],
+    ],
     footer: 'A personal open-source project, not a company. Early development, not released.',
     fontLicense: 'Gabarito font license (OFL)',
   },
@@ -32,7 +36,11 @@ export const ui = {
       ['install', 'Instalar'],
       ['limitations', 'Limitações'],
     ],
-    privacy: 'Privacidade',
+    privacy: 'Política de privacidade',
+    topics: [
+      ['privacidade/', 'Por que usar'],
+      ['seguranca/', 'Segurança'],
+    ],
     footer:
       'Um projeto pessoal de código aberto, não uma empresa. Em desenvolvimento inicial, sem lançamento.',
     fontLicense: 'Licença da fonte Gabarito (OFL)',

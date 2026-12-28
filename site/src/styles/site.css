@@ -466,3 +466,19 @@ footer {
   color: var(--muted);
   font-size: 1rem;
 }
+
+@media (max-width: 40rem) {
+  .top {
+    gap: 0.5rem;
+  }
+
+  .brand img {
+    width: 240px;
+    height: auto;
+  }
+
+  nav ul {
+    gap: 0 0.9rem;
+    font-size: 0.9rem;
+  }
+}

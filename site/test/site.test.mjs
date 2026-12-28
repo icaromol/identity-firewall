@@ -117,3 +117,20 @@ test('only the headline variants are kept out of search engines', () => {
     assert.equal(/name="robots" content="noindex"/.test(html(route)), variant, route);
   }
 });
+
+test('the menu links the argument pages in both languages', () => {
+  for (const [route, lang] of Object.entries(pages)) {
+    const menu = html(route).match(/<nav[\s\S]*?<\/nav>/)[0];
+    const links = lang === 'en' ? ['/your-data/', '/security/'] : ['/pt/privacidade/', '/pt/seguranca/'];
+    for (const link of links) assert.ok(menu.includes(`href="${link}"`), `${route}: ${link}`);
+  }
+});
+
+test('every page has a preview image, and the sitemap lists only the indexable ones', () => {
+  for (const route of Object.keys(pages)) assert.match(html(route), /property="og:image"/, route);
+  const map = readFileSync(fileOf('/sitemap-0.xml'), 'utf8');
+  const listed = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
+  const indexable = Object.keys(pages).filter((route) => !html(route).includes('content="noindex"'));
+  assert.deepEqual(listed.sort(), indexable.sort());
+  assert.match(readFileSync(fileOf('/robots.txt'), 'utf8'), /Sitemap: https:\/\/\S+\/sitemap-index\.xml/);
+});
