@@ -188,6 +188,7 @@ describe('connecting addy.io', () => {
   it('stores the key only inside the encrypted vault', async () => {
     await expect(connect()).resolves.toEqual({
       connected: true,
+      provider: 'addy',
       plan: 'free',
       domain: 'fulana.anonaddy.me',
     });
@@ -316,8 +317,8 @@ describe('with an e-mail to alias rule', () => {
 
     expect(posts()).toBe(2);
     await expect(handleGetAliases({ type: 'GET_ALIASES' }, page)).resolves.toEqual([
-      { origin: 'https://other.example', email: aliases[1]?.email, active: true },
-      { origin: ORIGIN, email: aliases[0]?.email, active: true },
+      { origin: 'https://other.example', email: aliases[1]?.email, active: true, provider: 'addy' },
+      { origin: ORIGIN, email: aliases[0]?.email, active: true, provider: 'addy' },
     ]);
   });
 

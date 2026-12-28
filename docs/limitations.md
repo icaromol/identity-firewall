@@ -218,11 +218,12 @@ profile fields are answered; it does not affect capturing or filling a saved log
 
 ## E-mail aliases
 
-- **Sites can link them.** Aliases are created on your addy.io username subdomain
+- **Sites can link them.** With addy.io, aliases are created on your username subdomain
   (`x@you.anonaddy.me`), which is yours alone. Two sites that compare addresses can tell
-  they belong to the same person.
-- **addy.io only**, with your own account. The free plan has one recipient and a monthly
-  bandwidth limit; past addy.io's limits, creating or forwarding fails.
+  they belong to the same person. SimpleLogin uses the domain set in your account.
+- **addy.io or SimpleLogin**, one at a time, with your own account. The addy.io free plan
+  has one recipient and a monthly bandwidth limit; the SimpleLogin free plan stops at 10
+  aliases. Past a service's limits, creating or forwarding fails.
 - **addy.io can close your account.** Its [terms](https://addy.io/terms/) allow it if you
   repeatedly mark forwarded e-mails as spam (disable the alias instead) or keep several
   free accounts (use only one per person).
@@ -230,8 +231,10 @@ profile fields are answered; it does not affect capturing or filling a saved log
   `example.com` get different ones.
 - **Changes made on addy.io are not noticed.** An alias deleted or disabled there is still
   filled from the vault.
-- **Another account.** After connecting a different account, older aliases are still filled
-  but cannot be disabled from the extension.
+- **Another account or service.** After connecting a different account, or the other
+  service (which disconnects the first), older aliases stay listed with their service and
+  are still filled, but cannot be disabled from the extension until that service is
+  connected again.
 - **The permission prompt** may close the popup in some browsers. Open it again (the
   permission is remembered, so the key field is already enabled), or use **Open the
   Dashboard to connect**.

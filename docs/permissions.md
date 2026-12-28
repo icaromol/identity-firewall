@@ -16,14 +16,16 @@ shows the same values.
 There are no `host_permissions` at install. The content script's match patterns (below)
 are what put code on pages.
 
-## Optional permission
+## Optional permissions
 
 | Permission | When it is asked | Why |
 |---|---|---|
-| `https://app.addy.io/*` | When you press **Authorise access to app.addy.io**, before you paste the API key | Lets the background call the addy.io API to create, find and disable your e-mail aliases. **Disconnect addy.io** gives it up. |
+| `https://app.addy.io/*` | When you choose addy.io and press **Authorise access to app.addy.io**, before you paste the API key | Lets the background call the addy.io API to create, find and disable your e-mail aliases. **Disconnect addy.io** gives it up. |
+| `https://app.simplelogin.io/*` | When you choose SimpleLogin and press **Authorise access to app.simplelogin.io**, before you paste the API key | Lets the background call the SimpleLogin API to create, find and disable your e-mail aliases. **Disconnect SimpleLogin** gives it up. |
 
-It is declared as `optional_host_permissions` in the Chrome build and `optional_permissions`
-in the Firefox build. It is the only host the extension ever calls.
+They are declared as `optional_host_permissions` in the Chrome build and
+`optional_permissions` in the Firefox build. Only one is held at a time: connecting one
+service gives up the other. They are the only hosts the extension ever calls.
 
 ## Content script
 

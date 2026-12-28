@@ -10,6 +10,9 @@ export interface ProviderInfo {
   dataCollection: string[];
   signupUrl: string;
   keysUrl: string;
+  // Plain sentences shown in the connect box.
+  linkability: string;
+  rules: string;
 }
 
 export const ALIAS_PROVIDER_INFO: Record<ConnectableProvider, ProviderInfo> = {
@@ -20,6 +23,9 @@ export const ALIAS_PROVIDER_INFO: Record<ConnectableProvider, ProviderInfo> = {
     dataCollection: ['authenticationInfo', 'browsingActivity'],
     signupUrl: 'https://app.addy.io/register',
     keysUrl: 'https://app.addy.io/settings/api',
+    linkability: 'Aliases use your username subdomain, so sites can link them to each other by it.',
+    rules:
+      "Don't mark forwarded e-mails as spam (disable the alias instead) and keep only one free account per person. addy.io may close accounts for either.",
   },
   simplelogin: {
     label: 'SimpleLogin',
@@ -28,6 +34,9 @@ export const ALIAS_PROVIDER_INFO: Record<ConnectableProvider, ProviderInfo> = {
     dataCollection: ['authenticationInfo', 'browsingActivity'],
     signupUrl: 'https://app.simplelogin.io/auth/register',
     keysUrl: 'https://app.simplelogin.io/dashboard/api_key',
+    linkability: 'New aliases use the domain set in your SimpleLogin account.',
+    rules:
+      "The free plan stops at 10 aliases: past that, creating one fails. Don't mark forwarded e-mails as spam; disable the alias instead.",
   },
 };
 

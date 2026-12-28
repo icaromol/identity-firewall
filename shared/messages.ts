@@ -11,7 +11,7 @@
 // POLICY_DECISION, etc. still belong to Phase 3/4 and aren't here yet.
 
 import { z } from 'zod';
-import { CONNECTABLE_PROVIDERS } from './aliasProviders';
+import { CONNECTABLE_PROVIDERS, type ConnectableProvider } from './aliasProviders';
 import { sanitizeLabel } from './label';
 import type { AppSettings } from './settings';
 import { AppSettingsSchema } from './settings';
@@ -378,6 +378,7 @@ export type DisableAliasMessage = z.infer<typeof DisableAliasMessageSchema>;
 
 export interface AliasStatus {
   connected: boolean;
+  provider: ConnectableProvider | null;
   plan: string | null;
   domain: string | null;
 }
@@ -386,6 +387,8 @@ export interface SiteAlias {
   origin: string;
   email: string;
   active: boolean;
+  // The service that made it: only that service can disable it.
+  provider: string;
 }
 
 // --- Popup -> Background: vault unlock ---

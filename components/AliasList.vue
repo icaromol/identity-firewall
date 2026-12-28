@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
+import { providerLabel } from '../shared/aliasProviders';
 import type { SiteAlias } from '../shared/messages';
 import UiButton from './ui/UiButton.vue';
 
@@ -19,7 +20,10 @@ defineEmits<{ disable: [alias: SiteAlias] }>();
         data-testid="site-alias"
         class="flex items-center justify-between gap-2"
       >
-        <span class="break-all">{{ alias.email }}</span>
+        <span class="break-all">
+          {{ alias.email }}
+          <span class="text-xs text-if-faint">{{ providerLabel(alias.provider) }}</span>
+        </span>
         <span v-if="!alias.active" class="text-xs text-if-faint">disabled</span>
         <UiButton
           v-else

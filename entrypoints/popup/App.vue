@@ -87,7 +87,6 @@ import { useVaultStore } from '../../stores/vault.store';
 const session = useSessionStore();
 const vault = useVaultStore();
 const firewall = useFirewallStore();
-// biome-ignore lint/correctness/noUnusedVariables: used in <template>
 const alias = useAliasStore();
 const privacyLedger = usePrivacyLedgerStore();
 const pendingCredential = usePendingCredentialStore();
@@ -184,6 +183,7 @@ function refreshVaultScopedSections(): void {
   submissionHistory.fetchHistory();
   pendingCredential.fetchPendingCredential();
   savedCredentials.fetchCredentials();
+  alias.fetchStatus();
 
   // credentialSaveMode: 'auto' never stages a PendingCredential, so
   // there's nothing for pendingCredential.fetchPendingCredential() above

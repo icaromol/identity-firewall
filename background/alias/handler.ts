@@ -35,24 +35,27 @@ let disconnects = 0;
 
 // One provider at a time: no host stays allowed for a provider that is not the
 // connected one. Only a granted origin is removed: Chrome refuses to remove a
-// host the content scripts match, even one never granted.
+// host the content scripts match, even one never granted. The Firefox data
+// permissions are shared, so they stay while a provider is kept.
 async function removePermissions(except?: ConnectableProvider): Promise<void> {
   for (const name of CONNECTABLE_PROVIDERS) {
     if (name === except) continue;
     const permission = providerPermission(name);
     if (await browser.permissions.contains({ origins: permission.origins })) {
-      await browser.permissions.remove(permission);
+      await browser.permissions.remove(except ? { origins: permission.origins } : permission);
     }
   }
 }
 
 export async function aliasStatus(config: AliasProviderConfig): Promise<AliasStatus> {
-  const connected =
-    isConnectable(config.provider) &&
-    (await browser.permissions.contains(providerPermission(config.provider)));
-  return connected
-    ? { connected, plan: config.plan ?? null, domain: config.domain ?? null }
-    : { connected, plan: null, domain: null };
+  const { provider } = config;
+  if (
+    isConnectable(provider) &&
+    (await browser.permissions.contains(providerPermission(provider)))
+  ) {
+    return { connected: true, provider, plan: config.plan ?? null, domain: config.domain ?? null };
+  }
+  return { connected: false, provider: null, plan: null, domain: null };
 }
 
 export async function handleAliasStatus(

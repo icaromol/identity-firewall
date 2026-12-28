@@ -12,8 +12,15 @@ describe('useAliasStore', () => {
     vi.spyOn(fakeBrowser.permissions, 'request').mockImplementation(async () => true);
   });
 
-  const connected = { connected: true, plan: 'free', domain: 'fulana.anonaddy.me' };
-  const list = [{ origin: 'https://a.example', email: 'x@fulana.anonaddy.me', active: true }];
+  const connected = {
+    connected: true,
+    provider: 'addy',
+    plan: 'free',
+    domain: 'fulana.anonaddy.me',
+  };
+  const list = [
+    { origin: 'https://a.example', email: 'x@fulana.anonaddy.me', active: true, provider: 'addy' },
+  ];
   type Store = ReturnType<typeof useAliasStore>;
 
   it.each([

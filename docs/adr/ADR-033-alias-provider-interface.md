@@ -12,6 +12,8 @@ ADR-023 wired the alias flow straight to addy.io: the handler, storage, messages
 - **One active provider at a time.** `aliasProviderConfig.provider` says which; connecting one removes the others' permissions, disconnecting removes all.
 - **Neutral names where the connected provider is meant**: `ALIAS_STATUS`, `ALIAS_CONNECT` (which carries the provider name), `ALIAS_DISCONNECT`, the `aliasProvider` merge item and stamp key.
 - **The stored alias records its provider** (as before). A backup import or merge treats two aliases or two provider configs of different providers as different. An alias can only be read or disabled through the provider that made it; with another connected, the user is told to connect the first again.
+- **The user picks the service in the connect box**, with that service's sign-up and key links and its own notes. Picking the other service while one is connected says that connecting it disconnects the first; the first stays connected until the new key is accepted. Aliases already made stay listed with their service and keep filling; disabling one needs its service connected again.
+- When one provider replaces another, only the old origin is removed: the Firefox data collection permissions are shared, so they are given up only on disconnect.
 - No migration: there are no users yet, so the old `addy` merge item name is simply gone.
 
 ## Consequences

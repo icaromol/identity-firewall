@@ -94,26 +94,29 @@ For each field you pick one answer:
 | Real | The value from your Personal data tab. Only offered if you saved one. |
 | Fake | A made-up value derived from your vault and the site. It is the same every time for that site and different between sites. |
 | Nothing | Sends nothing. The field is left empty. |
-| Alias (e-mail only) | An address from your addy.io account that forwards to you. One per site. |
+| Alias (e-mail only) | An address from your addy.io or SimpleLogin account that forwards to you. One per site. |
 
 For National ID, Fake is test data: a CPF (`000.123.456-XX`) with valid check digits, so it
 passes validation. A valid number may coincide with a real person's CPF; use it only to test
 your own applications.
 
-**E-mail aliases.** Choosing Alias before you have connected shows a box in the popup:
-create a free addy.io account and an API key there, press **Authorise access to
-app.addy.io** and allow it, then paste the key. The key field stays disabled until access
-is allowed; if you refuse, the box says why and you can press the button again. The popup
-also offers **Open the Dashboard to connect**. You can connect in the Dashboard under
-Settings too. The alias is created when you press the fill button, never just by opening a page. A saved, active alias is
-reused on later visits without calling addy.io. If a call to addy.io fails (unreachable,
-key refused or limit hit), the e-mail field is not filled, the other fields you approved
-still are, and the popup says why. The real e-mail is never used instead. The Dashboard
-lists which site has which alias
-and can disable one. New addresses end in your username subdomain, so sites can link them
-to each other.
-Don't mark forwarded e-mails as spam (disable the alias instead), and keep only one free
-account per person: addy.io's [terms](https://addy.io/terms/) let it close accounts for either.
+**E-mail aliases.** Choosing Alias before you have connected shows a box in the popup.
+Pick addy.io or SimpleLogin, create a free account and an API key there (the box links to
+both pages), press **Authorise access to** that service's host and allow it, then paste
+the key. The key field stays disabled until access is allowed; if you refuse, the box says
+why and you can press the button again. The popup also offers **Open the Dashboard to
+connect**. You can connect in the Dashboard under Settings too. Only one service is
+connected at a time: picking the other one says that connecting it disconnects the first.
+Aliases already made stay listed with their service and keep filling their sites; to
+disable one, connect its service again. The alias is created when you press the fill
+button, never just by opening a page. A saved, active alias is reused on later visits
+without calling the service. If a call fails (unreachable, key refused or limit hit), the
+e-mail field is not filled, the other fields you approved still are, and the popup says
+why. The real e-mail is never used instead. The Dashboard lists which site has which alias
+and can disable one. With addy.io, new addresses end in your username subdomain, so sites
+can link them to each other. Don't mark forwarded e-mails as spam (disable the alias
+instead). addy.io's [terms](https://addy.io/terms/) let it close accounts that do, or that
+keep several free accounts, so keep only one per person.
 
 The popup pre-selects what your rules say. For a field that no rule answers, it
 pre-selects your **Default for every field** (top of the Dashboard's Personal data tab, used

@@ -161,7 +161,9 @@ export async function listAliases(): Promise<SiteAlias[]> {
   const perSite = await Promise.all(
     origins.map(async (origin) => {
       const record = await readAlias(index, origin);
-      return record ? [{ origin, email: record.value, active: record.active }] : [];
+      return record
+        ? [{ origin, email: record.value, active: record.active, provider: record.provider }]
+        : [];
     }),
   );
   return perSite.flat();

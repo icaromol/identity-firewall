@@ -75,6 +75,7 @@ describe('addy.io permission and the Firefox data collection permissions', () =>
 
     expect(await aliasStatus(config)).toEqual({
       connected: false,
+      provider: null,
       plan: null,
       domain: null,
     });

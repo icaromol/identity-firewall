@@ -3,7 +3,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { handleAliasConnect, handleDisableAlias } from '../../background/alias/handler';
+import {
+  handleAliasConnect,
+  handleAliasDisconnect,
+  handleDisableAlias,
+} from '../../background/alias/handler';
 import { getProvider } from '../../background/alias/provider';
 import { getOrCreateSiteAlias } from '../../background/alias/storage';
 import { createRootIdentity } from '../../background/vault/setup';
@@ -156,6 +160,28 @@ describe('SimpleLogin permission', () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
+  it('on a switch, gives up only the old origin: the Firefox data permissions are shared', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    const remove = vi.mocked(browser.permissions.remove);
+
+    await connect();
+
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith({ origins: [ALIAS_PROVIDER_INFO.addy.origins[0]] });
+  });
+
+  it('on disconnect, gives up every origin with the data permissions', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    const remove = vi.mocked(browser.permissions.remove);
+    await connect();
+    remove.mockClear();
+
+    await handleAliasDisconnect({ type: 'ALIAS_DISCONNECT' }, page);
+
+    expect(remove).toHaveBeenCalledWith(providerPermission('addy'));
+    expect(remove).toHaveBeenCalledWith(providerPermission('simplelogin'));
+  });
+
   it('calls nothing without the permission', async () => {
     permitted = false;
 
@@ -270,7 +296,12 @@ describe('the SimpleLogin adapter', () => {
 
 describe('SimpleLogin connected', () => {
   it('stores the plan and makes the site alias with SimpleLogin', async () => {
-    await expect(connect()).resolves.toEqual({ connected: true, plan: 'free', domain: null });
+    await expect(connect()).resolves.toEqual({
+      connected: true,
+      provider: 'simplelogin',
+      plan: 'free',
+      domain: null,
+    });
 
     await expect(getOrCreateSiteAlias(ORIGIN)).resolves.toBe('x1@sl.example');
 

@@ -39,8 +39,9 @@ import UiTooltip from '../../components/ui/UiTooltip.vue';
 import UnlockMethods from '../../components/ui/UnlockMethods.vue';
 import VaultLockedNotice from '../../components/ui/VaultLockedNotice.vue';
 import VaultOutdatedNotice from '../../components/ui/VaultOutdatedNotice.vue';
-import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/messages';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
+import { providerLabel } from '../../shared/aliasProviders';
+import type { LogEntry, LogLevel, SavedLogin, SiteAlias } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import { RESPONSE_LABELS } from '../../shared/plainLabels';
@@ -201,8 +202,8 @@ async function deleteLogin(login: SavedLogin): Promise<void> {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template>
-async function disableAlias({ origin, email }: SiteAlias): Promise<void> {
-  const question = `Disable ${email}, the alias for ${origin}?\n\nIt stops receiving mail. To use it again, enable it on ${aliasStore.info.label}.`;
+async function disableAlias({ origin, email, provider }: SiteAlias): Promise<void> {
+  const question = `Disable ${email}, the alias for ${origin}?\n\nIt stops receiving mail. To use it again, enable it on ${providerLabel(provider)}.`;
   if (!window.confirm(question)) return;
   if (await aliasStore.disable(origin)) toast.push('Alias disabled.', 'success');
 }

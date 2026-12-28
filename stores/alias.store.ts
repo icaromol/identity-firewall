@@ -55,10 +55,25 @@ export const useAliasStore = defineStore('alias', {
       }
     },
 
+    // The service shown follows the connected one; with none connected it is
+    // the user's pick.
+    setStatus(status: AliasStatus): void {
+      this.status = status;
+      if (status.provider) this.provider = status.provider;
+    },
+
+    async select(provider: ConnectableProvider): Promise<void> {
+      this.provider = provider;
+      this.error = null;
+      await this.checkPermission();
+    },
+
     fetchStatus(): Promise<boolean> {
       return this.run(async (locked) => {
         const status = await send<AliasStatus>({ type: 'ALIAS_STATUS' });
-        if (!locked()) this.status = status;
+        if (locked()) return;
+        this.setStatus(status);
+        await this.checkPermission();
       });
     },
 
@@ -97,14 +112,14 @@ export const useAliasStore = defineStore('alias', {
           type: 'ALIAS_CONNECT',
           payload: { provider: this.provider, apiKey: apiKey.trim() },
         });
-        if (!locked()) this.status = status;
+        if (!locked()) this.setStatus(status);
       });
     },
 
     disconnect(): Promise<boolean> {
       return this.run(async (locked) => {
         const status = await send<AliasStatus>({ type: 'ALIAS_DISCONNECT' });
-        if (!locked()) this.status = status;
+        if (!locked()) this.setStatus(status);
         await this.checkPermission();
       });
     },
