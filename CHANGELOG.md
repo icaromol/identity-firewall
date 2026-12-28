@@ -6,6 +6,11 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ## [Unreleased]
 
+### Added
+
+- SimpleLogin as a second e-mail alias service, next to addy.io. You pick one in the connect box and only one is connected at a time. It has its own optional permission for `app.simplelogin.io`, asked for when you press Authorise, and the extension calls only the service you connected ([ADR-033](docs/adr/ADR-033-alias-provider-interface.md), [ADR-034](docs/adr/ADR-034-alias-provider-permissions-and-disclosure.md)).
+- The privacy policy, the store drafts, the website and the limitations page now name both services. Aliasfill's MIT notice is in the third-party notices.
+
 ### Changed
 
 - The popup shows one row per field with an icon and a button that says how many fields it fills. Safe mode, "Deny optional fields", the password generator and the session's list of sites are under "More options".

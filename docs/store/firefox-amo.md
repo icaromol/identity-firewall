@@ -21,9 +21,9 @@ Fields: <https://extensionworkshop.com/documentation/publish/submitting-an-add-o
 
 ### Summary
 
-Decide what each website gets to know about you: for every form field send your real data, a fake value or nothing. Encrypted vault in your browser, optional addy.io e-mail aliases, no project server.
+Decide what each website gets to know about you: for every form field send your real data, a fake value or nothing. Encrypted vault in your browser, optional addy.io or SimpleLogin e-mail aliases, no project server.
 
-200 of 250 characters.
+215 of 250 characters.
 
 ### Description
 
@@ -40,7 +40,7 @@ Features
 - Safe Mode asks about every field on a built-in list of government and financial domains (the list is not complete), and on any site you choose.
 - Saves and fills logins per site, and generates random passwords.
 - Keeps a record of what each site received and which form fields you submitted. It records field labels, not the values you typed.
-- Optional e-mail aliases, one per site, through your own addy.io account.
+- Optional e-mail aliases, one per site, through your own addy.io or SimpleLogin account.
 - Encrypted backup file that restores into an empty vault, or merges into an existing one after a preview.
 
 What data it handles
@@ -48,7 +48,7 @@ What data it handles
 - The extension reads the structure of forms on the web pages you visit. When you submit a form, it can record the field labels, not the values you typed, and save the login you typed: it asks first by default, and an option that is off by default saves it without asking.
 - What you give it is stored in your browser. The vault is encrypted; settings and the optional diagnostic log are not.
 - The project has no server, no accounts, no analytics and no ads.
-- The only network destination is https://app.addy.io, and only if you connect your own addy.io account. addy.io then receives your API key and the address of each site you create an alias for.
+- The only network destinations are https://app.addy.io and https://app.simplelogin.io, and only the one of the service whose account you connect. That service then receives your API key and the address of each site you create an alias for.
 
 What it does not do
 
@@ -64,7 +64,7 @@ Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
 
 ## Manifest keys
 
-Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and checked in `tests/unit/manifestStore.test.ts`. The declaration was compared with the code: the only request that leaves the browser is `background/alias/addy.ts`, which sends the API key in the `Authorization` header and the site address in the alias description (`Identity Firewall: <address>`).
+Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and checked in `tests/unit/manifestStore.test.ts`. The declaration was compared with the code: the only requests that leave the browser are `background/alias/addy.ts` (API key in the `Authorization` header) and `background/alias/simpleLogin.ts` (API key in the `Authentication` header), and both send the site address in the alias description or note (`Identity Firewall: <address>`). The values are listed once in `shared/aliasProviders.ts`, which the manifest reads.
 
 ```json
 "browser_specific_settings": {
@@ -81,18 +81,19 @@ Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and ch
 
 - **ID.** Email-like string, 80 characters or less (<https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/browser_specific_settings>, <https://extensionworkshop.com/documentation/develop/extensions-and-the-add-on-id/>). Optional for the current Manifest V2 build (AMO generates one if it is missing) and required for Manifest V3. Recommended to set it before the first submission, because it cannot be changed after the first signed version.
 - **Data collection.** Required: every new extension must declare it. "Transmission" means data handled outside the add-on or the local browser (<https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/>, <https://extensionworkshop.com/documentation/publish/add-on-policies/>).
-  - Nothing is sent unless the user connects addy.io, hence `required: none`.
-  - `authenticationInfo`: the addy.io API key, sent with each request.
-  - `browsingActivity`: the site's address, saved as the alias description.
-  - Optional data permissions are not granted by default. The extension requests them with `permissions.request({ origins, data_collection })` when the user presses Authorise for addy.io: one call, so the origin and both data permissions share the same click. Without the data permissions on Firefox, addy.io counts as not authorised, and disconnecting removes both. Chrome requests only the origin.
+  - Nothing is sent unless the user connects addy.io or SimpleLogin, hence `required: none`.
+  - `authenticationInfo`: the API key of the connected service, sent with each request.
+  - `browsingActivity`: the site's address, saved as the alias description (addy.io) or note (SimpleLogin).
+  - Both services declare the same two, so the list does not change with the provider.
+  - Optional data permissions are not granted by default. The extension requests them with `permissions.request({ origins, data_collection })` when the user presses Authorise for the service they chose: one call, so the origin and both data permissions share the same click. Without the data permissions on Firefox, the service counts as not authorised, and disconnecting removes both. When one service replaces the other, only the old origin is removed; the data permissions stay until disconnect. Chrome requests only the origin.
 - **`strict_min_version` 140.** Below it Firefox has no built-in consent screen and the extension would need its own.
 - **Open question.** Filling a form hands values to the web site the user is on, at the user's direction. This draft does not count it as collection by the add-on. A stricter reading would add `personallyIdentifyingInfo` and `authenticationInfo` to `required`.
 
 ## Reviewer notes
 
-Testing: no account is needed. Open the popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard, open a page with a signup form and answer per field. Aliases need a free addy.io account and its API key.
+Testing: no account is needed. Open the popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard, open a page with a signup form and answer per field. Aliases need a free addy.io or SimpleLogin account and its API key.
 
-Permissions: `storage` (vault, settings, log, session state), `activeTab` (address of the current tab when the popup is opened), `idle` (auto-lock), `https://app.addy.io/*` (optional, requested on "Authorise access to app.addy.io"), content script on `http` and `https` pages (read form structure, read it again when the page changes so that forms added later get buttons, fill approved values, record field labels on submit, capture the login typed; by default the user is asked before it is saved, and an option that is off by default saves it without asking). Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form; these buttons only write an alias or a fake value, never real data.
+Permissions: `storage` (vault, settings, log, session state), `activeTab` (address of the current tab when the popup is opened), `idle` (auto-lock), `https://app.addy.io/*` and `https://app.simplelogin.io/*` (both optional; each is requested only when the user chooses that service and presses "Authorise access to" its host, and only one is held at a time), content script on `http` and `https` pages (read form structure, read it again when the page changes so that forms added later get buttons, fill approved values, record field labels on submit, capture the login typed; by default the user is asked before it is saved, and an option that is off by default saves it without asking). Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form; these buttons only write an alias or a fake value, never real data.
 
 ## Source code submission
 

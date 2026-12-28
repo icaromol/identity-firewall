@@ -16,14 +16,14 @@ Data Policy, including the Limited Use requirements.
 In plain terms: the data the extension handles is used only to provide its single purpose,
 choosing what each website's forms receive from you. It is not sold, not transferred to
 anyone, not used for advertising or to determine creditworthiness or for lending, and no
-person reads it: the project receives none of it. The only exception is addy.io, if you
-connect your own account (see below).
+person reads it: the project receives none of it. The only exception is the alias service
+you choose, addy.io or SimpleLogin, if you connect your own account (see below).
 
 ## First run
 
 Before you can create a vault, or restore one from a backup, the extension shows a
 statement in plain words: what it stores, that it stays on your device, and what goes to
-`app.addy.io` if you connect an account. A button, **I understand and accept**, is the only
+an alias service if you connect an account. A button, **I understand and accept**, is the only
 way forward, and the extension refuses to create or restore a vault until you press it. The
 answer is stored in the settings below. Removing the extension removes it, and a new
 install asks again. Until you accept, the content script still looks at the structure of
@@ -37,23 +37,32 @@ before you accept, and nothing is sent.
 no update check of its own and no remote configuration. The Safe Mode site list is built
 into the extension and is not downloaded.
 
-The extension makes **no network requests unless you connect an addy.io account** for
-e-mail aliases. After that, it talks to `https://app.addy.io` and nothing else.
+The extension makes **no network requests unless you connect an addy.io or SimpleLogin
+account** for e-mail aliases. After that, it talks only to the host of the service you
+connected: `https://app.addy.io` or `https://app.simplelogin.io`. Each host is an optional
+permission that the browser asks you to grant when you press **Authorise access**, and only
+one service is connected at a time; connecting one gives up the other's permission. The
+extension never asks for access to all sites, and a self-hosted server is not supported.
 
 Data leaves your device only in these ways, all started by you or by the page you are on:
 
 - **What a site receives.** When the extension fills a form, the page can read the values it
   wrote, the same as if you had typed them. That is the point of the extension, and it is
   why you choose per field what to send. A page's scripts can also read what you type.
-- **E-mail aliases (optional).** If you connect your own
-  [addy.io](https://addy.io/privacy/) account, addy.io receives your API key with each
-  request, and the address of a site when you create an alias for it: it is saved as the
-  alias's description (`Identity Firewall: https://site.example`). The extension also reads
-  your account's username, plan and domains, searches your aliases for that description,
-  and reads or disables an alias it made. It never sends your vault, your real e-mail or
-  any other personal data. addy.io forwards the mail, so it handles those messages under
-  its own policy. New aliases use your username subdomain (`x@you.anonaddy.me`), so sites
-  that compare addresses can tell they belong to the same person.
+- **E-mail aliases (optional).** If you connect your own account at
+  [addy.io](https://addy.io/privacy/) or [SimpleLogin](https://simplelogin.io/privacy/), that
+  service receives your API key with each request, and the address of a site when you create
+  an alias for it: it is saved as the alias's description or note
+  (`Identity Firewall: https://site.example`). It never sends your vault, your real e-mail or
+  any other personal data. The service forwards the mail, so it handles those messages under
+  its own policy.
+  - **addy.io:** the extension also reads your account's username, plan and domains,
+    searches your aliases for that description, and reads or disables an alias it made. New
+    aliases use your username subdomain (`x@you.anonaddy.me`), so sites that compare
+    addresses can tell they belong to the same person.
+  - **SimpleLogin:** the extension also reads whether your account is premium, searches
+    your aliases for that note, and reads or toggles an alias it made. New aliases use the
+    domain set in your SimpleLogin account.
 - **Backup file.** When you press Download backup, the browser saves an encrypted file where
   you tell it to. What you do with that file is up to you. See
   [Backup and recovery](docs/backup-and-recovery.md).
@@ -72,7 +81,7 @@ a random data key. That key is stored only encrypted, once under your passphrase
 under each passkey you add. Three parts, each encrypted separately:
 
 - **Index:** the root secret, the list of sites that have an identity, your rules, the Safe
-  Mode sites you chose, your addy.io API key, subdomain and plan (if connected), the Privacy Ledger (per site: which fields were sent with which
+  Mode sites you chose, the API key and plan of the alias service you connected, and for addy.io your subdomain, the Privacy Ledger (per site: which fields were sent with which
   answer, which were denied, the labels of the custom fields that were sent, never their
   values, and when) and the record of submitted fields (labels and the
   kind of data, such as e-mail or phone, never values, at most 500 per site; see
@@ -171,9 +180,9 @@ the vault unlocked, you can delete the records of one site or of all sites (the 
 Ledger and the record of submitted fields) and any saved login. Switching the record of
 submitted fields off stops new entries but does not remove old ones.
 
-Aliases are disabled from the Dashboard and deleted on addy.io's site; deleting records does
-not touch them. **Disconnect addy.io** in Settings removes the stored key and the
-permission. Backup files made while connected still hold the key.
+Aliases are disabled from the Dashboard and deleted on the alias service's site; deleting
+records does not touch them. **Disconnect** (addy.io or SimpleLogin) in Settings removes the
+stored key and the permission. Backup files made while connected still hold the key.
 
 Deleting is local. A site keeps what it already received. The dev log is cleared
 separately, and the list of sites that have an identity is not removed. Deleting all records
@@ -206,8 +215,8 @@ correctly, the encrypted vault keeps:
   can put it back. It is one encrypted copy of everything the vault holds, passwords included,
   and only the latest, with a short description of the action (it can name sites and
   usernames). A login that an import removed is in it until then. It is deleted when you undo, when you delete records, a login, a custom
-  field, a personal data field or the addy.io connection, when you disable an alias, and when
+  field, a personal data field or the alias service connection, when you disable an alias, and when
   you remove the extension.
   Backup files do not carry it.
 
-A backup file carries all of the rest, and your addy.io API key, encrypted.
+A backup file carries all of the rest, and your alias service's API key, encrypted.

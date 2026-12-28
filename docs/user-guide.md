@@ -13,7 +13,7 @@ The extension has two screens:
 
 Open the popup. Until a vault exists, it only shows the Vault card. The first time, the card
 shows a short privacy statement in plain words: what the extension stores, that it stays on
-your device, and what goes to `app.addy.io` if you connect an account. Press **I understand
+your device, and what goes to an alias service if you connect an account. Press **I understand
 and accept** to continue; there is no vault, and no restore from a backup, until you do. It is
 asked once. Then type a **passphrase** of **at least 12 characters** and press
 **Set up with Passphrase**. It is mandatory.
@@ -158,7 +158,7 @@ extension recognizes (when there is no room there, above the field's right end, 
 top of the window). It also appears
 on forms the page adds after it loaded, which the popup does not list. Click it, then pick
 **Alias** or **Fake** in the menu that opens. Alias is listed only for
-e-mail, once addy.io is connected or the site already has an alias.
+e-mail, once addy.io or SimpleLogin is connected or the site already has an alias.
 **Real is not offered in the page**: to send real data, open the popup from the toolbar button.
 The buttons do not look at your custom fields: a field that is one of yours but looks like a
 profile field (a custom "Mother name" looks like a full name) may get a button that offers a fake
@@ -208,7 +208,7 @@ defaults are:
 
 | Field | Default |
 |---|---|
-| E-mail | Alias if addy.io is connected and the field is required; Ask without a connection |
+| E-mail | Alias if an alias service is connected and the field is required; Ask without a connection |
 | Every other field, National ID included | Ask |
 
 How an answer is chosen for a field, in order:
