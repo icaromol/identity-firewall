@@ -104,7 +104,7 @@ test('vercel.json sends the security headers', () => {
 
 test('the background is white, and no beige is left', () => {
   const pageCss = [...html('/').matchAll(/href="(\/[^"]+\.css)"/g)].map(([, url]) => readFileSync(fileOf(url), 'utf8'));
-  assert.match(pageCss.join(''), /--bg:\s*light-dark\(\s*#fff(fff)?\b|--bg:[^;}]*#fff(fff)?\b/);
+  assert.match(pageCss.join(''), /--bg:\s*(light-dark\(|var\(--lightningcss-light,)\s*#fff(fff)?\b/);
   assert.doesNotMatch(pageCss.join(''), /#(fbf1e4|fbf2e5|f6f1e9)/i);
   // First pixel of og.png (RGB): whatever the row filter, it is stored as is.
   const png = readFileSync(join(root, 'public/og.png'));
