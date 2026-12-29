@@ -45,6 +45,7 @@ import {
   Settings,
   ShieldBan,
   TriangleAlert,
+  Users,
   X,
 } from '@lucide/vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
@@ -69,7 +70,7 @@ import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
-import { fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
+import { answerLabel, fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
 import { useAliasStore } from '../../stores/alias.store';
@@ -659,6 +660,32 @@ async function submitUnlockPassphrase() {
             </li>
           </ul>
 
+          <div v-if="plannedFills(form).includes('persona')" class="space-y-1">
+            <label class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2">
+                <Users class="h-4 w-4 shrink-0 text-if-blue" aria-hidden="true" /> Identity
+              </span>
+              <select
+                aria-label="Identity"
+                class="w-32 shrink-0 rounded-lg border border-if-line bg-if-white px-2 py-1.5 text-xs text-if-navy"
+                :value="firewall.formPersonaId(form)"
+                @change="firewall.setFormPersona(form, ($event.target as HTMLSelectElement).value)"
+              >
+                <option value="" disabled>Choose…</option>
+                <option v-for="persona in firewall.personas" :key="persona.id" :value="persona.id">
+                  {{ persona.name }}
+                </option>
+              </select>
+            </label>
+            <p class="text-xs text-if-faint">
+              {{
+                firewall.personas.length === 0
+                  ? "No identity yet: create one in the Dashboard's Identities tab."
+                  : 'Fills every field answered with ID. A value it has not got is generated.'
+              }}
+            </p>
+          </div>
+
           <div v-if="firewall.fillByHand(form).length > 0" class="text-xs" data-testid="fill-by-hand">
             <p class="flex items-center gap-1 font-bold text-amber-600">
               <PenLine class="h-3.5 w-3.5" aria-hidden="true" /> Fill by hand
@@ -833,7 +860,7 @@ async function submitUnlockPassphrase() {
       <div class="mt-2 space-y-1">
         <p v-for="[field, responseType] in ledgerSummary.disclosed" :key="`d-${field}`" class="flex items-center gap-1.5">
           <Check class="h-3.5 w-3.5 text-green-600" aria-hidden="true" /> {{ fieldLabel(field) }}
-          <span class="text-if-faint">({{ RESPONSE_LABELS[responseType] }})</span>
+          <span class="text-if-faint">({{ answerLabel(responseType, ledgerSummary.personas.get(field)) }})</span>
         </p>
         <p v-for="field in ledgerSummary.denied" :key="`x-${field}`" class="flex items-center gap-1.5">
           <X class="h-3.5 w-3.5 text-red-600" aria-hidden="true" /> {{ fieldLabel(field) }}

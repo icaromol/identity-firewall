@@ -1,6 +1,13 @@
 import type { SelectOption } from '../../shared/messages';
 import type { CanonicalOrigin } from '../../shared/origin';
-import type { PersonalData, PersonalDataFieldName, ResponseType } from '../../shared/vault-schema';
+import { BRAZIL_STATE_NAMES } from '../../shared/persona/br';
+import type {
+  Persona,
+  PersonaCountry,
+  PersonalData,
+  PersonalDataFieldName,
+  ResponseType,
+} from '../../shared/vault-schema';
 import { type FieldShape, partsOf, words } from './classifier';
 import { generateSyntheticValue } from './syntheticGenerator';
 
@@ -38,6 +45,25 @@ function optionFor(
     (o) => normalized(fieldType, o.value) === wanted || normalized(fieldType, o.label) === wanted,
   );
   return option?.value ?? null;
+}
+
+const COUNTRY_LANGUAGE: Record<PersonaCountry, string> = {
+  BR: 'pt',
+  DE: 'de',
+  FR: 'fr',
+  GB: 'en',
+  US: 'en',
+};
+const OTHER_CODES: Partial<Record<PersonaCountry, string>> = { GB: 'UK', US: 'USA' };
+
+// The ways a list may write a value of an identity, the stored one first.
+function spellings(part: PersonalDataFieldName, value: string, country: PersonaCountry): string[] {
+  if (part === 'state' && country === 'BR') return [value, BRAZIL_STATE_NAMES[value] ?? ''];
+  if (part !== 'country') return [value];
+  const names = ['en', 'pt', COUNTRY_LANGUAGE[country]].map(
+    (language) => new Intl.DisplayNames(language, { type: 'region' }).of(country) ?? '',
+  );
+  return [value, ...names, country, OTHER_CODES[country] ?? ''];
 }
 
 /** A custom field's value for a field: a dropdown takes the option it names, if any. */
@@ -94,5 +120,40 @@ export async function generateResponseValue(
       // Needs the site's stored or newly created address, so callers resolve it
       // themselves (background/alias/storage.ts).
       throw new Error('An alias is not a generated value');
+    case 'persona':
+      throw new Error('An identity value needs its identity: use generatePersonaValue');
   }
+}
+
+/**
+ * A field filled from an identity (ADR-035): each part the identity has, and a
+ * generated value for the parts it has not. `fromPersona` lists the parts it gave.
+ */
+export async function generatePersonaValue(
+  field: FieldShape,
+  persona: Persona,
+  origin: CanonicalOrigin,
+  rootSecret: Uint8Array,
+  salt?: Uint8Array,
+): Promise<{ value: string | null; fromPersona: PersonalDataFieldName[] }> {
+  if (field.options?.length === 0) return { value: null, fromPersona: [] };
+  const own: Partial<Record<PersonalDataFieldName, string>> = persona.values;
+  const parts = partsOf(field);
+  const fromPersona: PersonalDataFieldName[] = [];
+  const values = await Promise.all(
+    parts.map((part) => {
+      const value = own[part];
+      const { options } = field;
+      const chosen =
+        value && options
+          ? spellings(part, value, persona.country)
+              .map((spelling) => optionFor(part, spelling, options))
+              .find((option) => option !== null)
+          : value;
+      if (!chosen) return generateSyntheticValue(part, origin, rootSecret, salt, field.options);
+      fromPersona.push(part);
+      return chosen;
+    }),
+  );
+  return { value: join(parts, values), fromPersona };
 }

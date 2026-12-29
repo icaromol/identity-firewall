@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/backup-and-recovery.md this translates; the site test fails when it changes.
-source: 1466ab1e24fee5393068b6ec111c2f8b3f8d62cd0f3ed8e3af5e6570fdd2ac23
+source: 4a6836abe037d4932f09838f96e8925753a113bc6da30064a8f9a97473bb21a1
 ---
 
 # Backup e recuperação
@@ -20,11 +20,12 @@ Se qualquer uma destas coisas acontecer e você não tiver backup, o cofre e tud
 
 O que vai junto:
 
-- Seus dados pessoais (nome, e-mail, telefone, endereço, data de nascimento, documento de identificação nacional).
+- Seus dados pessoais (nome, e-mail, telefone, endereço, data de nascimento, documento de identificação nacional) e suas
+  identidades, os conjuntos de dados inventados que você criou.
 - Todos os logins salvos.
-- O segredo raiz do qual vêm os valores falsos (sintéticos) e as chaves por site. Sem
-  ele, o mesmo site recebe um valor sintético diferente na próxima vez, então um site que conhece
-  um valor falso anterior deixa de ver o mesmo.
+- O segredo raiz do qual vêm os valores gerados e as chaves por site. Sem
+  ele, o mesmo site recebe um valor gerado diferente na próxima vez, então um site que conhece
+  um valor gerado anterior deixa de ver o mesmo.
 - Suas regras, sua lista do Safe Mode, o Privacy Ledger e o registro dos campos enviados.
 
 ## Faça um backup
@@ -83,7 +84,7 @@ Passos:
 Nada é gravado a menos que a frase-senha esteja correta e o arquivo passe na validação. Uma frase-senha
 errada ou um arquivo danificado falha sem alterar nada.
 
-Depois de uma restauração, os mesmos sites recebem os mesmos valores sintéticos e as mesmas chaves por site,
+Depois de uma restauração, os mesmos sites recebem os mesmos valores gerados e as mesmas chaves por site,
 porque o segredo raiz e o salt são restaurados junto com o cofre.
 
 Passkeys não funcionam na versão para Firefox, então lá não há oferta de passkey.
@@ -115,14 +116,18 @@ O que acontece com os dados:
 - **As exclusões são levadas junto.** Um login, regra, site do Safe Mode, campo de dados pessoais ou registro de site
   excluído em um cofre é removido do outro, a menos que tenha sido alterado lá depois da
   exclusão. Isso vale também para cofres criados separadamente, então leia a prévia.
-- **Um site mantém os valores falsos que recebeu.** Um site ao qual só o outro cofre tinha enviado algum
+- **Identidades são unidas pelo id.** Uma identidade presente nos dois cofres que mudou de um lado
+  recebe essa mudança; uma que mudou nos dois é uma diferença a resolver; uma excluída em qualquer um dos
+  cofres continua excluída, a menos que tenha sido alterada no outro depois da exclusão: aí ela volta,
+  sem diferença a resolver. Cada dispositivo mantém a sua própria identidade padrão.
+- **Um site mantém os valores gerados que recebeu.** Um site ao qual só o outro cofre tinha enviado algum
   continua recebendo esses.
 - A frase-senha do seu cofre, as passkeys e as configurações continuam como estão.
 
 ### Resolver diferenças
 
 Quando os dois têm valores diferentes para a mesma coisa (a senha de um nome de usuário em um site, o alias de um site, um campo
-de dados pessoais, uma regra, os valores falsos de um site ao qual ambos tinham enviado algum, a conta do serviço de alias), ambos são
+de dados pessoais, uma regra, uma identidade, os valores gerados de um site ao qual ambos tinham enviado algum, a conta do serviço de alias), ambos são
 mantidos e **o deste dispositivo é usado**. A aba **Resolve differences**, mostrada enquanto algo difere, lista essas diferenças: escolha uma por
 uma ou todas de uma vez. As senhas só são mostradas quando você aperta **Show passwords**. O valor que você
 deixar de fora é descartado; um valor diferente que chegar depois é listado de novo. Quando dois arquivos trouxeram

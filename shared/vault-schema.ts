@@ -30,7 +30,8 @@ export const SensitivityLevelSchema = z.enum(['public', 'private', 'sensitive'])
 export type SensitivityLevel = z.infer<typeof SensitivityLevelSchema>;
 
 // --- Response types per field (data-model.md) ---
-export const ResponseTypeSchema = z.enum(['real', 'alias', 'synthetic', 'deny']);
+// 'persona': the values of one of the user's identities (ADR-035).
+export const ResponseTypeSchema = z.enum(['real', 'alias', 'synthetic', 'persona', 'deny']);
 export type ResponseType = z.infer<typeof ResponseTypeSchema>;
 
 // --- Argon2id parameters (ADR-012) ---
@@ -89,9 +90,7 @@ export const CustomFieldSchema = z.object({
 });
 export type CustomField = z.infer<typeof CustomFieldSchema>;
 
-export const PersonalDataSchema = z.object({
-  // No max here: joining two vaults keeps every field of both (ADR-026).
-  customFields: z.array(CustomFieldSchema).optional(),
+const ProfileSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   birthDate: z.string().optional(), // ISO 8601 date
@@ -110,10 +109,75 @@ export const PersonalDataSchema = z.object({
   company: z.string().optional(),
   jobTitle: z.string().optional(),
 });
+
+// --- Identities (personas) ---
+// A set of made-up values for one country, fixed once generated, offered as an
+// answer of its own next to Real and Generated. Named "persona" in code so it is not
+// taken for the root or a site identity; the interface says "Identity".
+export const MAX_PERSONAS = 100;
+
+export const PersonaCountrySchema = z.enum(['DE', 'US', 'GB', 'FR', 'BR']);
+export type PersonaCountry = z.infer<typeof PersonaCountrySchema>;
+
+export const PERSONA_COUNTRY_LABELS: Record<PersonaCountry, string> = {
+  DE: 'Germany',
+  US: 'United States',
+  GB: 'United Kingdom',
+  FR: 'France',
+  BR: 'Brazil',
+};
+
+export const PersonaValuesSchema = ProfileSchema.pick({
+  firstName: true,
+  lastName: true,
+  birthDate: true,
+  email: true,
+  phone: true,
+  street: true,
+  number: true,
+  city: true,
+  state: true,
+  postalCode: true,
+  country: true,
+  company: true,
+})
+  .required()
+  .extend({
+    // Only where the country has them.
+    nationalId: ProfileSchema.shape.nationalId,
+    neighbourhood: z.string().optional(),
+  });
+export type PersonaValues = z.infer<typeof PersonaValuesSchema>;
+
+// `id` is random and never changes, so a rename or a regeneration is the same item
+// to a merge.
+export const PersonaSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
+  country: PersonaCountrySchema,
+  values: PersonaValuesSchema,
+  createdAt: z.number(),
+});
+export type Persona = z.infer<typeof PersonaSchema>;
+
+// An identity as a field decision names it: never its values.
+export const PersonaRefSchema = PersonaSchema.pick({ id: true, name: true });
+export type PersonaRef = z.infer<typeof PersonaRefSchema>;
+
+export const PersonalDataSchema = ProfileSchema.extend({
+  // No max here: joining two vaults keeps every field of both (ADR-026).
+  customFields: z.array(CustomFieldSchema).optional(),
+  // No max either, for the same reason.
+  personas: z.array(PersonaSchema).optional(),
+  // The identity offered first. Absent: always ask which one. Each device keeps its
+  // own on an import, as with the default behaviour.
+  defaultPersonaId: z.string().min(1).optional(),
+});
 export type PersonalData = z.infer<typeof PersonalDataSchema>;
 
-// What SET_PERSONAL_DATA may write: the profile fields, never the custom ones.
-export const PersonalDataPatchSchema = PersonalDataSchema.omit({ customFields: true });
+// What SET_PERSONAL_DATA may write: the profile fields, never the custom ones or
+// the identities.
+export const PersonalDataPatchSchema = ProfileSchema;
 export type PersonalDataPatch = z.infer<typeof PersonalDataPatchSchema>;
 
 // The literal set of the profile fields' own keys -- kept in exact sync
@@ -216,11 +280,12 @@ export const PolicyActionSchema = z.union([ResponseTypeSchema, z.literal('ask')]
 export type PolicyAction = z.infer<typeof PolicyActionSchema>;
 
 // What the popup preselects for a field that has no rule (ADR-027). Never fills by itself.
-export const DefaultBehaviourSchema = z.enum(['aliasAndFake', 'real', 'ask', 'deny']);
+export const DefaultBehaviourSchema = z.enum(['aliasAndFake', 'persona', 'real', 'ask', 'deny']);
 export type DefaultBehaviour = z.infer<typeof DefaultBehaviourSchema>;
 
 export const DEFAULT_BEHAVIOUR_LABELS: Record<DefaultBehaviour, string> = {
-  aliasAndFake: 'Alias and fake',
+  aliasAndFake: 'Alias and generated',
+  persona: 'ID',
   real: 'Real',
   ask: 'Ask',
   deny: 'Nothing',
@@ -401,6 +466,8 @@ export const PolicyRuleSchema = z.object({
   scope: PolicyScopeSchema,
   fieldType: PersonalDataFieldNameSchema,
   action: PolicyActionSchema,
+  // The identity a 'persona' rule fills from. Absent: the site's, or the default one.
+  personaId: z.string().min(1).optional(),
 });
 export type PolicyRule = z.infer<typeof PolicyRuleSchema>;
 
@@ -422,6 +489,8 @@ export const PrivacyLedgerEntrySchema = z.object({
   deniedFields: z.array(PersonalDataFieldNameSchema),
   // The labels of the custom fields that were filled. Never their values.
   customFields: z.array(z.string()).optional(),
+  // The identity each 'persona' field was filled from, under its name at the time.
+  personas: z.partialRecord(PersonalDataFieldNameSchema, PersonaRefSchema).optional(),
   // Always null until Phase 5 wires biometric authorization -- shaped now
   // for the same reason Phase 2 shaped Policies/PrivacyLedger themselves
   // ahead of this phase: privacy-model.md's own example entry already
@@ -481,10 +550,12 @@ export const ConflictSchema = z.object({
       origin: z.string().nullable(),
       field: PersonalDataFieldNameSchema,
       value: PolicyActionSchema,
+      personaId: z.string().optional(),
     }),
     z.object({ type: z.literal('identity'), origin: z.string(), value: SiteRootSchema }),
     z.object({ type: z.literal('aliasProvider'), value: AliasProviderConfigSchema }),
     z.object({ type: z.literal('custom'), value: CustomFieldSchema }),
+    z.object({ type: z.literal('persona'), value: PersonaSchema }),
   ]),
 });
 export type Conflict = z.infer<typeof ConflictSchema>;

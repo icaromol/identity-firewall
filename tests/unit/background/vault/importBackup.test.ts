@@ -6,6 +6,7 @@ import { setAppSettings } from '../../../../background/settings/storage';
 import { base64ToBytes, bytesToBase64 } from '../../../../shared/bytes';
 import type { VaultBackupBundle } from '../../../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../../../shared/origin';
+import { generatePersonaValues } from '../../../../shared/persona/generator';
 import type { AliasProviderConfig } from '../../../../shared/vault-schema';
 
 const PASS = 'correct horse battery staple';
@@ -518,7 +519,7 @@ describe('every other version is its own difference', () => {
 
     expect(await vault.previewBackupImport(fa, FILE_PASS)).toContainEqual({
       kind: 'conflict',
-      label: `Fake values for ${BOTH}`,
+      label: `Generated values for ${BOTH}`,
     });
     await importFile(fa);
 
@@ -938,7 +939,7 @@ describe('fake values other than the e-mail', () => {
 
     expect(await fake('phone')).toBe(mine);
     const [difference] = await vault.listDivergences();
-    expect(difference?.label).toBe(`Fake values for ${BOTH}`);
+    expect(difference?.label).toBe(`Generated values for ${BOTH}`);
     expect(difference?.local).toContain(mine);
     expect(difference?.other).toContain(theirs);
   });
@@ -986,5 +987,64 @@ describe('custom fields after a join', () => {
     if (!first) throw new Error('no field');
     await vault.saveCustomField({ ...first, label: 'Old passport', value: 'NEW' });
     await expect(vault.saveCustomField({ ...first, label: 'passport' })).rejects.toThrow(/already/);
+  });
+});
+
+describe('the summaries of differing identities and ID rules', () => {
+  const values = { ...generatePersonaValues('US'), firstName: 'Ada', city: 'Austin' };
+  const persona = (email: string) => ({
+    id: 'aaaaaaaa-1111',
+    name: 'Shopping',
+    country: 'US' as const,
+    values: { ...values, email },
+    createdAt: 1,
+  });
+
+  it('shows every value and names the identity of each rule', async () => {
+    const phone = { scope: { kind: 'global' as const }, fieldType: 'phone' as const };
+    await vault.transformVaultWithUndo(
+      async (snapshot) => ({
+        ...snapshot,
+        personalData: { ...snapshot.personalData, personas: [persona('mine@example.com')] },
+        index: {
+          ...snapshot.index,
+          policies: [{ ...phone, action: 'persona' as const, personaId: 'aaaaaaaa-1111' }],
+        },
+        conflicts: [
+          { item: { type: 'persona' as const, value: persona('theirs@example.com') } },
+          {
+            item: {
+              type: 'rule' as const,
+              field: 'phone' as const,
+              origin: null,
+              value: 'persona' as const,
+              personaId: 'gone-id',
+            },
+          },
+          {
+            item: {
+              type: 'rule' as const,
+              field: 'phone' as const,
+              origin: null,
+              value: 'persona' as const,
+            },
+          },
+        ].map((c, i) => ({ ...c, at: i, versions: [`v${i}`] })),
+      }),
+      () => 'seed',
+    );
+
+    const list = await vault.listDivergences();
+    const summaries = list.map((d) => [d.local, d.other]);
+
+    const identity = summaries.find(([local]) => local?.startsWith('Shopping'));
+    expect(identity?.[0]).toContain('mine@example.com');
+    expect(identity?.[1]).toContain('theirs@example.com');
+    expect(identity?.[1]).toContain(values.phone);
+    expect(summaries).toContainEqual(['ID: Shopping (aaaaaaaa)', 'ID: gone-id']);
+    expect(summaries).toContainEqual([
+      'ID: Shopping (aaaaaaaa)',
+      "ID: the site's or the default identity",
+    ]);
   });
 });

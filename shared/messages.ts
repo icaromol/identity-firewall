@@ -20,6 +20,7 @@ import type {
   DefaultBehaviour,
   PersonalData,
   PersonalDataFieldName,
+  PersonaRef,
   PolicyAction,
   PolicyRule,
   PrivacyLedgerEntry,
@@ -34,6 +35,7 @@ import {
   DefaultBehaviourSchema,
   PersonalDataFieldNameSchema,
   PersonalDataPatchSchema,
+  PersonaSchema,
   PolicyRuleSchema,
   PolicyScopeSchema,
   ResponseTypeSchema,
@@ -171,7 +173,7 @@ export type GetSubmissionHistoryResponse = SubmissionEntry[];
 // The buttons beside each field (ADR-029). Accepted only from a content script
 // in the top frame of a tab showing `origin`.
 // No Real: a real value is only written from the toolbar button's popup (ADR-029).
-export const InPageChoiceSchema = z.enum(['alias', 'synthetic']);
+export const InPageChoiceSchema = z.enum(['alias', 'synthetic', 'persona']);
 export type InPageChoice = z.infer<typeof InPageChoiceSchema>;
 
 export const GetInPageFieldsMessageSchema = z.object({
@@ -188,10 +190,14 @@ export interface InPageField {
   // Which data this is, and its name for the menu. Never a value.
   data: string;
   name: string;
+  // The identity ID fills from; null: the user picks one.
+  personaId: string | null;
 }
+// Drawn only in the closed shadow root: the page never sees the identities.
 export interface GetInPageFieldsResponse {
   vault: 'missing' | 'locked' | 'unlocked';
   fields: InPageField[];
+  personas: PersonaRef[];
 }
 
 // The form as the page has it now: it may have been added after load.
@@ -204,6 +210,7 @@ export const InPageFillMessageSchema = z.object({
     // What the menu named: a field that now reads as other data is refused.
     data: z.string(),
     choice: InPageChoiceSchema,
+    personaId: z.string().min(1).optional(),
   }),
 });
 export type InPageFillMessage = z.infer<typeof InPageFillMessageSchema>;
@@ -216,7 +223,12 @@ export interface InPageFillResponse {
 // The button at the top of a form (ADR-030): fills what the popup would preselect.
 export const InPageFillAllMessageSchema = z.object({
   type: z.literal('IN_PAGE_FILL_ALL'),
-  payload: z.object({ origin: z.string(), form: DetectedFormSchema }),
+  payload: z.object({
+    origin: z.string(),
+    form: DetectedFormSchema,
+    // The identity the user picked for the fields answered with ID that have none.
+    personaId: z.string().min(1).optional(),
+  }),
 });
 export type InPageFillAllMessage = z.infer<typeof InPageFillAllMessageSchema>;
 
@@ -228,7 +240,11 @@ export interface InPageFillAllResponse {
   aliasError?: string;
   /** Left empty: the answer is real data, which no button in the page writes. */
   useIcon: string[];
+  /** Nothing was filled: a field answered with ID needs the user to pick the identity. */
+  choosePersona?: boolean;
 }
+
+export const NO_PERSONA = 'Choose the identity to fill the fields answered with ID.';
 
 // --- Popup -> Background ---
 export const GetSessionStateMessageSchema = z.object({
@@ -270,6 +286,8 @@ export const SubmitFieldDecisionsMessageSchema = z.object({
     decisions: z.record(z.string(), ResponseTypeSchema), // keyed by shared/fieldKey.ts's getFieldKey
     // The custom field the popup showed for each key; absent for a profile field.
     customFieldIds: z.record(z.string(), z.string()).optional(),
+    // The identity of each key answered with ID.
+    personaIds: z.record(z.string(), z.string()).optional(),
   }),
 });
 export type SubmitFieldDecisionsMessage = z.infer<typeof SubmitFieldDecisionsMessageSchema>;
@@ -501,6 +519,40 @@ export const DeleteCustomFieldMessageSchema = z.object({
   payload: z.object({ id: z.string().min(1) }),
 });
 export type DeleteCustomFieldMessage = z.infer<typeof DeleteCustomFieldMessageSchema>;
+
+// --- Options page -> Background: Identities (personas) ---
+const PersonaIdSchema = z.object({ id: z.string().min(1) });
+
+export const CreatePersonaMessageSchema = z.object({
+  type: z.literal('CREATE_PERSONA'),
+  payload: PersonaSchema.pick({ name: true, country: true }),
+});
+export type CreatePersonaMessage = z.infer<typeof CreatePersonaMessageSchema>;
+
+export const RenamePersonaMessageSchema = z.object({
+  type: z.literal('RENAME_PERSONA'),
+  payload: PersonaSchema.pick({ id: true, name: true }),
+});
+export type RenamePersonaMessage = z.infer<typeof RenamePersonaMessageSchema>;
+
+export const RegeneratePersonaMessageSchema = z.object({
+  type: z.literal('REGENERATE_PERSONA'),
+  payload: PersonaIdSchema,
+});
+export type RegeneratePersonaMessage = z.infer<typeof RegeneratePersonaMessageSchema>;
+
+export const DeletePersonaMessageSchema = z.object({
+  type: z.literal('DELETE_PERSONA'),
+  payload: PersonaIdSchema,
+});
+export type DeletePersonaMessage = z.infer<typeof DeletePersonaMessageSchema>;
+
+// A null id: always ask which identity.
+export const SetDefaultPersonaMessageSchema = z.object({
+  type: z.literal('SET_DEFAULT_PERSONA'),
+  payload: z.object({ id: z.string().min(1).nullable() }),
+});
+export type SetDefaultPersonaMessage = z.infer<typeof SetDefaultPersonaMessageSchema>;
 
 // --- Options page -> Background: App settings (Phase 7 Part A) ---
 // Deliberately separate from Personal Data/Credentials above -- see
@@ -825,6 +877,11 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   SetPersonalDataMessageSchema,
   SaveCustomFieldMessageSchema,
   DeleteCustomFieldMessageSchema,
+  CreatePersonaMessageSchema,
+  RenamePersonaMessageSchema,
+  RegeneratePersonaMessageSchema,
+  DeletePersonaMessageSchema,
+  SetDefaultPersonaMessageSchema,
   GetAppSettingsMessageSchema,
   SetAppSettingsMessageSchema,
   GetLogsMessageSchema,
@@ -908,6 +965,9 @@ export interface PendingRequest {
   isHighTrustOrigin: boolean;
   // Whether choosing 'alias' works as is: connected, or this site already has one.
   aliasReady: boolean;
+  // The identities to pick from, and per field (getPendingKey) the one ID starts on.
+  personas: PersonaRef[];
+  personaIds: Record<string, string>;
 }
 // Never null (a /code-review finding fixed this): isHighTrustOrigin is a
 // persistent per-origin setting the popup needs even when no form has
@@ -1007,6 +1067,7 @@ export type GetPersonalDataResponse = PersonalData;
 export type SetPersonalDataResponse = PersonalData;
 export type SaveCustomFieldResponse = PersonalData;
 export type DeleteCustomFieldResponse = PersonalData;
+export type PersonaResponse = PersonalData;
 
 // GET_APP_SETTINGS/SET_APP_SETTINGS's response payload shapes
 // (background/settings/handler.ts).

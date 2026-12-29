@@ -43,7 +43,7 @@ export const argumentPages = {
   "en": {
     "yourData": {
       "title": "Do you use the internet, or does it use you? · Identity Firewall",
-      "description": "Choose what goes into each form: real, fake, e-mail alias or nothing. It does not block ads or trackers.",
+      "description": "Choose what goes into each form: real, generated, ID, e-mail alias or nothing. It does not block ads or trackers.",
       "headline": "Do you use the internet, or does it use you?",
       "lead": "Every sign-up asks for a piece of you. You can start saying no.",
       "note": "This extension controls what goes into forms. It does not block ads or trackers.",
@@ -65,8 +65,12 @@ export const argumentPages = {
             "when the site truly needs it."
           ],
           [
-            "Fake",
+            "Generated",
             "always the same one for that site."
+          ],
+          [
+            "ID",
+            "the made-up data of an identity you created."
           ],
           [
             "Alias",
@@ -79,18 +83,18 @@ export const argumentPages = {
         ]
       ],
       "limitsTitle": "The limits",
-      "limits": "Cookies, IP address, browser fingerprint and what you type by hand stay out of reach. The alias service sees the sites you use aliases on and the mail it forwards. Aliases can be linked to each other by their domain."
+      "limits": "Cookies, IP address, browser fingerprint and what you type by hand stay out of reach. The alias service sees the sites you use aliases on and the mail it forwards. Aliases can be linked to each other by their domain. Sites given the same identity can link it."
     },
     "security": {
       "title": "A site can't leak what it never got · Identity Firewall",
-      "description": "Hand out less real data: fake values, e-mail aliases, one password per site and a vault that stays in your browser.",
+      "description": "Hand out less real data: generated values, made-up identities, e-mail aliases, one password per site and a vault that stays in your browser.",
       "headline": "A site can't leak what it never got.",
       "lead": "Every place that holds your real data is one more place it can escape from.",
       "note": "",
       "blocks": [
         [
           "Less real data lying around",
-          "Where a site does not need the real thing, it gets a fake value, an alias or nothing."
+          "Where a site does not need the real thing, it gets a generated value, an identity's made-up data, an alias or nothing."
         ],
         [
           "One password per site",
@@ -118,7 +122,7 @@ export const argumentPages = {
         ],
         [
           "Less real data lying around",
-          "Where a site does not need the real thing, it gets a fake value, an alias or nothing."
+          "Where a site does not need the real thing, it gets a generated value, an identity's made-up data, an alias or nothing."
         ],
         [
           "One password per site",
@@ -157,7 +161,7 @@ export const argumentPages = {
   "pt": {
     "yourData": {
       "title": "Você usa a internet. Ou a internet usa você? · Identity Firewall",
-      "description": "Escolha o que vai em cada formulário: real, falso, alias de e-mail ou nada. Não bloqueia anúncios nem rastreadores.",
+      "description": "Escolha o que vai em cada formulário: real, gerado, ID, alias de e-mail ou nada. Não bloqueia anúncios nem rastreadores.",
       "headline": "Você usa a internet. Ou a internet usa você?",
       "lead": "Cada cadastro pede um pedaço seu. Você pode começar a dizer não.",
       "note": "Esta extensão controla o que vai nos formulários. Ela não bloqueia anúncios nem rastreadores.",
@@ -179,8 +183,12 @@ export const argumentPages = {
             "quando o site precisa mesmo."
           ],
           [
-            "Falso",
+            "Gerado",
             "sempre o mesmo para aquele site."
+          ],
+          [
+            "ID",
+            "os dados inventados de uma identidade que você criou."
           ],
           [
             "Alias",
@@ -193,18 +201,18 @@ export const argumentPages = {
         ]
       ],
       "limitsTitle": "Os limites",
-      "limits": "Cookies, IP, impressão digital do navegador e o que você digita à mão continuam fora do alcance. O serviço de alias vê os sites em que você usa alias e os e-mails que repassa. Aliases podem ser ligados entre si pelo domínio."
+      "limits": "Cookies, IP, impressão digital do navegador e o que você digita à mão continuam fora do alcance. O serviço de alias vê os sites em que você usa alias e os e-mails que repassa. Aliases podem ser ligados entre si pelo domínio. Sites que recebem a mesma identidade podem ligá-la."
     },
     "security": {
       "title": "Um site não vaza o que nunca recebeu · Identity Firewall",
-      "description": "Entregue menos dado real: valores falsos, aliases de e-mail, uma senha por site e um cofre que fica no seu navegador.",
+      "description": "Entregue menos dado real: valores gerados, identidades inventadas, aliases de e-mail, uma senha por site e um cofre que fica no seu navegador.",
       "headline": "Um site não vaza o que nunca recebeu.",
       "lead": "Cada lugar que guarda seu dado verdadeiro é mais um lugar de onde ele pode escapar.",
       "note": "",
       "blocks": [
         [
           "Menos dado real espalhado",
-          "Onde o site não precisa do dado verdadeiro, ele recebe um falso, um alias ou nada."
+          "Onde o site não precisa do dado verdadeiro, ele recebe um valor gerado, os dados inventados de uma identidade, um alias ou nada."
         ],
         [
           "Uma senha por site",
@@ -232,7 +240,7 @@ export const argumentPages = {
         ],
         [
           "Menos dado real espalhado",
-          "Onde o site não precisa do dado verdadeiro, ele recebe um falso, um alias ou nada."
+          "Onde o site não precisa do dado verdadeiro, ele recebe um valor gerado, os dados inventados de uma identidade, um alias ou nada."
         ],
         [
           "Uma senha por site",

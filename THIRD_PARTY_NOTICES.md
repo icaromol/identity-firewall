@@ -39,13 +39,17 @@ The direct `dependencies` in [`package.json`](package.json), their packages that
 
 The other `devDependencies` (Vitest, Playwright, Biome, TypeScript and so on) build and test the extension and are not part of it.
 
+| Item | Verified source | License |
+| --- | --- | --- |
+| Identity country data and generator, [`shared/persona/`](shared/persona/) | Adapted from the [Aliasfill](https://github.com/PierreEbele/Aliasfill) extension's country sheets (`data/*.js`) and `generator.js`, rewritten in TypeScript. The lists of names, streets, towns, postcodes and the reserved phone ranges with their sources come from there; the second German phone block was corrected to the published 0176 040690 00 to 99. Brazil's sheet follows the same format, with its own names and real CEPs from a list of Brazilian postcodes and streets. The license text is in `public/THIRD_PARTY_LICENSES.txt` and below | MIT, Copyright (c) 2026 Aliasfill contributors, Throwaway Mail contributors and Fable contributors |
+
 ## Reference code
 
 | Item | Verified source | License |
 | --- | --- | --- |
 | SimpleLogin client, [`background/alias/simpleLogin.ts`](background/alias/simpleLogin.ts) | Written from [SimpleLogin's API documentation](https://github.com/simple-login/app/blob/master/docs/api.md), with the Aliasfill extension's SimpleLogin and addy.io clients read as a reference for which calls to make. The code is a new TypeScript implementation and nothing was copied, so the license text is not in `public/THIRD_PARTY_LICENSES.txt`. The notice is kept here as credit | MIT, Copyright (c) 2026 Aliasfill contributors, Throwaway Mail contributors and Fable contributors |
 
-The Aliasfill license, in full:
+The Aliasfill license, in full, for both entries:
 
 ```text
 MIT License

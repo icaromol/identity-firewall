@@ -14,6 +14,7 @@ import {
   filterExposure,
   groupByType,
   type Outcome,
+  recordAnswer,
   shortDay,
   summarizeExposure,
   summaryChips,
@@ -42,7 +43,7 @@ defineEmits<{
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 const OUTCOMES: { value: Outcome; label: string }[] = [
   { value: 'real', label: 'Real data' },
-  { value: 'fake', label: 'Fake data' },
+  { value: 'fake', label: 'Generated data' },
   { value: 'denied', label: 'Got nothing' },
 ];
 
@@ -114,7 +115,7 @@ function how(record: DataRecord): string {
 
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 function details(record: DataRecord): string {
-  const answers = record.answers.map((answer) => RESPONSE_LABELS[answer]).join(', ');
+  const answers = record.answers.map((answer) => recordAnswer(record, answer)).join(', ');
   const answer = answers ? `answer: ${answers} · ` : '';
   const first = new Date(record.first).toLocaleString();
   const last = new Date(record.last).toLocaleString();

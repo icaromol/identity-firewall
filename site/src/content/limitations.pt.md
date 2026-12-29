@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: 99d987cc1d421d63d7abdd0e2d6e50e05b0ac9cecc9a0b40f1b7dd6c7995b605
+source: 13cda12359ddf449f35c1cc202db9be259d30475538b53dd52b849ccfba1e7f4
 ---
 
 # Limitações
@@ -53,8 +53,8 @@ Portanto, um site malicioso pode capturar o que é preenchido sem que você veja
 O que você pode fazer:
 
 - Mantenha **Fill real data automatically** desligado (o padrão). Assim, um valor real só é escrito
-  depois que você clica, e os preenchimentos automáticos são valores falsos.
-- Prefira dados sintéticos ou negar em sites nos quais você não confia.
+  depois que você clica, e os preenchimentos automáticos são valores gerados.
+- Prefira Generated, uma identidade ou Nothing em sites nos quais você não confia.
 - Saiba que, com a opção ligada, valores reais podem ser capturados dessa forma sem um clique.
   O seu National ID real nunca é preenchido dessa forma.
 
@@ -68,18 +68,23 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   botões, onde eles estão (portanto, quais dos campos dela foram reconhecidos) e quando você clica
   em um. Ela não consegue ler o menu, que nunca contém um valor. Ela pode remover, mover ou mudar o
   estilo dos botões, o que só faz com que parem de funcionar.
-- **Nenhum dado real a partir da página.** Os botões oferecem apenas Alias e Fake. Dados reais são
+- **Nenhum dado real a partir da página.** Os botões oferecem apenas Alias, Generated e ID (os dados
+  inventados de uma identidade). Dados reais são
   escritos pelo popup do botão da barra de ferramentas (ou, se você ligou "Fill real data
   automatically", quando a página carrega). O popup lista apenas os formulários encontrados quando a
   página carregou, então um formulário que a página adicionou depois não consegue receber os seus
   dados reais da extensão; digite você mesmo.
-- **Você pode ser enganado e preencher um alias ou um valor falso.** A extensão verifica o botão uma
+- **Você pode ser enganado e preencher um alias ou um valor gerado.** A extensão verifica o botão uma
   vez por quadro de animação e no clique, não o que está de fato pintado, então uma página escrita
   para isso pode cobrir um botão ou uma escolha com outra coisa e descobri-lo quando o seu ponteiro
   chega, ou colocar sobre ele uma cobertura que deixa o ponteiro atravessar (`pointer-events: none`
-  ou `inert`). Nesse caso, o seu clique vale. Ele pode escrever um alias ou um valor falso, nunca um
-  real. O primeiro alias de um site é criado na sua conta addy.io ou SimpleLogin conectada por esse
+  ou `inert`). Nesse caso, o seu clique vale. Ele pode escrever um alias, um valor gerado ou os valores de uma identidade,
+  nunca um real. O primeiro alias de um site é criado na sua conta addy.io ou SimpleLogin conectada por esse
   clique.
+- **Uma página que recebe os valores de uma identidade fica sabendo deles.** Os nomes das suas identidades
+  são desenhados só no shadow root fechado, e ID é oferecido, com as mesmas linhas, tendo você alguma ou
+  não, então a página não consegue ler a lista nem a quantidade. O que ela recebe são os valores que você
+  escolheu escrever, e dois sites que recebem a mesma identidade podem ligá-la, como fariam com um perfil real.
 - **Um botão movido para baixo do seu ponteiro.** Um clique em um botão ou menu que se moveu, mudou
   de tamanho, estava coberto ou apareceu no último meio segundo é ignorado, então clicar logo depois
   de rolar a página não faz nada. O mesmo vale para qualquer clique enquanto a página se mantém
@@ -92,15 +97,19 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   vêm por último na ordem de navegação pela tecla Tab.
 - **Os botões não olham para os campos personalizados.** Responda-os no popup. Um campo seu que
   pareça um campo de perfil ainda recebe um botão, que oferece aquele campo de perfil (a um campo
-  personalizado "Mother name" pode ser oferecido um nome completo falso):
+  personalizado "Mother name" pode ser oferecido um nome completo gerado):
   confira o nome que o menu mostra. Com "Fill real data automatically" ligado, uma página pode notar
   que um campo reivindicado por um campo personalizado foi deixado vazio.
 - **Enquanto o cofre está bloqueado**, o menu só pede que você desbloqueie pelo botão da barra de
   ferramentas.
 - **Nothing não está no menu.** Para não enviar nada, não escolha nada.
-- **O National ID falso pode ser o número de uma pessoa real.** É um CPF com dígitos verificadores
+- **O National ID gerado pode ser o número de uma pessoa real.** É um CPF com dígitos verificadores
   válidos ([ADR-032](adr/ADR-032-fake-national-id.md)), então passa na validação e pode coincidir
   com o CPF real de alguém. Use-o apenas para testar as suas próprias aplicações.
+- **O telefone de uma identidade brasileira pode ser de alguém.** O Brasil não tem faixa de números
+  reservada para ficção, então o celular de uma identidade brasileira é apenas um número de aparência
+  válida com o DDD da cidade dela ([ADR-035](adr/ADR-035-identities.md)). O CPF dela pode
+  coincidir com o real de alguém pelo mesmo motivo acima.
 
 ## O botão acima de um formulário
 
@@ -108,8 +117,9 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
 lado dos campos, com estas diferenças:
 
 - **Um clique, sem menu.** Uma página que consegue que o botão seja pressionado sem que você tenha
-  essa intenção recebe os valores falsos e aliases que as suas regras e o comportamento padrão teriam
-  pré-selecionado. Ela nunca recebe dados reais dessa forma.
+  essa intenção recebe os valores gerados, aliases e valores de identidade que as suas regras e o
+  comportamento padrão teriam pré-selecionado. Ela nunca recebe dados reais dessa forma. Só quando um
+  campo é respondido com ID e nenhuma identidade é conhecida para o site um menu pergunta antes qual identidade.
 - **Um campo definido como Real fica vazio.** O painel o lista para você preencher pelo botão da
   barra de ferramentas, mesmo que você não tenha salvado nenhum valor para ele, para que a página não
   consiga saber quais você salvou.
@@ -204,12 +214,12 @@ superior.
   que o cofre é desbloqueado, e a aba "Who knows what" não os lista: o Privacy Ledger guarda apenas
   os rótulos deles.
 - **O comportamento padrão apenas pré-seleciona.** "Default for every field" na aba Personal data
-  (Alias and fake, Real, Ask ou Nothing) define com o que o popup começa para um campo que nenhuma
+  (Alias and generated, ID, Real, Ask ou Nothing) define com o que o popup começa para um campo que nenhuma
   regra responde. Ele nunca preenche por conta própria: você ainda precisa pressionar o botão de
   preenchimento. Ele nunca pré-seleciona um National ID real, e não se aplica a sites em Safe Mode,
   que começam em Nothing, ou em branco quando o formulário exige o campo, nem a campos opcionais,
   cuja resposta embutida é Nothing. Um campo obrigatório nunca começa em Nothing: onde a
-  configuração daria Nothing, ele começa em um valor falso. Uma regra que você definiu sempre vence,
+  configuração daria Nothing, ele começa em um valor gerado. Uma regra que você definiu sempre vence,
   inclusive uma regra Nothing. Quando um backup é importado em um cofre existente, este dispositivo
   mantém o seu próprio padrão.
 - **Fill by hand lista o que o popup sabe.** Ele lista um campo obrigatório que não é reconhecido ou
@@ -223,7 +233,10 @@ superior.
   gênero, um valor real preenche a opção que corresponde ao seu valor (pelo valor ou pelo texto dela,
   ignorando maiúsculas e acentos; "male" e "masculino" contam como a mesma coisa) e nada quando
   nenhuma corresponde. Um valor sintético escolhe uma das opções, a mesma todas as vezes para um
-  site. Apenas as primeiras 400 opções de uma lista suspensa são examinadas.
+  site. ID pega a opção que corresponde ao valor da identidade (um país também pelo código ou pelo nome
+  em inglês, português ou no idioma do próprio país; um estado brasileiro também pelo nome); quando a
+  lista não oferece nenhuma, uma opção gerada é preenchida e registrada como Generated, então ela pode não
+  combinar com o resto da identidade. Apenas as primeiras 400 opções de uma lista suspensa são examinadas.
 
 ## O Safe Mode é incompleto
 
@@ -292,7 +305,8 @@ são respondidos; não afeta a captura nem o preenchimento de um login salvo.
 - **Autorização biométrica.** Nada pede impressão digital ou rosto para liberar um valor. O campo de
   autorização do Privacy Ledger está sempre vazio.
 - **Mais interface dentro da página.** Ao lado de um campo há apenas o botão pequeno e o seu menu de
-  Alias e Fake, e acima de um formulário o botão que o preenche. Logins salvos, prévias mascaradas e
+  Alias, Generated e ID, e acima de um formulário o botão que o preenche. Um formulário é preenchido com
+  uma só identidade: uma identidade diferente por campo ainda não é oferecida. Logins salvos, prévias mascaradas e
   login automático continuam apenas no popup, ou não foram construídos.
 - **Regras específicas por site.** O motor de regras suporta regras por site, mas não há tela para
   criá-las. Você pode definir regras por tipo de campo, para todos os sites.
@@ -335,7 +349,7 @@ Estas fraquezas também são declaradas em [Privacidade](../PRIVACY.md):
   de usuário e a senha.
 - Quando uma importação remove um login, o estado guardado para **Undo last merge** ainda o contém,
   nome de usuário e senha, até você desfazer, excluir algo ou mesclar outra coisa.
-- Um site para o qual os dois cofres tinham enviado valores falsos conhece dois conjuntos. Apenas um
+- Um site para o qual os dois cofres tinham enviado valores gerados conhece dois conjuntos. Apenas um
   é usado daí em diante: o deste dispositivo, até você escolher.
 - Exclusões e mudanças são ordenadas pelo relógio de cada dispositivo. Um relógio errado pode fazer
   uma exclusão ou mudança mais antiga vencer.

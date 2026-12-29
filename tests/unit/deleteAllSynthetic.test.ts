@@ -119,7 +119,7 @@ describe('delete all records and a waiting fake e-mail difference', () => {
     await newVault();
     await sent();
     await importBackup(theirs, FILE_PASS);
-    expect(await labels()).toEqual([`Fake values for ${A}`]);
+    expect(await labels()).toEqual([`Generated values for ${A}`]);
   });
 
   it('drops the difference with the list', async () => {
@@ -131,7 +131,7 @@ describe('delete all records and a waiting fake e-mail difference', () => {
   it('keeps the difference when the records of one site are deleted', async () => {
     await deleteRecords(A);
 
-    expect(await labels()).toEqual([`Fake values for ${A}`]);
+    expect(await labels()).toEqual([`Generated values for ${A}`]);
   });
 
   it('does not take the difference back from an older backup', async () => {

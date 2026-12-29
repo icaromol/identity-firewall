@@ -12,8 +12,10 @@ import {
   type CustomField,
   isAccount,
   PERSONAL_DATA_FIELD_LABELS,
+  type Persona,
   type PersonalData,
   PersonalDataFieldNameSchema,
+  PersonaValuesSchema,
   type PolicyRule,
   type PrivacyLedgerEntry,
   type SitePayload,
@@ -45,6 +47,8 @@ export function keyOf(item: Item, codeKey: string): string {
       return itemKey.personal(item.field);
     case 'custom':
       return itemKey.custom(item.value.id);
+    case 'persona':
+      return itemKey.persona(item.value.id);
     case 'rule':
       return itemKey.rule(item.origin, item.field);
     case 'identity':
@@ -104,9 +108,16 @@ function itemsOf(snapshot: VaultSnapshot, codeKey = codeKeyOf(snapshot.index)): 
     if (value) items.push({ type: 'personal', field, value });
   }
   for (const value of personalData.customFields ?? []) items.push({ type: 'custom', value });
+  for (const value of personalData.personas ?? []) items.push({ type: 'persona', value });
   for (const rule of index.policies) {
     const origin = rule.scope.kind === 'origin' ? rule.scope.origin : null;
-    items.push({ type: 'rule', origin, field: rule.fieldType, value: rule.action });
+    items.push({
+      type: 'rule',
+      origin,
+      field: rule.fieldType,
+      value: rule.action,
+      ...(rule.personaId && { personaId: rule.personaId }),
+    });
   }
   if (index.aliasProviderConfig.provider !== 'none') {
     items.push({ type: 'aliasProvider', value: index.aliasProviderConfig });
@@ -143,6 +154,15 @@ function sameValue(a: Item, b: Item): boolean {
   if (a.type === 'custom' && b.type === 'custom') {
     return a.value.label === b.value.label && a.value.value === b.value.value;
   }
+  if (a.type === 'persona' && b.type === 'persona') {
+    const x = a.value;
+    const y = b.value;
+    return (
+      x.name === y.name &&
+      x.country === y.country &&
+      PersonaValuesSchema.keyof().options.every((field) => x.values[field] === y.values[field])
+    );
+  }
   if (a.type === 'aliasProvider' && b.type === 'aliasProvider') {
     const x = a.value;
     const y = b.value;
@@ -152,6 +172,9 @@ function sameValue(a: Item, b: Item): boolean {
       x.domain === y.domain &&
       x.baseUrl === y.baseUrl
     );
+  }
+  if (a.type === 'rule' && b.type === 'rule') {
+    return a.value === b.value && a.personaId === b.personaId;
   }
   return a.value === b.value;
 }
@@ -241,6 +264,7 @@ function build(
 ): VaultSnapshot {
   const personalData: PersonalData = {};
   const customFields: CustomField[] = [];
+  const personas: Persona[] = [];
   const policies: PolicyRule[] = [];
   let aliasProviderConfig: AliasProviderConfig = { provider: 'none' };
   const siteRoots: Record<string, SiteRoot> = {};
@@ -254,12 +278,18 @@ function build(
     else if (item.type === 'alias') add(aliases, item.origin, item.value);
     else if (item.type === 'personal') personalData[item.field] = item.value;
     else if (item.type === 'custom') customFields.push(item.value);
+    else if (item.type === 'persona') personas.push(item.value);
     else if (item.type === 'aliasProvider') aliasProviderConfig = item.value;
     else if (item.type === 'rule') {
       const scope = item.origin
         ? ({ kind: 'origin', origin: item.origin } as const)
         : ({ kind: 'global' } as const);
-      policies.push({ scope, fieldType: item.field, action: item.value });
+      policies.push({
+        scope,
+        fieldType: item.field,
+        action: item.value,
+        ...(item.personaId && { personaId: item.personaId }),
+      });
     } else if (!sameRoot(item.value, defaultRoot(base))) {
       siteRoots[item.origin] = item.value;
     }
@@ -277,10 +307,18 @@ function build(
     serviceIdentities[origin] = { ...meta, aliasCount: siteAliases.length };
   }
 
+  if (customFields.length > 0) personalData.customFields = customFields;
+  if (personas.length > 0) personalData.personas = personas;
+  // This device's default stays, while its identity does.
+  const { defaultPersonaId } = base.personalData;
+  if (personas.some((persona) => persona.id === defaultPersonaId)) {
+    personalData.defaultPersonaId = defaultPersonaId;
+  }
+
   return {
     ...base,
     index: { ...index, serviceIdentities, policies, aliasProviderConfig, siteRoots },
-    personalData: customFields.length > 0 ? { ...personalData, customFields } : personalData,
+    personalData,
     sitePayloads,
     conflicts,
   };
@@ -471,10 +509,12 @@ export function describeItem(item: Item): string {
       return `Personal data: ${PERSONAL_DATA_FIELD_LABELS[item.field]}`;
     case 'custom':
       return `Custom field: ${item.value.label}`;
+    case 'persona':
+      return `Identity: ${item.value.name}`;
     case 'rule':
       return `Rule for ${PERSONAL_DATA_FIELD_LABELS[item.field]} on ${site(item.origin)}`;
     case 'identity':
-      return `Fake values for ${item.origin}`;
+      return `Generated values for ${item.origin}`;
     case 'aliasProvider':
       return `${providerLabel(item.value.provider)} account`;
   }

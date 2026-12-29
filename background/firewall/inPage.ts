@@ -28,12 +28,13 @@ import { getPersonalData } from '../vault/personalData/storage';
 import { getCachedUnlockKey, readVaultIndex, vaultIndexExists } from '../vault/storage';
 import { classifyForm, partsOf } from './classifier';
 import { planFills } from './handler';
+import { personaIdFor, personaRefs, sitePersonaId } from './personaChoice';
 import { availableResponses } from './responseAvailability';
 
 type Context = { sender: Browser.runtime.MessageSender };
 
 // Real is the popup's only, and Deny is not clicking.
-const CHOICES: InPageChoice[] = ['alias', 'synthetic'];
+const CHOICES: InPageChoice[] = ['alias', 'synthetic', 'persona'];
 
 /** The tab the message came from, if a content script on `origin`'s top frame sent it. */
 export function senderTab(sender: Browser.runtime.MessageSender, origin: string): number {
@@ -78,31 +79,51 @@ export async function handleGetInPageFields(
 ): Promise<GetInPageFieldsResponse> {
   const { origin, forms } = message.payload;
   senderTab(ctx.sender, origin);
-  if (!(await vaultIndexExists())) return { vault: 'missing', fields: [] };
+  if (!(await vaultIndexExists())) return { vault: 'missing', fields: [], personas: [] };
 
   if (!(await getCachedUnlockKey())) {
     const fields = forms.flatMap((form) =>
       classifyForm(form).fields.flatMap((field, index): InPageField[] => {
         const data = dataOf(field);
         return data
-          ? [{ formIndex: form.formIndex, key: getFieldKey(field, index), choices: [], ...data }]
+          ? [
+              {
+                formIndex: form.formIndex,
+                key: getFieldKey(field, index),
+                choices: [],
+                personaId: null,
+                ...data,
+              },
+            ]
           : [];
       }),
     );
-    return { vault: 'locked', fields };
+    return { vault: 'locked', fields, personas: [] };
   }
 
+  const [personalData, { policies, privacyLedger }] = await Promise.all([
+    getPersonalData(),
+    readVaultIndex(),
+  ]);
   const aliasReady = await isAliasReady(normalizeOrigin(origin));
+  const site = sitePersonaId(origin, privacyLedger, personalData);
   const fields = forms.flatMap((form) =>
     classifyForm(form).fields.flatMap((field, index): InPageField[] => {
       const data = dataOf(field);
-      const choices = choicesFor(field, aliasReady);
-      return data
-        ? [{ formIndex: form.formIndex, key: getFieldKey(field, index), choices, ...data }]
-        : [];
+      if (!data || !field.fieldType) return [];
+      const recognized = { ...field, fieldType: field.fieldType };
+      return [
+        {
+          formIndex: form.formIndex,
+          key: getFieldKey(field, index),
+          choices: choicesFor(field, aliasReady),
+          personaId: personaIdFor(origin, recognized, policies, site, personalData),
+          ...data,
+        },
+      ];
     }),
   );
-  return { vault: 'unlocked', fields };
+  return { vault: 'unlocked', fields, personas: personaRefs(personalData) };
 }
 
 // The content script has already checked that the click was the user's and
@@ -111,7 +132,7 @@ export async function handleInPageFill(
   message: InPageFillMessage,
   ctx: Context,
 ): Promise<InPageFillResponse> {
-  const { key, data, choice } = message.payload;
+  const { key, data, choice, personaId } = message.payload;
   const tabId = senderTab(ctx.sender, message.payload.origin);
   const origin = normalizeOrigin(message.payload.origin);
 
@@ -134,9 +155,10 @@ export async function handleInPageFill(
     { [key]: choice },
     personalData,
     siteSecret(index, origin),
+    personaId ? { [key]: personaId } : {},
   );
   // The content script drops the value if its page is no longer on `origin`.
-  const { values, disclosedFields, customFields } = await relayAutofill(
+  const { values, disclosedFields, customFields, personas } = await relayAutofill(
     tabId,
     form.formIndex,
     plan.fills,
@@ -149,6 +171,7 @@ export async function handleInPageFill(
     disclosedFields,
     plan.deniedFields,
     customFields,
+    personas,
   );
   log('info', 'Identity Firewall: filled a field from the button beside it', {
     origin,

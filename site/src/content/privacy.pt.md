@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: dbacfc015dc0858a4b50559b1cdd286f6037901d2f51ac5753e6b41cac7dd28c
+source: 3c021bd78c8ccef7f792297f98dd043a79fb56042038fec87c1155cf99d7fef3
 ---
 
 # Privacidade
@@ -106,8 +106,15 @@ sob cada passkey que você adiciona. São três partes, cada uma criptografada s
   documento de identificação, gênero, e-mail, telefone, site, rua, número, complemento, cidade,
   estado, CEP, país, empresa e cargo, e os campos personalizados que você adicionou (um rótulo e um
   valor cada).
+- **Suas identidades:** conjuntos de dados inventados para um país (nome e sobrenome, data de
+  nascimento, e-mail em example.com, telefone, endereço, empresa e, para o Brasil, um CPF de teste),
+  cada um com o nome que você deu, e qual deles é o padrão. Os valores são feitos pela extensão, uma
+  vez, com o gerador de números aleatórios do seu navegador, e ficam iguais até você gerá-los de
+  novo. A extensão os inventa, mas um telefone brasileiro pode ser de alguém e o CPF de teste pode
+  coincidir com o de uma pessoa real. Eles ficam guardados aqui com o resto, e nos arquivos de backup. O
+  Privacy Ledger registra apenas o id e o nome da identidade que um site recebeu, nunca os valores.
 - **Seu comportamento padrão:** qual resposta o popup pré-seleciona para um campo que nenhuma regra
-  responde (Alias and fake, Real, Ask ou Nothing). Ele só pré-seleciona; nada é preenchido até você
+  responde (Alias e gerado, ID, Real, Ask ou Nothing). Ele só pré-seleciona; nada é preenchido até você
   apertar o botão de preencher.
 - **Um bloco por site:** os logins salvos daquele site (uma ou mais contas, cada uma com usuário e
   senha) e seu alias de e-mail.
@@ -162,7 +169,7 @@ Depois que existe um cofre, ele também desenha um pequeno botão ao lado de cad
 dentro de um shadow root fechado que a página não consegue ler. A página consegue ver que o botão
 está lá, e portanto que a extensão está instalada e quais dos seus campos ela reconheceu. Os botões e
 seus menus são iguais, não importa o que você salvou. O menu diz qual dado preencheria e nunca
-contém um valor. Ele oferece apenas um alias ou um valor falso: o que você escolhe é enviado pelo
+contém um valor. Ele oferece apenas um alias, um valor gerado ou os valores inventados de uma identidade: o que você escolhe é enviado pelo
 processo em segundo plano da extensão para aquela aba só depois que ele confere o endereço da aba, e
 é escrito apenas naquele campo. Nenhum botão na página escreve dados reais, e o processo em segundo
 plano recusa um pedido desses; um valor real que você pede é escrito a partir do popup do botão da
@@ -170,9 +177,11 @@ barra de ferramentas. O preenchimento automático é separado disso: com "Fill r
 automatically" ligado (vem desligado), ele escreve valores reais quando a página carrega.
 
 Ele também desenha um botão "Fill with ID Firewall" acima de cada formulário desses. Um clique nele
-escreve, nos campos visíveis do formulário, os valores falsos e aliases que suas regras e seu
+escreve, nos campos visíveis do formulário, os valores gerados, aliases e valores de identidade que suas regras e seu
 comportamento padrão pré-selecionariam no popup. Um campo cuja resposta é dado real fica
-vazio. A extensão então lista na página quais rótulos de campo preencheu,
+vazio. Com "Always ask" e nenhuma identidade conhecida para o site, ele primeiro pergunta qual
+identidade, com um seletor cujo tamanho não depende de quantas identidades você tem, e os nomes são
+desenhados só dentro do shadow root fechado, então a página não consegue lê-los. A extensão então lista na página quais rótulos de campo preencheu,
 quais falharam, quais ficaram para você preencher pelo botão da barra de ferramentas e quais campos
 obrigatórios você precisa preencher à mão. Nenhum valor está nessa lista, e o Privacy Ledger registra
 o preenchimento como qualquer outro.
@@ -202,7 +211,7 @@ backup feitos enquanto conectado ainda contêm a chave.
 
 A exclusão é local. Um site guarda o que já recebeu. O log de desenvolvimento é limpo separadamente,
 e a lista de sites que têm uma identidade não é removida. Apagar todos os registros também limpa a
-lista de sites que receberam valores falsos. Do usuário de um login apagado, só fica um código que
+lista de sites que receberam valores gerados e apaga suas identidades. Do usuário de um login apagado, só fica um código que
 não pode ser revertido (veja Importando backups). Apagar dados também descarta a cópia guardada para
 **Undo last merge** (veja Importando backups). Um arquivo de backup que você salvou continua onde
 você o salvou, com o que ele continha na época.
@@ -223,7 +232,7 @@ Para juntar corretamente, o cofre criptografado guarda:
   Quem consegue abrir seu cofre ou um backup ainda pode conferir se um usuário que ele adivinhar é
   aquele. Um backup feito antes da exclusão ainda contém o usuário;
 - as chaves de código dos cofres que você importou, para que as exclusões deles sejam reconhecidas;
-- a lista de sites que receberam valores falsos, para que cada um continue recebendo os mesmos.
+- a lista de sites que receberam valores gerados, para que cada um continue recebendo os mesmos.
   **Ela permanece depois que você apaga os registros de um site. Apagar todos os registros a limpa**,
   e um backup mais antigo importado depois não a traz de volta;
 - até você resolvê-los, os dois valores de tudo que diferiu, senhas incluídas.

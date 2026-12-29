@@ -18,13 +18,22 @@
 // template binding, which Biome's <script>-only lint pass can't see,
 // hence the blanket ignore for this whole import block.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
-import { DatabaseBackup, GitMerge, Lock, ScrollText, Settings, UserRound } from '@lucide/vue';
+import {
+  DatabaseBackup,
+  GitMerge,
+  Lock,
+  ScrollText,
+  Settings,
+  UserRound,
+  Users,
+} from '@lucide/vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AliasConnect from '../../components/AliasConnect.vue';
 import BackupImport from '../../components/BackupImport.vue';
 import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
+import IdentityList from '../../components/IdentityList.vue';
 import ResolveDifferences from '../../components/ResolveDifferences.vue';
 import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
@@ -83,12 +92,13 @@ const logs = useLogsStore();
 const aliasStore = useAliasStore();
 const merge = useMergeStore();
 
-type Tab = 'ledger' | 'personalData' | 'backup' | 'differences' | 'configuration';
+type Tab = 'ledger' | 'personalData' | 'identities' | 'backup' | 'differences' | 'configuration';
 const activeTab = ref<Tab>('ledger');
 
 const TABS: { value: Tab; label: string; icon: typeof ScrollText }[] = [
   { value: 'ledger', label: 'Who knows what', icon: ScrollText },
   { value: 'personalData', label: 'Personal data', icon: UserRound },
+  { value: 'identities', label: 'Identities', icon: Users },
   { value: 'backup', label: 'Backup', icon: DatabaseBackup },
   { value: 'differences', label: 'Resolve differences', icon: GitMerge },
   { value: 'configuration', label: 'Settings', icon: Settings },
@@ -164,7 +174,12 @@ function fetchPersonalDataTab(): void {
     if (personalData.status === 'loaded') {
       for (const key of Object.keys(personalDataForm))
         delete personalDataForm[key as keyof PersonalDataPatch];
-      const { customFields: _custom, ...profile } = personalData.data;
+      const {
+        customFields: _custom,
+        personas: _personas,
+        defaultPersonaId: _default,
+        ...profile
+      } = personalData.data;
       Object.assign(personalDataForm, profile);
     }
   });
@@ -180,17 +195,21 @@ function fetchLedgerTab(): void {
 const LOCAL_ONLY =
   'This only deletes what is stored in this browser: the site keeps whatever it has already received. It cannot be undone.';
 const KEPT = 'Your firewall rules, Safe Mode choices, saved logins and e-mail aliases are kept.';
-const KEPT_SITE = `${KEPT} So is the list of sites that got fake values, so they stay the same.`;
+const KEPT_SITE = `${KEPT} So is the list of sites that got generated values, so they stay the same.`;
 const CLEARED_ALL =
-  'The list of sites that got fake values is cleared too: importing an older backup could then give such a site different fake values.';
+  'The list of sites that got generated values is cleared too: importing an older backup could then give such a site different generated values.';
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
 async function deleteRecords(origin: string | null): Promise<void> {
   const what = origin === null ? 'all records of every site' : `all records of ${origin}`;
-  const kept = origin === null ? `${KEPT} ${CLEARED_ALL}` : KEPT_SITE;
+  const kept =
+    origin === null ? `Every identity is deleted too. ${KEPT} ${CLEARED_ALL}` : KEPT_SITE;
   const question = `Delete ${what}?\n\nThis removes the disclosure ledger and the history of forms sent. ${kept}\n\n${LOCAL_ONLY}`;
   if (!window.confirm(question)) return;
-  if (await allSitesLedger.deleteRecords(origin)) toast.push('Records deleted.', 'success');
+  if (!(await allSitesLedger.deleteRecords(origin))) return;
+  toast.push('Records deleted.', 'success');
+  // Not fetchPersonalDataTab(): it would drop an unsaved edit of the profile form.
+  if (origin === null) await personalData.fetchPersonalData();
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -698,6 +717,27 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       </template>
 
       <CustomFields v-if="personalData.status === 'loaded'" />
+    </section>
+
+    <section v-if="activeTab === 'identities'" class="mt-6">
+      <p
+        v-if="personalData.status === 'idle' || personalData.status === 'loading'"
+        class="flex items-center gap-2 text-if-muted"
+      >
+        <UiSpinner size="sm" /> Loading…
+      </p>
+
+      <VaultLockedNotice
+        v-else-if="personalData.status === 'error' && personalData.error === 'VAULT_LOCKED'"
+        description="Identities are stored in your encrypted vault."
+        @unlocked="fetchPersonalDataTab()"
+      />
+
+      <p v-else-if="personalData.status === 'error'" class="text-red-600">
+        {{ personalData.error }}
+      </p>
+
+      <IdentityList v-else />
     </section>
 
     <section v-if="activeTab === 'backup'" class="mx-auto mt-6 max-w-md">

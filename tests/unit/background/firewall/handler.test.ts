@@ -106,7 +106,12 @@ describe('handleGetPendingRequest', () => {
     ]);
     // No PersonalData.email set yet, no alias provider configured --
     // real and alias are both excluded.
-    expect(result?.availableResponses['0:0:email']).toEqual(['synthetic', 'deny', 'alias']);
+    expect(result?.availableResponses['0:0:email']).toEqual([
+      'alias',
+      'synthetic',
+      'persona',
+      'deny',
+    ]);
   });
 
   it('includes Real once PersonalData actually has a value for that field', async () => {
@@ -118,7 +123,13 @@ describe('handleGetPendingRequest', () => {
       payload: { origin: 'https://example.com' },
     });
 
-    expect(result?.availableResponses['0:0:email']).toEqual(['real', 'synthetic', 'deny', 'alias']);
+    expect(result?.availableResponses['0:0:email']).toEqual([
+      'real',
+      'alias',
+      'synthetic',
+      'persona',
+      'deny',
+    ]);
   });
 
   it('returns an empty-forms response (never null) for an origin with nothing detected this session -- isHighTrustOrigin must still be reported', async () => {

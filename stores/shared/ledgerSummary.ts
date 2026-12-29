@@ -20,12 +20,15 @@ import type {
 export interface LedgerSummary {
   disclosed: Map<PersonalDataFieldName, ResponseType>;
   denied: Set<PersonalDataFieldName>;
+  /** The name of the identity a field was last filled from. */
+  personas: Map<PersonalDataFieldName, string>;
   lastAccess: number | null;
 }
 
 export function summarizeLedgerEntries(entries: PrivacyLedgerEntry[]): LedgerSummary {
   const disclosed = new Map<PersonalDataFieldName, ResponseType>();
   const denied = new Set<PersonalDataFieldName>();
+  const personas = new Map<PersonalDataFieldName, string>();
   let lastAccess: number | null = null;
 
   for (const entry of entries) {
@@ -33,6 +36,7 @@ export function summarizeLedgerEntries(entries: PrivacyLedgerEntry[]): LedgerSum
     for (const field of entry.deniedFields) {
       denied.add(field);
       disclosed.delete(field);
+      personas.delete(field);
     }
     for (const [field, responseType] of Object.entries(entry.disclosedFields) as [
       PersonalDataFieldName,
@@ -40,8 +44,11 @@ export function summarizeLedgerEntries(entries: PrivacyLedgerEntry[]): LedgerSum
     ][]) {
       disclosed.set(field, responseType);
       denied.delete(field);
+      const persona = entry.personas?.[field];
+      if (persona && responseType === 'persona') personas.set(field, persona.name);
+      else personas.delete(field);
     }
   }
 
-  return { disclosed, denied, lastAccess };
+  return { disclosed, denied, personas, lastAccess };
 }

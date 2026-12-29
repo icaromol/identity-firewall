@@ -14,30 +14,31 @@ Identity Firewall
 Chrome (até 132). Vem de `public/_locales/pt_BR/messages.json`, não se edita no painel:
 
 ```text
-Escolha o que cada site fica sabendo de você: dado real, falso ou nada, campo por campo. Cofre cifrado no seu navegador.
+Escolha o que cada site fica sabendo de você: dado real, gerado ou nada, campo por campo. Cofre cifrado no seu navegador.
 ```
 
-120 caracteres.
+121 caracteres.
 
 AMO (até 250, sem link):
 
 ```text
-Escolha o que cada site recebe de você: seu dado real, um valor falso ou nada, campo por campo. Os dados ficam num cofre cifrado no seu navegador. Apelidos de e-mail opcionais, com a sua própria conta do addy.io ou do SimpleLogin.
+Escolha o que cada site recebe de você: seu dado real, um valor gerado, uma identidade ou nada, campo por campo. Os dados ficam num cofre cifrado no seu navegador. Apelidos de e-mail opcionais, com a sua própria conta do addy.io ou do SimpleLogin.
 ```
 
-230 caracteres.
+247 caracteres.
 
 ## Descrição: Chrome Web Store (texto puro)
 
 A interface da extensão está em inglês.
 
 ```text
-Muitos cadastros pedem mais do que precisam. Com o Identity Firewall você responde campo por campo: manda o seu dado de verdade, manda um falso que é sempre o mesmo naquele site, ou não manda nada.
+Muitos cadastros pedem mais do que precisam. Com o Identity Firewall você responde campo por campo: manda o seu dado de verdade, manda um valor gerado que é sempre o mesmo naquele site, manda os dados inventados de uma identidade que você criou, ou não manda nada.
 
 O que dá para fazer
 
 - Guardar seus dados num cofre cifrado dentro do navegador. Ele abre com uma frase-senha de pelo menos 12 caracteres, ou com passkey, se você ativar, e tranca sozinho quando fica parado (30 segundos por padrão).
-- Preencher pelo popup da barra, ou pelos botõezinhos ao lado de cada campo reconhecido e em cima do formulário. Os botões dentro da página só escrevem apelido ou valor falso, nunca o seu dado real.
+- Preencher pelo popup da barra, ou pelos botõezinhos ao lado de cada campo reconhecido e em cima do formulário. Os botões dentro da página só escrevem apelido, valor gerado ou os dados inventados de uma identidade, nunca o seu dado real.
+- Criar identidades: conjuntos de dados inventados para Alemanha, Estados Unidos, Reino Unido, França ou Brasil, com valores fixos. Marque uma como padrão ou escolha "Always ask". O telefone de uma identidade brasileira não é reservado para ficção e pode ser de alguém.
 - Definir uma resposta padrão para cada tipo de dado.
 - Ser perguntado sobre todos os campos numa lista de domínios de governo e finanças que vem na extensão, e em qualquer site que você marcar. A lista não é completa.
 - Salvar e preencher logins por site, e gerar senhas aleatórias.
@@ -47,7 +48,7 @@ O que dá para fazer
 
 Campos que ele reconhece: nome e sobrenome, data de nascimento, documento de identidade, gênero, e-mail, telefone, site, endereço, empresa e cargo, mais os campos que você criar (respondidos no popup).
 
-O dado real só entra na página depois de um clique seu, a não ser que você ligue o preenchimento automático. O documento falso é um CPF com dígitos verificadores válidos, então pode ser o número de alguém de verdade. Use só para testar aplicação sua.
+O dado real só entra na página depois de um clique seu, a não ser que você ligue o preenchimento automático. O documento gerado é um CPF com dígitos verificadores válidos, então pode ser o número de alguém de verdade. Use só para testar aplicação sua.
 
 Seus dados
 
@@ -77,8 +78,8 @@ Software livre (AGPL-3.0): https://github.com/icaromol/identity-firewall
 As imagens em [images/](images/) têm o título em inglês. No AMO há um só conjunto de capturas e a
 legenda pode ser traduzida.
 
-1. Apelido ou valor falso, direto ao lado do campo. O apelido usa a sua conta do addy.io ou do SimpleLogin.
-2. Real, falso ou nada, campo por campo.
+1. Apelido ou valor gerado, direto ao lado do campo. O apelido usa a sua conta do addy.io ou do SimpleLogin.
+2. Real, gerado ou nada, campo por campo.
 3. O que cada site recebeu de você.
 4. Seus dados, com uma regra para cada um.
 5. Backup cifrado, num arquivo que fica com você.

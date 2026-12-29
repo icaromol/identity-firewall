@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { getFieldKey } from '../../../shared/fieldKey';
-import type { ClassifiedForm } from '../../../shared/messages';
+import { type ClassifiedForm, NO_PERSONA } from '../../../shared/messages';
 import type { ResponseType } from '../../../shared/vault-schema';
 import { useFirewallStore } from '../../../stores/firewall.store';
 
@@ -274,6 +274,7 @@ describe('useFirewallStore', () => {
         formIndex: 0,
         decisions: { [emailKey]: 'real' },
         customFieldIds: {},
+        personaIds: {},
       },
     });
     expect(store.submitErrors[0]).toBeUndefined();
@@ -522,5 +523,65 @@ describe('useFirewallStore', () => {
     await store.toggleHighTrust();
 
     expect(sendMessageSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFirewallStore identities', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    setActivePinia(createPinia());
+    vi.restoreAllMocks();
+  });
+
+  const field = (name: string) => ({
+    tagName: 'input' as const,
+    type: 'text',
+    name,
+    id: null,
+    required: true,
+    autocomplete: null,
+    fieldType: 'firstName' as const,
+    sensitivity: 'sensitive' as const,
+    apparentlyRequired: true,
+  });
+  const form = { formIndex: 0, action: null, method: null, fields: [field('a'), field('b')] };
+  const data = (a: string, b: string, ids = ['A', 'B']) => ({
+    forms: [form],
+    autoFilled: [],
+    availableResponses: {},
+    availableCustomResponses: {},
+    resolvedActions: { '0:0:a': 'persona' as const, '0:1:b': 'persona' as const },
+    defaultActions: {},
+    isHighTrustOrigin: false,
+    aliasReady: false,
+    personas: ids.map((id) => ({ id, name: id })),
+    personaIds: { '0:0:a': a, '0:1:b': b },
+  });
+
+  it('takes a fresh automatic identity, and keeps a picked one only while it exists', () => {
+    const store = useFirewallStore();
+    store.applyPendingRequestData(data('A', 'A'));
+    store.applyPendingRequestData(data('B', 'B'));
+    expect(store.formPersonaId(form)).toBe('B');
+
+    store.setFormPersona(form, 'A');
+    store.applyPendingRequestData(data('B', 'B'));
+    expect(store.formPersonaId(form)).toBe('A');
+
+    store.applyPendingRequestData(data('B', 'B', ['B']));
+    expect(store.formPersonaId(form)).toBe('B');
+  });
+
+  it('shows no identity and sends nothing while the fields differ', async () => {
+    const store = useFirewallStore();
+    store.origin = 'https://example.com';
+    store.tabId = 7;
+    store.applyPendingRequestData(data('A', 'B'));
+    const send = vi.spyOn(fakeBrowser.runtime, 'sendMessage');
+
+    expect(store.formPersonaId(form)).toBe('');
+    expect(await store.submitForm(0)).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(store.submitErrors[0]).toBe(NO_PERSONA);
   });
 });

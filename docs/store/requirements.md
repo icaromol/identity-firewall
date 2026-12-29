@@ -7,7 +7,7 @@ Legenda: **Pronto**, **Falta**, **Só o Ícaro**.
 ## Antes de enviar (o que pode travar)
 
 1. **SimpleLogin.** Este material já conta com os dois serviços. O PR #34 precisa estar em `main` antes de gerar o pacote; o `PRIVACY.md` da `main` é o que a loja vai abrir.
-2. **CPF falso válido.** Um revisor pode ler "gera documento" como risco. A ficha diz que é para testar aplicação própria. Avaliação do projeto, não regra: não foi encontrada regra oficial que cite o caso.
+2. **CPF gerado válido.** Um revisor pode ler "gera documento" como risco. A ficha diz que é para testar aplicação própria. Avaliação do projeto, não regra: não foi encontrada regra oficial que cite o caso.
 3. **Chrome com acesso amplo** (content script em todo `http` e `https`) costuma alongar a revisão. ([review process](https://developer.chrome.com/docs/webstore/review-process))
 
 ## Chrome Web Store

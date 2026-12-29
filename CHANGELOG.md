@@ -12,13 +12,17 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 - Listing texts, requirements and images for both stores in [`docs/store/`](docs/store/). The package icons now have the artwork at three quarters of the canvas.
 - SimpleLogin as a second e-mail alias service, next to addy.io. You pick one in the connect box and only one is connected at a time. It has its own optional permission for `app.simplelogin.io`, asked for when you press Authorise, and the extension calls only the service you connected ([ADR-033](docs/adr/ADR-033-alias-provider-interface.md), [ADR-034](docs/adr/ADR-034-alias-provider-permissions-and-disclosure.md)).
 - The privacy policy, the store drafts, the website and the limitations page now name both services. Aliasfill's MIT notice is in the third-party notices.
+- Identities: sets of made-up data for a country (Germany, the United States, the United Kingdom, France or Brazil), with fixed values. You can create up to 100 (merging backups can bring in more). Create, rename, generate again and delete them in the Dashboard's Identities tab, and mark one as the default or choose "Always ask". "ID" is a new answer next to Real, Alias, Generated and Nothing, in the popup, in rules, as the default behaviour and in the buttons on the page. Phone numbers come from ranges reserved for fiction, except Brazil's, which may belong to someone and says so. Identities live in the encrypted vault and are part of backups, imports and "Delete all records", and the page never sees their names ([ADR-035](docs/adr/ADR-035-identities.md)). The country data is adapted from Aliasfill (MIT).
+- A test in real Firefox that creates a German identity, sets it as the default and fills a form from it, then does the same with "Always ask".
 
 ### Changed
+
+- The answer once called "Fake" is now called "Generated" everywhere you see it: the popup, the Dashboard, the menus in the page, the documents, the store listings, the website and the screenshots. Nothing stored changes.
 
 - The popup shows one row per field with an icon and a button that says how many fields it fills. Safe mode, "Deny optional fields", the password generator and the session's list of sites are under "More options".
 - The "Deny" answer is now called "Nothing".
 - Dashboard: tabs are "Who knows what", "Personal data", "Backup" and "Settings"; "Resolve differences" appears only while something differs; the header has a Lock button.
-- National ID can be answered with Fake (test CPF with valid check digits, which may coincide with a real person's number: for testing your own apps), in the popup, in rules and in the buttons on the page, and the "Highly sensitive" label is gone. Its real value is still never filled automatically ([ADR-032](docs/adr/ADR-032-fake-national-id.md)).
+- National ID can be answered with Generated (test CPF with valid check digits, which may coincide with a real person's number: for testing your own apps), in the popup, in rules and in the buttons on the page, and the "Highly sensitive" label is gone. Its real value is still never filled automatically ([ADR-032](docs/adr/ADR-032-fake-national-id.md)).
 - Personal data labels every field, with an icon, in two columns, with the default answer at the top.
 - "Who knows what" shows one card per site; dated history, saved logins, the alias and delete buttons are under "Details".
 
@@ -27,7 +31,7 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 ### Added
 
 - Optional e-mail aliases through your own addy.io account: one per site, created only when you click, listed and disabled in the Dashboard ([ADR-023](docs/adr/ADR-023-addy-email-aliases.md)). The extension makes network requests only to app.addy.io, and only after you connect.
-- The Dashboard shows which sites have which of your data: an overview (real, fake, denied), a view by site and one by data type, with filters and search. "Record which fields are sent" now keeps the kind of data (never the value) on every site, including what you type by hand.
+- The Dashboard shows which sites have which of your data: an overview (real, generated, denied), a view by site and one by data type, with filters and search. "Record which fields are sent" now keeps the kind of data (never the value) on every site, including what you type by hand.
 - Community files: security policy, contributing guide, code of conduct, third-party notices, issue forms and a pull request template.
 - A CI workflow that installs with the frozen lockfile and runs `pnpm check`, the Chrome and Firefox builds, the Playwright end-to-end tests and `pnpm audit --prod`.
 - Dependabot updates for npm and GitHub Actions, with a 7-day cooldown.
@@ -35,7 +39,7 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 - Local encrypted vault unlocked with a passphrase and, optionally, a WebAuthn passkey such as Windows Hello (PRF), with auto-lock after inactivity.
 - Add and remove passkeys in Dashboard → Configuration, confirmed with the passphrase.
 - Per-site identities derived from a root secret, with a unique generated password per site.
-- Signup and login form detection, personal-data field classification, and an approval flow with real, alias, synthetic (fake) and deny responses.
+- Signup and login form detection, personal-data field classification, and an approval flow with real, alias, synthetic (generated) and deny responses.
 - Policy Engine with global per-field rules, a per-site safe mode, and a local Privacy Ledger.
 - Dashboard (Options page) with a view of what each site knows, Personal Data, Backup & Recovery, and Configuration tabs.
 - A standalone password generator in the popup and a local, vault-gated dev log.

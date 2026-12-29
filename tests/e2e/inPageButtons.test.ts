@@ -128,7 +128,7 @@ test('nothing is drawn while no vault exists', async ({ context, extensionId }) 
   expect(await page.evaluate(() => document.querySelector(':root > div'))).toBeNull();
 });
 
-test('a real click on the button and on Fake fills that field only, and is recorded', async ({
+test('a real click on the button and on Generated fills that field only, and is recorded', async ({
   context,
   extensionId,
 }) => {
@@ -140,7 +140,7 @@ test('a real click on the button and on Fake fills that field only, and is recor
 
   const { button } = await layout(page, 'input[name=email]');
   await page.mouse.click(...center(button));
-  await expect.poll(() => accessibleNames(page)).toContain('Fake');
+  await expect.poll(() => accessibleNames(page)).toContain('Generated');
   expect(await accessibleNames(page)).not.toContain('Real');
   await page.waitForTimeout(SETTLE_MS);
   await page.mouse.click(...center((await layout(page, 'input[name=email]')).item(0)));
@@ -154,7 +154,7 @@ test('a real click on the button and on Fake fills that field only, and is recor
   await expectNothingLeaked(page);
 });
 
-test('a form added after load gets a button, and Fake fills a fake value', async ({
+test('a form added after load gets a button, and Generated fills a fake value', async ({
   context,
   extensionId,
 }) => {
@@ -543,7 +543,7 @@ test('the menu names the data it would fill, whatever the page calls the field',
 
   const names = await accessibleNames(page);
   expect(names).toContain('National ID');
-  expect(names).toContain('Fake');
+  expect(names).toContain('Generated');
   expect(names).not.toContain('529.982.247-25');
 });
 
@@ -651,7 +651,8 @@ test('the report leaves out what is already ticked, typed or disabled', async ({
     .toContain('Required, fill by hand: Favourite food.');
 });
 
-const MENU_OF_ONE = 2 * MENU_PADDING + HEADING_HEIGHT + ITEM_HEIGHT;
+// Generated and ID: no alias service is connected.
+const MENU_OF_TWO = 2 * MENU_PADDING + HEADING_HEIGHT + 2 * ITEM_HEIGHT;
 
 for (const [where, edge] of [
   ['top', 'top:0'],
@@ -677,7 +678,7 @@ for (const [where, edge] of [
     const button = buttonBox(field, width);
     await page.mouse.click(...center(button));
     await page.waitForTimeout(SETTLE_MS);
-    await page.mouse.click(...center(itemBox(menuOrigin(button, width, height, MENU_OF_ONE), 0)));
+    await page.mouse.click(...center(itemBox(menuOrigin(button, width, height, MENU_OF_TWO), 0)));
     await expect(page.locator('input')).not.toHaveValue('');
   });
 }

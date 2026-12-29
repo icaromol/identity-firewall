@@ -47,8 +47,8 @@ So a malicious site can capture what is filled without you seeing it. This risk 
 accepted. What you can do:
 
 - Keep **Fill real data automatically** off (the default). Then a real value is only
-  written after you click, and the automatic fills are fake values.
-- Prefer synthetic or deny for sites you do not trust.
+  written after you click, and the automatic fills are generated values.
+- Prefer Generated, an identity or Nothing for sites you do not trust.
 - Be aware that with the toggle on, real values can be captured this way without a click.
   Your real National ID is never filled this way.
 
@@ -62,16 +62,22 @@ button, the choice and the field pass the visibility check
   where they are, so which of its fields were recognised, and when you click one. It cannot
   read the menu, which never holds a value. It can remove, move or restyle the buttons, which
   only stops them from working.
-- **No real data from the page.** The buttons offer Alias and Fake only. Real data is written
+- **No real data from the page.** The buttons offer Alias, Generated and ID (an identity's
+  made-up values) only. Real data is written
   from the toolbar button's popup (or, if you turned on "Fill real data automatically", as the
   page loads). The popup lists only the forms found when the page loaded, so a form the page added
   later cannot get your real data from the extension; type it yourself.
-- **You can be tricked into filling an alias or a fake value.** The extension checks the button
+- **You can be tricked into filling an alias or a generated value.** The extension checks the button
   once per animation frame and at the click, not what is actually painted, so a page written for
   it can cover a button or a choice with something else and uncover it as your pointer arrives, or
   lay a cover over it that lets the pointer through (`pointer-events: none` or `inert`). Your
-  click then counts. It can write an alias or a fake value, never a real one. The first alias of a
-  site is created on your connected addy.io or SimpleLogin account by that click.
+  click then counts. It can write an alias, a generated value or an identity's values, never a real
+  one. The first alias of a site is created on your connected addy.io or SimpleLogin account by
+  that click.
+- **A page that gets an identity's values learns them.** The names of your identities are drawn
+  only in the closed shadow root, and ID is offered, with the same rows, whether or not you have
+  any, so the page cannot read their list or count. What it receives is the values you chose to
+  write, and two sites given the same identity can link it, as they could a real profile.
 - **A button moved under your pointer.** A click on a button or a menu that moved, changed size,
   was covered or appeared in the last half second is ignored, so clicking right after scrolling
   does nothing. So is every click while the page keeps itself faded. A page that moves a button
@@ -83,14 +89,18 @@ button, the choice and the field pass the visibility check
   the keyboard tab order.
 - **The buttons do not look at custom fields.** Answer them in the popup. A field of yours that
   looks like a profile field still gets a button, which offers that profile field (a custom
-  "Mother name" field may be offered a fake full name):
+  "Mother name" field may be offered a generated full name):
   check the name the menu shows. With "Fill real data automatically" on, a page may notice that
   a field a custom field claims was left empty.
 - **While the vault is locked**, the menu only asks you to unlock from the toolbar button.
 - **Nothing is not in the menu.** To send nothing, do not choose anything.
-- **The fake National ID may be a real person's number.** It is a CPF with valid check digits
+- **The generated National ID may be a real person's number.** It is a CPF with valid check digits
   ([ADR-032](adr/ADR-032-fake-national-id.md)), so it passes validation and may coincide with
   someone's real CPF. Use it only to test your own applications.
+- **A Brazilian identity's phone number may belong to someone.** Brazil has no range of numbers
+  reserved for fiction, so the mobile number of a Brazilian identity is only a valid-looking
+  number with the area code of its town ([ADR-035](adr/ADR-035-identities.md)). Its CPF may
+  coincide with someone's real one for the same reason as above.
 
 ## The button above a form
 
@@ -98,8 +108,9 @@ button, the choice and the field pass the visibility check
 buttons beside the fields, with these differences:
 
 - **One click, no menu.** A page that gets the button pressed without you meaning it receives
-  the fake values and aliases your rules and default behaviour would have preselected. It never
-  receives real data this way.
+  the generated values, aliases and identity values your rules and default behaviour would have
+  preselected. It never receives real data this way. Only when a field is answered with ID and no
+  identity is known for the site does a menu ask which identity first.
 - **A field set to Real stays empty.** The panel lists it for you to fill from the toolbar button,
   even if you have saved no value for it, so the page cannot tell which you have saved.
 - **You do not see the answers first.** The panel under the button, the fields themselves and
@@ -189,12 +200,12 @@ frame.
   unlocked, and the "Who knows what" tab does not list them: the Privacy Ledger
   keeps their labels only.
 - **The default behaviour only preselects.** "Default for every field" on the
-  Personal data tab (Alias and fake, Real, Ask or Nothing) sets what the popup starts on for a
+  Personal data tab (Alias and generated, ID, Real, Ask or Nothing) sets what the popup starts on for a
   field no rule answers. It never fills by itself: you still press the fill button. It never
   preselects a real National ID, and does not apply to sites in Safe Mode, which start on
   Nothing, or blank when the form requires the field, nor to optional fields, whose built-in answer is Nothing. A
   required field never starts on Nothing: where the setting would give Nothing it starts on a
-  fake value. A rule you set always wins, a Nothing rule included. When a backup is imported
+  generated value. A rule you set always wins, a Nothing rule included. When a backup is imported
   into an existing vault, this device keeps its own default.
 - **Fill by hand lists what the popup knows.** It lists a required field that is not
   recognised or can only be answered with Nothing. A field the fill button leaves empty for
@@ -207,7 +218,10 @@ frame.
   real value fills the option that matches your value (by its value or its text, ignoring
   case and accents; "male" and "masculino" count as the same) and nothing when none
   matches. A synthetic value picks one of the options, the same one every time for a
-  site. Only the first 400 options of a dropdown are looked at.
+  site. ID takes the option that matches the identity's value (a country also by its code
+  or its name in English, Portuguese or the country's own language; a Brazilian state also
+  by its name); when the list offers none, a generated option is filled and recorded as
+  Generated, so it may not agree with the rest of the identity. Only the first 400 options of a dropdown are looked at.
 
 ## Safe Mode is incomplete
 
@@ -274,7 +288,8 @@ profile fields are answered; it does not affect capturing or filling a saved log
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
 - **More in-page interface.** Beside a field there is only the small button and its menu of
-  Alias and Fake, and above a form the button that fills it. Saved logins, masked previews and auto-login are still in the popup
+  Alias, Generated and ID, and above a form the button that fills it. One form is filled from
+  one identity: a different identity per field is not offered yet. Saved logins, masked previews and auto-login are still in the popup
   only, or not built.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
   create them. You can set rules per field type, for all sites.
@@ -315,7 +330,7 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
   password.
 - When an import removes a login, the state kept for **Undo last merge** still holds it, username
   and password, until you undo, delete something or merge something else.
-- A site that both vaults had sent fake values knows two sets. Only one is used from then on:
+- A site that both vaults had sent generated values knows two sets. Only one is used from then on:
   this device's, until you choose.
 - Deletions and changes are ordered by each device's clock. A wrong clock can make an older
   deletion or change win.

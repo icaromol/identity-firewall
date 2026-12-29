@@ -1,6 +1,7 @@
 // Generates the Synthetic ("plausible but fabricated") values
 // data-model.md/privacy-model.md define.
 
+import { testCpf } from '../../shared/cpf';
 import type { SelectOption } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
 import type { PersonalDataFieldName } from '../../shared/vault-schema';
@@ -87,25 +88,11 @@ const pick = <T>(list: T[], n: number): T => list[n % list.length] as T;
 const digits = (n: number, length: number) => String(n % 10 ** length).padStart(length, '0');
 const two = (n: number) => String(n).padStart(2, '0');
 
-const cpfDigit = (base: string) =>
-  (([...base].reduce((sum, d, i) => sum + Number(d) * (base.length + 1 - i), 0) * 10) % 11) % 10;
-
-// Test CPF with correct check digits, so it passes validation: it may match a
-// real person's number (ADR-032). The 000 prefix leaves one repeated sequence,
-// all zeros, which validators reject.
-const testNationalId = (n: number) => {
-  const tail = digits(n, 6);
-  const base = `000${tail === '000000' ? '000001' : tail}`;
-  const first = cpfDigit(base);
-  const second = cpfDigit(`${base}${first}`);
-  return `000.${base.slice(3, 6)}.${base.slice(6)}-${first}${second}`;
-};
-
 // Each generator gets 32 bits that are stable for this (site, field).
 const GENERATORS: Record<Exclude<PersonalDataFieldName, 'email'>, (n: number) => string> = {
   firstName: (n) => pick(FIRST_NAMES, n),
   lastName: (n) => pick(LAST_NAMES, n),
-  nationalId: testNationalId,
+  nationalId: testCpf,
   birthDate: (n) =>
     `${1960 + (n % 41)}-${two(1 + (Math.floor(n / 41) % 12))}-${two(1 + (Math.floor(n / 492) % 28))}`,
   gender: (n) => pick(GENDERS, n),

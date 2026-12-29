@@ -117,7 +117,7 @@ test('shows which sites have which data, typed or filled, and stores no value', 
     /^Phone typed · first .+ · last .+/,
   ]);
   const filledCard = cards.filter({ hasText: filledSite.origin });
-  await expect(filledCard).toContainText('answer: Fake · filled by extension');
+  await expect(filledCard).toContainText('answer: Generated · filled by extension');
   await expect(filledCard).toContainText('answer: Nothing · not sent');
 
   await options.getByPlaceholder('Search a site or a field').fill(new URL(filledSite.origin).port);

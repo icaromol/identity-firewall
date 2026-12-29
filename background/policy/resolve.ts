@@ -91,10 +91,33 @@ export function resolvePolicy(
   }
 
   // The real value of a national ID is never an automatic answer, even with a
-  // stored rule that says so (ADR-032). A fake value or nothing may be.
-  if (NEVER_AUTO_REAL_FIELDS.has(fieldType) && action !== 'synthetic' && action !== 'deny') {
+  // stored rule that says so (ADR-032). A made-up value or nothing may be.
+  if (NEVER_AUTO_REAL_FIELDS.has(fieldType) && (action === 'real' || action === 'alias')) {
     return 'ask';
   }
 
   return action;
+}
+
+/**
+ * The identities the ID rules name for the parts of this field, without
+ * repeats: for each part, the site's rule first.
+ */
+export function rulePersonaIds(
+  origin: string,
+  field: FieldShape,
+  policies: PolicyRule[],
+): string[] {
+  const normalized = normalizeOrigin(origin);
+  const ids = partsOf(field).flatMap((part) => {
+    const rule =
+      policies.find(
+        (p) =>
+          p.scope.kind === 'origin' &&
+          normalizeOrigin(p.scope.origin) === normalized &&
+          p.fieldType === part,
+      ) ?? policies.find((p) => p.scope.kind === 'global' && p.fieldType === part);
+    return rule?.action === 'persona' && rule.personaId ? [rule.personaId] : [];
+  });
+  return [...new Set(ids)];
 }

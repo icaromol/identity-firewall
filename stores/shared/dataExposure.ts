@@ -3,7 +3,7 @@
 // flags add up over time, unlike ledgerSummary's latest answer: a site that once
 // got the real value still has it.
 
-import { RESPONSE_LABELS } from '../../shared/plainLabels';
+import { answerLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
 import type {
   PersonalDataFieldName,
   PrivacyLedgerEntry,
@@ -24,6 +24,8 @@ export interface DataRecord {
   type: DataType;
   /** Every answer the extension gave, latest last. */
   answers: ResponseType[];
+  /** The name of the identity it was last given. */
+  persona?: string;
   typed: boolean;
   filled: boolean;
   first: number;
@@ -41,7 +43,7 @@ export interface SiteExposure {
   last: number;
 }
 
-type Seen = Pick<DataRecord, 'answers' | 'typed' | 'filled' | 'first' | 'last'>;
+type Seen = Pick<DataRecord, 'answers' | 'persona' | 'typed' | 'filled' | 'first' | 'last'>;
 
 export function summarizeExposure(
   ledger: PrivacyLedgerEntry[],
@@ -78,6 +80,8 @@ export function summarizeExposure(
       const seen = at(entry.origin, type, entry.at);
       answer(seen, response);
       if (response !== 'deny') seen.filled = true;
+      const persona = entry.personas?.[type];
+      if (persona) seen.persona = persona.name;
     }
   }
 
@@ -99,7 +103,7 @@ export function summarizeExposure(
         ...seen,
         // A fill with no answer behind it is a saved login: the user's own data.
         real: known && (seen.answers.includes('real') || seen.typed || (seen.filled && onlyDenied)),
-        fake: seen.answers.some((answer) => ['alias', 'synthetic'].includes(answer)),
+        fake: seen.answers.some((answer) => ['alias', 'synthetic', 'persona'].includes(answer)),
         denied: seen.answers.includes('deny') && onlyDenied && !seen.typed && !seen.filled,
       };
     });
@@ -153,18 +157,27 @@ export function groupByType(
   });
 }
 
+/** An answer of a record in words: one from an identity names it. */
+export function recordAnswer(record: DataRecord, answer: ResponseType): string {
+  return answerLabel(answer, answer === 'persona' ? record.persona : undefined);
+}
+
 /** How the site got a type of data: the strongest exposure wins, so each type is listed once. */
 function outcomeLabel(record: DataRecord): string {
   if (record.real) return RESPONSE_LABELS.real;
   const given = record.answers.filter((a) => a !== 'deny').at(-1);
-  if (given) return RESPONSE_LABELS[given];
+  if (given) return recordAnswer(record, given);
   return record.denied ? RESPONSE_LABELS.deny : 'Sent';
 }
 
 export function summaryChips(records: DataRecord[]): { label: string; fields: string }[] {
+  const identities = records
+    .map(outcomeLabel)
+    .filter((label) => label.startsWith(`${RESPONSE_LABELS.persona} "`));
   const order = [
     RESPONSE_LABELS.real,
     RESPONSE_LABELS.alias,
+    ...new Set(identities),
     RESPONSE_LABELS.synthetic,
     'Sent',
     RESPONSE_LABELS.deny,

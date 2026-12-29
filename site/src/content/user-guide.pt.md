@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: 3a380ec30d891eb34ee5d3390f94650065ae1f0952252cdcd8fce5b0dae2f84e
+source: 0c2dd8ab246bdc064cb5cd70294c0c27bc17e0de12c4c23dce72e78e03d78763
 ---
 
 # Guia do usuário
@@ -11,7 +11,7 @@ Este guia cobre o uso diário da extensão. Para instalá-la, veja o
 A extensão tem duas telas:
 
 - O **popup**, aberto pelo ícone da barra de ferramentas. Ele trata do site da aba atual.
-- O **Dashboard**, aberto pelo ícone de engrenagem no popup. Suas abas são *Who knows what*, *Personal data*, *Backup* e *Settings*, além de *Resolve differences*
+- O **Dashboard**, aberto pelo ícone de engrenagem no popup. Suas abas são *Who knows what*, *Personal data*, *Identities*, *Backup* e *Settings*, além de *Resolve differences*
   enquanto algo estiver diferente após uma importação. **Lock**, no canto superior, bloqueia o cofre.
 
 ## 1. Crie o cofre
@@ -65,6 +65,24 @@ que "Fill real data automatically" esteja ativado; o popup o inicia em Nothing (
 o exige) e oferece apenas Real e Nothing. Preencher com Real escreve o valor. Ele é armazenado criptografado, faz parte do backup
 e é mesclado como o restante do perfil.
 
+### Identidades
+
+Dashboard, aba **Identities**. Uma identidade é um conjunto de dados inventados para um país: nome,
+data de nascimento, e-mail, telefone, endereço, empresa e, para o Brasil, um CPF. Dê um nome a ela,
+escolha o país (Alemanha, Estados Unidos, Reino Unido, França ou Brasil) e pressione **Create
+identity**. Cada valor aparece sob o seu rótulo. Os valores são feitos uma vez e ficam iguais
+até você pressionar **Generate again**, que substitui todos. **Rename** muda só o
+nome. **Delete** pede confirmação antes; um site que já recebeu os valores fica com eles.
+
+**Default identity** é a que um campo respondido com ID recebe quando nenhuma regra indica outra
+e o site ainda não recebeu nenhuma. Com **Always ask** não há padrão: vale primeiro a identidade de
+uma regra, depois a que o site já recebeu, e a pergunta só aparece quando não há nenhuma das duas.
+Se você excluir a padrão, a configuração volta para Always ask. O e-mail de uma identidade é em `example.com`, então
+não chega a ninguém. Os telefones vêm de faixas reservadas para ficção, exceto no Brasil, que
+não tem nenhuma: uma identidade brasileira avisa isso ao lado do telefone, porque o número pode ser
+de alguém. As identidades são armazenadas criptografadas, fazem parte do backup e são mescladas como
+o restante do perfil. Para preencher um formulário com uma, responda os campos com **ID** (seção 3).
+
 ## 3. Responda campo a campo
 
 Em uma página com formulário, o popup mostra o site, quantos campos encontrou e uma linha por campo que a
@@ -73,7 +91,7 @@ extensão reconheceu. Ela reconhece os campos do seu perfil pelo tipo do campo,
 português. Os demais campos do formulário não são tocados. Cada linha tem um ícone para o tipo de dado e o rótulo da página. Abaixo dele, quando
 se aplica: o tipo em palavras simples ("First name", "E-mail", omitido quando o rótulo já
 diz isso) e "optional" se o formulário não parece exigir o campo. As mesmas palavras são
-usadas para as respostas em todo o popup e no Dashboard: Real, Alias, Fake, Nothing e Ask. Um campo conta
+usadas para as respostas em todo o popup e no Dashboard: Real, Alias, Generated, ID, Nothing e Ask. Um campo conta
 como obrigatório quando tem o atributo `required`, `aria-required` ou um asterisco no
 rótulo.
 
@@ -89,19 +107,32 @@ unidas por vírgulas; um campo chamado `given-name` recebe só o nome, e
 que ele contém têm a mesma regra; caso contrário, ele pergunta.
 
 Para uma lista suspensa (país, estado, gênero), "Real" preenche a opção que corresponde ao seu valor
-salvo, e nada se o site não oferece essa opção. "Fake" escolhe uma das opções da própria
-lista, a mesma em todas as vezes para aquele site.
+salvo, e nada se o site não oferece essa opção. "Generated" escolhe uma das opções da própria
+lista, a mesma em todas as vezes para aquele site. "ID" preenche a opção que
+corresponde ao valor da identidade: um país também pelo código ou pelo nome em inglês, português
+ou no idioma do próprio país, um estado brasileiro também pelo nome. Se o site não oferece essa
+opção, uma Generated é escolhida na lista e registrada como Generated.
 
 Para cada campo você escolhe uma resposta:
 
 | Resposta | O que o site recebe |
 |---|---|
 | Real | O valor da sua aba Personal data. Só é oferecida se você salvou um. |
-| Fake | Um valor inventado, derivado do seu cofre e do site. É o mesmo em todas as vezes para aquele site e diferente entre sites. |
+| Generated | Um valor inventado, derivado do seu cofre e do site. É o mesmo em todas as vezes para aquele site e diferente entre sites. |
+| ID | O valor de uma das suas identidades (seção 2). Um valor que a identidade não tem, como o site, é Generated no lugar. |
 | Nothing | Não envia nada. O campo fica vazio. |
 | Alias (só e-mail) | Um endereço da sua conta addy.io ou SimpleLogin que encaminha para você. Um por site. |
 
-Para o documento nacional de identidade (National ID), Fake é um dado de teste: um CPF (`000.123.456-XX`) com dígitos verificadores válidos, de modo que
+**ID.** Um formulário é preenchido com uma identidade. Quando um campo é respondido com ID, o popup mostra
+um seletor **Identity** abaixo dos campos do formulário, definido com a identidade que este site já recebeu
+ou, se não houver, com a sua identidade padrão. Com Always ask e um site que ainda não recebeu nenhuma, ele começa em
+"Choose…" e você escolhe uma. Ele também fica em
+"Choose…" quando as regras indicam identidades diferentes para os campos do formulário. A escolha vale para todos os campos do formulário respondidos com ID.
+O site fica com a identidade que recebeu: na próxima vez, ela é pré-selecionada de novo. "What this site
+knows about you" e o Dashboard mostram o nome da identidade, por exemplo `ID "Shopping"`. Um campo
+respondido com ID nunca é preenchido quando a página carrega; ele espera o botão de preenchimento.
+
+Para o documento nacional de identidade (National ID), Generated é um dado de teste: um CPF (`000.123.456-XX`) com dígitos verificadores válidos, de modo que
 passa na validação. Um número válido pode coincidir com o CPF de uma pessoa real; use-o apenas para testar
 suas próprias aplicações.
 
@@ -126,14 +157,14 @@ mantêm várias contas gratuitas, então mantenha apenas uma por pessoa.
 O popup pré-seleciona o que suas regras dizem. Para um campo que nenhuma regra responde, ele
 pré-seleciona o seu **Default for every field** (no topo da aba Personal data do Dashboard, usado
 para campos sem regra):
-**Alias and fake** (o padrão: um alias para e-mail, um valor Fake para todo o
-resto), **Real**, **Ask** (o seletor fica em branco) ou **Nothing**. Isso apenas pré-seleciona:
+**Alias and generated** (o padrão: um alias para e-mail, um valor Generated para todo o
+resto), **ID** (os valores de uma identidade), **Real**, **Ask** (o seletor fica em branco) ou **Nothing**. Isso apenas pré-seleciona:
 nada é preenchido até você pressionar o botão de preenchimento, e um valor Real ainda precisa desse clique.
 Suas próprias regras sempre vencem. Um National ID real nunca é pré-selecionado, e sites em modo seguro
 nunca têm um valor pré-selecionado: ali, um campo obrigatório começa em branco, para você escolher, e um
 opcional começa em Nothing, assim como os outros campos opcionais. Um campo obrigatório nunca começa em Nothing sem uma regra
 sua: se o seu padrão é Nothing, ou a resposta Real não é oferecida, ele começa no
-alias ou no valor Fake. Um campo opcional cuja resposta Real não é oferecida
+alias ou no valor Generated. Um campo opcional cuja resposta Real não é oferecida
 começa em Nothing. A configuração fica guardada no seu cofre, então um backup a leva junto.
 Em **More options**, **Deny optional fields** define todos os campos opcionais como Nothing com um
 clique. A chave Safe mode e o gerador de senhas também ficam ali.
@@ -162,12 +193,15 @@ Depois que seu cofre existe, um pequeno botão de escudo aparece à direita de c
 extensão reconhece (quando não há espaço ali, acima da extremidade direita do campo, ou abaixo dela no
 topo da janela). Ele também aparece
 em formulários que a página adiciona depois de carregar, os quais o popup não lista. Clique nele e escolha
-**Alias** ou **Fake** no menu que se abre. Alias é listado apenas para
-e-mail, quando addy.io ou SimpleLogin está conectado ou o site já tem um alias.
+**Alias**, **Generated** ou **ID** no menu que se abre. Alias é listado apenas para
+e-mail, quando addy.io ou SimpleLogin está conectado ou o site já tem um alias. ID mostra
+o nome da identidade que vai usar (a que este site recebeu, ou a sua padrão); sem nenhuma das duas,
+o menu mostra uma identidade por vez: clique nela para preencher, ou em **Another identity** para a
+próxima. ID é listado mesmo antes de você criar uma identidade, e então diz "No identity yet".
 **Real não é oferecido na página**: para enviar dados reais, abra o popup pelo botão da barra de ferramentas.
 Os botões não consideram seus campos personalizados: um campo que é um dos seus, mas parece um
 campo do perfil (um "Mother name" personalizado parece um nome completo), pode receber um botão que oferece um valor
-falso do perfil. Responda seus campos personalizados no popup. Acima das opções, o menu indica o dado
+gerado do perfil. Responda seus campos personalizados no popup. Acima das opções, o menu indica o dado
 que seria preenchido (por exemplo, **First name**), não importa como a página chame o campo: confira.
 Os botões e menus têm a mesma aparência não importa o que você tenha salvo. Para não enviar nada, feche o menu
 (clique em outro lugar ou pressione Escape).
@@ -194,7 +228,10 @@ deixado vazio, um campo opcional continua bloqueado e, em um site em
 modo seguro, nada é preenchido. **Um valor Real nunca é escrito por este botão**: um campo que sua regra
 ou o comportamento padrão define como Real fica vazio, tenha você salvado um valor ou não, e
 é listado para
-você preencher pelo botão da barra de ferramentas. O popup lista apenas os formulários encontrados quando a página carregou.
+você preencher pelo botão da barra de ferramentas. Se um campo é respondido com ID e nem o site nem
+o seu padrão indicam uma identidade, um menu **Which identity?** abre antes, uma identidade por vez
+como ao lado de um campo, e o formulário é preenchido com aquela em que você clicar. O popup lista apenas os
+formulários encontrados quando a página carregou.
 
 Um painel abaixo do botão então diz o que foi **preenchido**, o que **falhou** (o campo estava oculto
 ou coberto, a página mudou ou o alias não pôde ser obtido, com o motivo), quais campos
@@ -209,7 +246,7 @@ bloqueado, o botão pede que você o desbloqueie. Veja
 ## 4. Regras (respostas automáticas)
 
 Dashboard, aba **Personal data**. A lista suspensa ao lado de cada campo define a resposta usada
-para todos os sites: **Default**, Real, Fake, Nothing ou **Ask**. Os padrões
+para todos os sites: **Default**, Real, Generated, ID, Nothing ou **Ask**. Os padrões
 embutidos são:
 
 | Campo | Padrão |
@@ -227,7 +264,7 @@ Como a resposta de um campo é escolhida, em ordem:
 5. O padrão embutido acima.
 
 National ID nunca é resolvido automaticamente para um valor real: com uma regra Real, ele ainda pergunta. Uma
-regra Fake ou Nothing vale para ele como para qualquer outro campo.
+regra Generated, ID ou Nothing vale para ele como para qualquer outro campo.
 
 Se todos os campos reconhecidos de um formulário têm uma resposta diferente de Ask, o formulário é tratado
 sem o popup. Se um único campo ainda precisar de resposta, nada é preenchido
@@ -258,9 +295,9 @@ ou preenchido quando você pede.
 
 Por padrão, um valor "real" nunca é escrito por conta própria. Quando uma regra diz Real, esse
 valor espera e só é preenchido depois que você pressiona o botão de preenchimento no popup. Nenhum botão na
-página o escreve. Valores Fake
+página o escreve. Valores Generated
 podem ser preenchidos no carregamento da página sem um clique, desde que todos os campos reconhecidos
-do formulário tenham uma resposta.
+do formulário tenham uma resposta. Valores de identidade nunca são: uma resposta ID espera um clique.
 
 A extensão também ignora qualquer campo que não consiga confirmar como visível: oculto, coberto, minúsculo ou
 fora da tela. Um campo que exige rolagem não é preenchido automaticamente, mas pressionar o botão de preenchimento rola até ele.
@@ -313,16 +350,17 @@ do navegador, que o navegador apaga quando é fechado.
 ## 9. O que cada site sabe e o registro dos campos enviados
 
 - **What this site knows about you**, no popup, lista quais campos foram enviados e com
-  qual resposta (Real, Alias ou Fake), quais foram negados e a hora do último
+  qual resposta (Real, Alias, Generated, ou ID com o nome da identidade), quais foram negados e a hora do último
   acesso. Guarda nomes de campos e respostas, não os valores. Começa fechado: clique no
   título para abrir.
 - **Who knows what**, no Dashboard, responde "quais sites têm meus dados, e quais
   dados". Um cartão por site, com o dia em que ele recebeu
-  algo pela última vez e cada tipo de dado listado uma vez em Real, Alias, Fake ou Nothing.
+  algo pela última vez e cada tipo de dado listado uma vez em Real, Alias, cada identidade que ele recebeu
+  (`ID "Shopping"`), Generated ou Nothing.
   **Details** em um cartão mostra as respostas dadas, se o dado foi digitado ou preenchido, a primeira
   e a última data, os logins salvos e o alias do site, e os botões de exclusão. A busca encontra um
   endereço de site ou um tipo de dado. **Filters and totals** mostra quantos sites têm seus dados
-  reais, têm dados falsos ou não receberam nada (um site pode contar em mais de um), filtra por tipo
+  reais, têm dados gerados ou não receberam nada (um site pode contar em mais de um), filtra por tipo
   de dado e por essa categoria, e alterna para **By data type**, que mostra, por exemplo, todos os sites
   que têm seu telefone.
   - **Real** significa que a extensão preencheu seu valor real ou um login salvo, ou que você digitou em
@@ -363,8 +401,8 @@ confirme antes.
 - **Delete records**, em um site: remove as entradas desse site no Privacy Ledger e os formulários
   registrados como enviados a ele.
 - **Delete all records**: o mesmo para todos os sites. Também apaga a lista de sites que receberam
-  valores falsos, que a exclusão dos registros de um único site mantém. Importar um backup mais antigo depois não
-  traz essa lista de volta.
+  valores gerados, que a exclusão dos registros de um único site mantém, e exclui suas identidades. Importar um
+  backup mais antigo depois não traz essa lista nem essas identidades de volta.
 - **Delete login**, em **Saved logins** no cartão: remove aquele login salvo. Um site com
   várias contas tem uma linha, e um botão, para cada uma. O nome de usuário e a senha são removidos.
   Um código do nome de usuário que não pode ser revertido permanece no cofre e vai para seus arquivos de

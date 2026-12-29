@@ -14,13 +14,17 @@ export function availableResponses(
   fieldType: PersonalDataFieldName,
   hasRealValue: boolean,
 ): ResponseType[] {
-  let responses: ResponseType[] = ['real', 'synthetic', 'deny'];
-
-  // Scoped to email only. Offered before an alias service is connected too: choosing it
-  // is what asks the user to connect.
-  if (fieldType === 'email') {
-    responses = [...responses, 'alias'];
-  }
+  // Alias is scoped to email only. Offered before an alias service is connected too:
+  // choosing it is what asks the user to connect. An identity answers every field,
+  // with a generated value where it has none, whether or not one exists yet, so what
+  // the page is offered says nothing about the identities.
+  const responses: ResponseType[] = [
+    'real',
+    ...(fieldType === 'email' ? (['alias'] as const) : []),
+    'synthetic',
+    'persona',
+    'deny',
+  ];
 
   // 'Real' is only offered when there's something real to disclose.
   return hasRealValue ? responses : responses.filter((r) => r !== 'real');

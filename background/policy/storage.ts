@@ -46,7 +46,9 @@ export function setPolicy(rule: PolicyRule): Promise<PolicyRule[]> {
       (p) => scopesMatch(p.scope, rule.scope) && p.fieldType === rule.fieldType,
     );
     const next = { ...draft, policies };
-    if (previous?.action === rule.action) return { next, result: policies };
+    if (previous?.action === rule.action && previous.personaId === rule.personaId) {
+      return { next, result: policies };
+    }
     const key = ruleKey(rule.scope, rule.fieldType);
     return { next: stamp(next, key, { replaced: previous !== undefined }), result: policies };
   });

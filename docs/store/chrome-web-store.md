@@ -42,7 +42,7 @@ Source: [`wxt.config.ts`](../../wxt.config.ts), [`entrypoints/content.ts`](../..
 | `idle` | Learns when the computer is idle or the screen is locked, to lock the vault automatically. |
 | Host permission `https://app.addy.io/*` (optional) | Requested only when the user chooses addy.io and presses "Authorise access to app.addy.io", before pasting the API key. The background calls the addy.io API with the user's own API key to create, find and disable e-mail aliases. "Disconnect addy.io" removes the permission. |
 | Host permission `https://app.simplelogin.io/*` (optional) | Requested only when the user chooses SimpleLogin and presses "Authorise access to app.simplelogin.io", before pasting the API key. The background calls the SimpleLogin API with the user's own API key to create, find and disable e-mail aliases. "Disconnect SimpleLogin" removes the permission. Only one of the two services is connected at a time, and connecting one gives up the other's permission. |
-| Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), reads it again when the page changes so that forms added later get buttons, writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: by default the user is asked before it is saved, and an option that is off by default saves it without asking. Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form; these buttons only write an alias or a fake value, never real data. It makes no network requests. |
+| Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), reads it again when the page changes so that forms added later get buttons, writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: by default the user is asked before it is saved, and an option that is off by default saves it without asking. Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form; these buttons only write an alias, a generated value or an identity's made-up values, never real data. It makes no network requests. |
 
 ### Remote code
 
@@ -54,7 +54,7 @@ Google asks for disclosure even when data stays on the device (<https://develope
 
 | Data type | Tick | Why |
 | --- | --- | --- |
-| Personally identifiable information | Yes | The profile the user saves: name, birth date, national ID, gender, e-mail, phone, website, address, company and job title |
+| Personally identifiable information | Yes | The profile the user saves: name, birth date, national ID, gender, e-mail, phone, website, address, company and job title, and the made-up data of the identities the user creates (not real data) |
 | Health information | No | |
 | Financial and payment information | No | No card or payment field is recognized. Passwords of banking sites count as authentication information |
 | Authentication information | Yes | Saved logins and passwords, the API key of the alias service (addy.io or SimpleLogin) |
@@ -80,7 +80,7 @@ The first screen of the popup shows the data handling in plain words and needs a
 
 ## Test instructions for reviewers
 
-No account is needed. Open the toolbar popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard, then open a page with a signup form and answer per field in the popup. Aliases need an addy.io or SimpleLogin account (free) and its API key.
+No account is needed. Open the toolbar popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard (or create an identity in its Identities tab and answer a field with ID), then open a page with a signup form and answer per field in the popup. Aliases need an addy.io or SimpleLogin account (free) and its API key.
 
 ## Images
 
@@ -95,8 +95,8 @@ In [images/](images/), made-up data only:
 
 The untitled screenshots are in [screenshots/](screenshots/):
 
-1. [`01-in-page-menu.png`](screenshots/01-in-page-menu.png): the button beside the e-mail field and its menu offering Alias and Fake, on a signup form (the alias service is faked locally; nothing leaves the machine).
-2. [`02-popup.png`](screenshots/02-popup.png): the whole popup on that form, with a different answer chosen per field (Real, Fake, Nothing), on a plain white page.
+1. [`01-in-page-menu.png`](screenshots/01-in-page-menu.png): the button beside the e-mail field and its menu offering Alias, Generated and ID, on a signup form (the alias service is faked locally; nothing leaves the machine).
+2. [`02-popup.png`](screenshots/02-popup.png): the whole popup on that form, with a different answer chosen per field (Real, Generated, Nothing), on a plain white page.
 3. [`03-dashboard-overview.png`](screenshots/03-dashboard-overview.png): Dashboard, one card per site with what it received.
 4. [`04-personal-data.png`](screenshots/04-personal-data.png): Dashboard, Personal data with the default rule per field.
 5. [`05-backup.png`](screenshots/05-backup.png): Dashboard, Backup.

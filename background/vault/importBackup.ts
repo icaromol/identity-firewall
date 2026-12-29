@@ -10,7 +10,13 @@ import type {
   VaultBackupBundle,
 } from '../../shared/messages';
 import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
-import { type Conflict, isAccount, type SiteRoot, usernameOf } from '../../shared/vault-schema';
+import {
+  type Conflict,
+  isAccount,
+  type Persona,
+  type SiteRoot,
+  usernameOf,
+} from '../../shared/vault-schema';
 import { generateSyntheticValue } from '../firewall/syntheticGenerator';
 import { deriveServiceIdentityKeypair } from '../identity/derive';
 import { openBackup } from './export';
@@ -98,7 +104,7 @@ async function fakeSample(origin: string, root: SiteRoot): Promise<string> {
 }
 
 // Never a password, never an API key.
-async function summarize(item: Conflict['item']): Promise<string> {
+async function summarize(item: Conflict['item'], personas: Persona[] | undefined): Promise<string> {
   switch (item.type) {
     case 'login':
       return item.value.kind === 'passkey'
@@ -112,6 +118,19 @@ async function summarize(item: Conflict['item']): Promise<string> {
       return `${providerLabel(item.value.provider)}: ${item.value.domain ?? 'connected account'}`;
     case 'custom':
       return `${item.value.label}: ${item.value.value}`;
+    case 'persona': {
+      const { name, values } = item.value;
+      // All of them: they are made up, and any one may be what differs.
+      return `${name}: ${Object.values(values).join(', ')}`;
+    }
+    case 'rule': {
+      if (item.value !== 'persona') return item.value;
+      const { personaId } = item;
+      if (!personaId) return "ID: the site's or the default identity";
+      // Names repeat, so the start of the id goes with it.
+      const name = personas?.find((p) => p.id === personaId)?.name;
+      return name ? `ID: ${name} (${personaId.slice(0, 8)})` : `ID: ${personaId}`;
+    }
     default:
       return item.value;
   }
@@ -138,13 +157,17 @@ function currentItem(snapshot: VaultSnapshot, other: Conflict['item']): Conflict
       const value = personalData.customFields?.find((f) => f.id === other.value.id);
       return value ? { ...other, value } : null;
     }
+    case 'persona': {
+      const value = personalData.personas?.find((p) => p.id === other.value.id);
+      return value ? { ...other, value } : null;
+    }
     case 'rule': {
       const rule = index.policies.find(
         (p) =>
           p.fieldType === other.field &&
           (p.scope.kind === 'origin' ? p.scope.origin : null) === other.origin,
       );
-      return rule ? { ...other, value: rule.action } : null;
+      return rule ? { ...other, value: rule.action, personaId: rule.personaId } : null;
     }
     case 'identity':
       return { ...other, value: index.siteRoots?.[other.origin] ?? defaultRoot(snapshot) };
@@ -166,8 +189,8 @@ export async function listDivergences(): Promise<Divergence[]> {
         {
           id: conflictId(conflict, codeKey),
           label: describeItem(conflict.item),
-          local: await summarize(current),
-          other: await summarize(conflict.item),
+          local: await summarize(current, snapshot.personalData.personas),
+          other: await summarize(conflict.item, snapshot.personalData.personas),
           hasPassword: conflict.item.type === 'login' && conflict.item.value.kind === 'password',
         },
       ];

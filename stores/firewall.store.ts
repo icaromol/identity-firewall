@@ -31,7 +31,8 @@ import type {
   SubmitFieldDecisionsMessage,
   SubmitFieldDecisionsResponse,
 } from '../shared/messages';
-import type { PolicyAction, ResponseType } from '../shared/vault-schema';
+import { NO_PERSONA } from '../shared/messages';
+import type { PersonaRef, PolicyAction, ResponseType } from '../shared/vault-schema';
 import { resolveActiveTab } from './shared/activeTab';
 
 // Inputs nobody types into, so there is nothing to fill by hand.
@@ -64,6 +65,12 @@ export interface FirewallStoreState {
   // Phase 4 M6 -- government/financial safe mode for THIS origin.
   isHighTrustOrigin: boolean;
   aliasReady: boolean;
+  personas: PersonaRef[];
+  // The identity of each field answered with ID, keyed by getPendingKey. The
+  // popup shows one per form, so picking it sets every field of the form.
+  personaIds: Record<string, string>;
+  // Only the identities the user picked, which a refresh keeps.
+  chosenPersonaIds: Record<string, string>;
   decisions: Record<string, ResponseType>; // keyed by getPendingKey()
   // Tracks which decisions THIS store auto-filled from resolvedActions,
   // as opposed to ones the user picked by hand -- a /code-review finding:
@@ -95,6 +102,9 @@ export const useFirewallStore = defineStore('firewall', {
     defaultActions: {},
     isHighTrustOrigin: false,
     aliasReady: false,
+    personas: [],
+    personaIds: {},
+    chosenPersonaIds: {},
     decisions: {},
     autoFilledKeys: new Set(),
     status: 'idle',
@@ -133,6 +143,12 @@ export const useFirewallStore = defineStore('firewall', {
       this.defaultActions = data.defaultActions ?? {};
       this.isHighTrustOrigin = data.isHighTrustOrigin ?? false;
       this.aliasReady = data.aliasReady ?? false;
+      this.personas = data.personas ?? [];
+      // An identity the user picked survives a refresh, while it still exists.
+      for (const [key, id] of Object.entries(this.chosenPersonaIds)) {
+        if (!this.personas.some((p) => p.id === id)) delete this.chosenPersonaIds[key];
+      }
+      this.personaIds = { ...(data.personaIds ?? {}), ...this.chosenPersonaIds };
 
       for (const key of this.autoFilledKeys) delete this.decisions[key];
       this.autoFilledKeys = new Set();
@@ -206,6 +222,8 @@ export const useFirewallStore = defineStore('firewall', {
       // cleared explicitly here, unlike applyPendingRequestData's own
       // narrower auto-filled-only clearing used for same-origin refreshes.
       this.decisions = {};
+      this.personaIds = {};
+      this.chosenPersonaIds = {};
       this.autoFilledKeys = new Set();
 
       try {
@@ -310,8 +328,32 @@ export const useFirewallStore = defineStore('firewall', {
       return this.decisions[getPendingKey(formIndex, fieldKey)];
     },
 
+    // The identity of the form's fields answered with ID; '' while one has none
+    // or they differ, so the user picks.
+    formPersonaId(form: ClassifiedForm): string {
+      const ids = new Set<string>();
+      for (const [index, field] of form.fields.entries()) {
+        const key = getPendingKey(form.formIndex, getFieldKey(field, index));
+        if (this.decisions[key] === 'persona') ids.add(this.personaIds[key] ?? '');
+      }
+      const [only = ''] = ids;
+      return ids.size === 1 ? only : '';
+    },
+
+    setFormPersona(form: ClassifiedForm, personaId: string): void {
+      form.fields.forEach((field, index) => {
+        const key = getPendingKey(form.formIndex, getFieldKey(field, index));
+        this.personaIds[key] = personaId;
+        this.chosenPersonaIds[key] = personaId;
+      });
+    },
+
     setDecision(formIndex: number, fieldKey: string, responseType: ResponseType): void {
       const key = getPendingKey(formIndex, fieldKey);
+      const form = this.forms.find((f) => f.formIndex === formIndex);
+      // One identity per form: a field switched to ID takes the form's.
+      const formPersona = responseType === 'persona' && form ? this.formPersonaId(form) : '';
+      if (formPersona) this.personaIds[key] = formPersona;
       this.decisions[key] = responseType;
       // A manual choice (including re-picking the same value a default
       // already selected) is no longer this store's own default -- without
@@ -364,16 +406,26 @@ export const useFirewallStore = defineStore('firewall', {
       const form = this.forms.find((f) => f.formIndex === formIndex);
       if (!form || this.origin === null || this.tabId === null) return false;
 
-      this.submittingFormIndex = formIndex;
       delete this.submitErrors[formIndex];
+      const formPersona = this.formPersonaId(form);
+      const needsPersona = form.fields.some(
+        (field, index) => this.getDecision(formIndex, getFieldKey(field, index)) === 'persona',
+      );
+      if (needsPersona && !formPersona) {
+        this.submitErrors[formIndex] = NO_PERSONA;
+        return false;
+      }
+      this.submittingFormIndex = formIndex;
 
       const decisions: Record<string, ResponseType> = {};
       const customFieldIds: Record<string, string> = {};
+      const personaIds: Record<string, string> = {};
       form.fields.forEach((field, index) => {
         const key = getFieldKey(field, index);
         if (field.customField) customFieldIds[key] = field.customField.id;
         const decision = this.getDecision(formIndex, key);
         if (decision) decisions[key] = decision;
+        if (decision === 'persona') personaIds[key] = formPersona;
       });
 
       const message: SubmitFieldDecisionsMessage = {
@@ -384,6 +436,7 @@ export const useFirewallStore = defineStore('firewall', {
           formIndex,
           decisions,
           customFieldIds,
+          personaIds,
         },
       };
 

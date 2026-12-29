@@ -69,9 +69,14 @@ import {
   handleVerifyPassphrase,
 } from '../vault/handler';
 import {
+  handleCreatePersona,
   handleDeleteCustomField,
+  handleDeletePersona,
   handleGetPersonalData,
+  handleRegeneratePersona,
+  handleRenamePersona,
   handleSaveCustomField,
+  handleSetDefaultPersona,
   handleSetPersonalData,
 } from '../vault/personalData/handler';
 
@@ -225,6 +230,26 @@ export const registry: Registry = {
   DELETE_CUSTOM_FIELD: {
     capability: 'vault',
     handle: (message, ctx) => handleDeleteCustomField(message, ctx),
+  },
+  CREATE_PERSONA: {
+    capability: 'vault',
+    handle: (message, ctx) => handleCreatePersona(message, ctx),
+  },
+  RENAME_PERSONA: {
+    capability: 'vault',
+    handle: (message, ctx) => handleRenamePersona(message, ctx),
+  },
+  REGENERATE_PERSONA: {
+    capability: 'vault',
+    handle: (message, ctx) => handleRegeneratePersona(message, ctx),
+  },
+  DELETE_PERSONA: {
+    capability: 'vault',
+    handle: (message, ctx) => handleDeletePersona(message, ctx),
+  },
+  SET_DEFAULT_PERSONA: {
+    capability: 'vault',
+    handle: (message, ctx) => handleSetDefaultPersona(message, ctx),
   },
   GET_CREDENTIAL: {
     capability: 'vault',

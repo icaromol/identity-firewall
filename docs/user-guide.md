@@ -6,7 +6,7 @@ This guide covers everyday use of the extension. To install it, see the
 The extension has two screens:
 
 - The **popup**, opened from the toolbar icon. It is about the site in the current tab.
-- The **Dashboard**, opened with the gear icon in the popup. Its tabs are *Who knows what*, *Personal data*, *Backup* and *Settings*, plus *Resolve differences*
+- The **Dashboard**, opened with the gear icon in the popup. Its tabs are *Who knows what*, *Personal data*, *Identities*, *Backup* and *Settings*, plus *Resolve differences*
   while something differs after an import. **Lock** in the top corner locks the vault.
 
 ## 1. Create the vault
@@ -60,6 +60,23 @@ if "Fill real data automatically" is on; the popup starts it on Nothing (blank w
 requires it) and only offers Real and Nothing. Filling with Real writes it. It is stored encrypted, is part of the backup
 and is merged like the rest of the profile.
 
+### Identities
+
+Dashboard, **Identities** tab. An identity is a set of made-up data for one country: a name,
+birth date, e-mail, phone, address, company and, for Brazil, a CPF. Type a name for it, pick
+the country (Germany, United States, United Kingdom, France or Brazil) and press **Create
+identity**. Every value is listed under its label. The values are made once and stay the same
+until you press **Generate again**, which replaces all of them. **Rename** changes only the
+name. **Delete** asks first; a site that already received the values keeps them.
+
+**Default identity** is the one a field answered with ID gets when no rule names another and the
+site got none yet. With **Always ask** there is no default: a rule's identity comes first, then
+the one the site already got, and you are asked only when there is neither. If you delete the default, the setting goes back to Always ask. The e-mail of an identity is on `example.com`, so it
+reaches nobody. Phone numbers come from ranges reserved for fiction, except in Brazil, which
+has none: a Brazilian identity says so beside its phone number, because that number may belong
+to someone. Identities are stored encrypted, are part of the backup and are merged like the
+rest of the profile. To fill a form from one, answer its fields with **ID** (section 3).
+
 ## 3. Answer per field
 
 On a page with a form, the popup shows the site, how many fields it found and one row per field the
@@ -68,7 +85,7 @@ extension recognized. It recognizes the fields of your profile, from the field's
 Portuguese. Other fields on the form are left alone. Each row has an icon for the kind of data and the page's label. Under it, when
 they apply: the type in plain words ("First name", "E-mail", left out when the label already
 says it) and "optional" if the form does not seem to require it. The same words are
-used for the answers everywhere in the popup and the Dashboard: Real, Alias, Fake, Nothing and Ask. A field counts
+used for the answers everywhere in the popup and the Dashboard: Real, Alias, Generated, ID, Nothing and Ask. A field counts
 as required when it has the `required` attribute, `aria-required` or an asterisk in its
 label.
 
@@ -84,19 +101,32 @@ joined with commas; a field named `given-name` gets only the first name and
 it holds has the same rule, and asks otherwise.
 
 For a dropdown (country, state, gender), "Real" fills the option that matches your saved
-value and nothing if the site offers no such option. "Fake" picks one of the
-dropdown's own options, the same one every time for that site.
+value and nothing if the site offers no such option. "Generated" picks one of the
+dropdown's own options, the same one every time for that site. "ID" fills the option that
+matches the identity's value: a country also by its code or its name in English, Portuguese
+or the country's own language, a Brazilian state also by its name. If the site offers no such
+option, a Generated one is picked from the list and recorded as Generated.
 
 For each field you pick one answer:
 
 | Answer | What the site receives |
 |---|---|
 | Real | The value from your Personal data tab. Only offered if you saved one. |
-| Fake | A made-up value derived from your vault and the site. It is the same every time for that site and different between sites. |
+| Generated | A made-up value derived from your vault and the site. It is the same every time for that site and different between sites. |
+| ID | The value of one of your identities (section 2). A value the identity does not have, such as a website, is Generated instead. |
 | Nothing | Sends nothing. The field is left empty. |
 | Alias (e-mail only) | An address from your addy.io or SimpleLogin account that forwards to you. One per site. |
 
-For National ID, Fake is test data: a CPF (`000.123.456-XX`) with valid check digits, so it
+**ID.** A form is filled from one identity. When a field is answered with ID, the popup shows
+an **Identity** selector under the form's fields, set to the identity this site already got,
+or else to your default identity. With Always ask and a site that got none yet, it starts on
+"Choose…" and you pick one. It also stays on "Choose…" when rules name different identities for
+the form's fields. The choice applies to every field of the form answered with ID.
+The site keeps the identity it was given: next time it is preselected again. "What this site
+knows about you" and the Dashboard name the identity, for example `ID "Shopping"`. A field
+answered with ID is never filled when the page loads; it waits for the fill button.
+
+For National ID, Generated is test data: a CPF (`000.123.456-XX`) with valid check digits, so it
 passes validation. A valid number may coincide with a real person's CPF; use it only to test
 your own applications.
 
@@ -121,14 +151,14 @@ keep several free accounts, so keep only one per person.
 The popup pre-selects what your rules say. For a field that no rule answers, it
 pre-selects your **Default for every field** (top of the Dashboard's Personal data tab, used
 for fields without a rule):
-**Alias and fake** (the default: an alias for e-mail, a Fake value for everything
-else), **Real**, **Ask** (the picker is left blank) or **Nothing**. This only pre-selects:
+**Alias and generated** (the default: an alias for e-mail, a Generated value for everything
+else), **ID** (an identity's values), **Real**, **Ask** (the picker is left blank) or **Nothing**. This only pre-selects:
 nothing is filled until you press the fill button, and a Real value still needs that press.
 Your own rules always win. A real National ID is never pre-selected, and sites in safe mode are
 never pre-selected with a value: a required field there starts blank, so you choose, and an
 optional one starts on Nothing, as do other optional fields. A required field never starts on Nothing without a rule
 of yours: if your default is Nothing, or the Real answer is not offered, it starts on the
-alias or the Fake value instead. An optional field whose Real answer is not offered
+alias or the Generated value instead. An optional field whose Real answer is not offered
 starts on Nothing. The setting is kept in your vault, so a backup carries it.
 Under **More options**, **Deny optional fields** sets every optional field to Nothing in one
 click. The Safe mode switch and the password generator are there too.
@@ -157,11 +187,14 @@ Once your vault exists, a small shield button appears to the right of each field
 extension recognizes (when there is no room there, above the field's right end, or below it at the
 top of the window). It also appears
 on forms the page adds after it loaded, which the popup does not list. Click it, then pick
-**Alias** or **Fake** in the menu that opens. Alias is listed only for
-e-mail, once addy.io or SimpleLogin is connected or the site already has an alias.
+**Alias**, **Generated** or **ID** in the menu that opens. Alias is listed only for
+e-mail, once addy.io or SimpleLogin is connected or the site already has an alias. ID shows
+the name of the identity it will use (the one this site got, or your default); without one,
+the menu shows one identity at a time: click it to fill, or **Another identity** for the
+next. ID is listed even before you create an identity, then says "No identity yet".
 **Real is not offered in the page**: to send real data, open the popup from the toolbar button.
 The buttons do not look at your custom fields: a field that is one of yours but looks like a
-profile field (a custom "Mother name" looks like a full name) may get a button that offers a fake
+profile field (a custom "Mother name" looks like a full name) may get a button that offers a generated
 profile value. Answer your custom fields in the popup. Above the choices the menu names the data
 that would be filled (for example **First name**), whatever the page calls the field: check it.
 The buttons and menus look the same whatever you have saved. To send nothing, close the menu
@@ -188,7 +221,10 @@ one, otherwise your default behaviour (section 4). That means a field set to Ask
 left empty, an optional field stays blocked, and on a site in
 safe mode nothing is filled. **A Real value is never written by this button**: a field your rule
 or default behaviour sets to Real stays empty, whether or not you saved a value, and is listed for
-you to fill from the toolbar button. The popup lists only the forms found when the page loaded.
+you to fill from the toolbar button. If a field is answered with ID and neither the site nor
+your default names an identity, a menu **Which identity?** opens first, one identity at a time
+as beside a field, and the form is filled from the one you click. The popup lists only the
+forms found when the page loaded.
 
 A panel under the button then says what was **filled**, what **failed** (the field was hidden
 or covered, the page changed, or the alias could not be obtained, with the reason), which fields
@@ -203,7 +239,7 @@ locked, the button asks you to unlock it. See
 ## 4. Rules (automatic answers)
 
 Dashboard, **Personal data** tab. The dropdown next to each field sets the answer used
-for every site: **Default**, Real, Fake, Nothing or **Ask**. The built-in
+for every site: **Default**, Real, Generated, ID, Nothing or **Ask**. The built-in
 defaults are:
 
 | Field | Default |
@@ -221,7 +257,7 @@ How an answer is chosen for a field, in order:
 5. The built-in default above.
 
 National ID never resolves automatically to a real value: with a Real rule it still asks. A
-Fake or Nothing rule applies to it like to any other field.
+Generated, ID or Nothing rule applies to it like to any other field.
 
 If every recognized field on a form has an answer other than Ask, the form is handled
 without the popup. If even one field still needs an answer, nothing is filled
@@ -252,9 +288,9 @@ or filled when you ask.
 
 By default, a "real" value is never written on its own. When a rule says Real, that
 value waits, and it is filled only after you press the fill button in the popup. No button in the
-page writes it. Fake values
+page writes it. Generated values
 can be filled on page load without a click, once every recognized field
-on the form has an answer.
+on the form has an answer. Identity values never are: an ID answer waits for a click.
 
 The extension also skips any field it cannot confirm is visible: hidden, covered, tiny or
 off screen. A field that needs scrolling is not filled automatically, but pressing the fill button scrolls to it.
@@ -307,16 +343,17 @@ session storage, which the browser clears when it closes.
 ## 9. What each site knows, and the record of submitted fields
 
 - **What this site knows about you** in the popup lists which fields were sent and with
-  which answer (Real, Alias or Fake), which were denied, and the time of the last
+  which answer (Real, Alias, Generated, or ID with the identity's name), which were denied, and the time of the last
   access. It holds field names and answers, not the values. It starts closed: click the
   title to open it.
 - **Who knows what** in the Dashboard answers "which sites have my data, and which
   data". One card per site, with the day it last
-  got something and each kind of data listed once under Real, Alias, Fake or Nothing.
+  got something and each kind of data listed once under Real, Alias, each identity it got
+  (`ID "Shopping"`), Generated or Nothing.
   **Details** on a card shows the answers given, whether the data was typed or filled, the first
   and last date, the site's saved logins and alias, and the delete buttons. The search matches a
   site address or a kind of data. **Filters and totals** shows how many sites have your real
-  data, have fake data, or got nothing (one site can count in more than one), filters by data
+  data, have generated data, or got nothing (one site can count in more than one), filters by data
   type and by that kind, and switches to **By data type**, which shows, for example, every site
   that has your phone.
   - **Real** means the extension filled your real value or a saved login, or you typed into
@@ -357,8 +394,8 @@ confirm first.
 - **Delete records**, on a site: removes that site's Privacy Ledger entries and the forms
   recorded as sent to it.
 - **Delete all records**: the same for every site. It also clears the list of sites that got
-  fake values, which deleting one site's records keeps. Importing an older backup later does not
-  bring that list back.
+  generated values, which deleting one site's records keeps, and deletes your identities. Importing an
+  older backup later does not bring that list or those identities back.
 - **Delete login**, under **Saved logins** in the card: removes that one saved login. A site with
   several accounts has one row, and one button, for each. The username and password are removed.
   A code of the username that cannot be reversed stays in the vault and goes into your backup

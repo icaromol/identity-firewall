@@ -16,28 +16,29 @@ Identity Firewall
 Comes from `public/_locales/en/messages.json`, so it can't be edited in the dashboard.
 
 ```text
-Decide what each website gets to know about you: real, fake or nothing, field by field. Local encrypted vault.
+Decide what each website gets to know about you: real, generated or nothing, field by field. Local encrypted vault.
 ```
 
-110 of 132 characters.
+115 of 132 characters.
 
 ### Firefox (AMO)
 
 ```text
-Choose what each website gets from you: your real data, a fake value or nothing, field by field. Your details stay in an encrypted vault in your browser. Optional e-mail aliases with your own addy.io or SimpleLogin account.
+Choose what each website gets from you: your real data, a generated value, an identity or nothing, field by field. Your details stay in an encrypted vault in your browser. Optional e-mail aliases with your own addy.io or SimpleLogin account.
 ```
 
-223 of 250 characters. AMO does not accept links in the summary.
+241 of 250 characters. AMO does not accept links in the summary.
 
 ## Description: Chrome Web Store (plain text)
 
 ```text
-Many signup forms ask for more than they need. Identity Firewall lets you answer each field on your own terms: send your real value, send a fake one that stays the same for that site, or send nothing.
+Many signup forms ask for more than they need. Identity Firewall lets you answer each field on your own terms: send your real value, send a generated one that stays the same for that site, send the made-up data of an identity you created, or send nothing.
 
 What you can do
 
 - Keep your details in an encrypted vault inside your browser. It opens with a passphrase of at least 12 characters, or with a passkey if you turn that on, and locks itself after inactivity (30 seconds by default).
-- Fill forms from the toolbar popup, or from the small buttons next to each recognized field and above the form. Those in-page buttons only write an alias or a fake value, never your real data.
+- Fill forms from the toolbar popup, or from the small buttons next to each recognized field and above the form. Those in-page buttons only write an alias, a generated value or an identity's made-up data, never your real data.
+- Create identities: sets of made-up data for Germany, the United States, the United Kingdom, France or Brazil, with fixed values. Mark one as the default or choose "Always ask". A Brazilian identity's phone number is not reserved for fiction and may belong to someone.
 - Set a default answer for each kind of data.
 - Get asked about every field on a built-in list of government and financial domains, and on any site you choose. The list is not complete.
 - Save and fill logins per site, and generate random passwords.
@@ -47,7 +48,7 @@ What you can do
 
 Fields it recognizes: first and last name, birth date, national ID, gender, e-mail, phone, website, address, company and job title, plus custom fields you name yourself (answered in the popup).
 
-Your real data is written into a page only after you click, unless you turn on the automatic fill. A fake national ID is a CPF with valid check digits, so it may match a real person's number. Use it only to test your own apps.
+Your real data is written into a page only after you click, unless you turn on the automatic fill. A generated national ID is a CPF with valid check digits, so it may match a real person's number. Use it only to test your own apps.
 
 Your data
 
@@ -76,8 +77,8 @@ Use the Chrome text with this one change (the passkey unlock does not work in Fi
 
 The images in [images/](images/) carry an English title. AMO takes a caption per image.
 
-1. An alias or a fake value, right next to the field. Aliases use your own addy.io or SimpleLogin account.
-2. Real, fake or nothing, field by field.
+1. An alias or a generated value, right next to the field. Aliases use your own addy.io or SimpleLogin account.
+2. Real, generated or nothing, field by field.
 3. What each site got from you.
 4. Your details, with a rule for each.
 5. Encrypted backup, in a file you keep.

@@ -1,0 +1,122 @@
+// United States. Real cities with their ZIP codes, state and area code, common street
+// names and a random house number: the address is credible but never tied to the
+// made-up name. Adapted from Aliasfill's data/us.js (MIT).
+
+import type { CountrySheet } from './sheet';
+
+export const unitedStates: CountrySheet = {
+  country: 'United States',
+  names: {
+    female: [
+      'Emma',
+      'Olivia',
+      'Ava',
+      'Sophia',
+      'Mia',
+      'Harper',
+      'Evelyn',
+      'Abigail',
+      'Maya',
+      'Madison',
+      'Chloe',
+      'Grace',
+    ],
+    male: [
+      'Liam',
+      'Noah',
+      'James',
+      'Elijah',
+      'Benjamin',
+      'Lucas',
+      'Mason',
+      'Ethan',
+      'Mateo',
+      'Daniel',
+      'Jayden',
+      'Owen',
+    ],
+    last: [
+      'Smith',
+      'Johnson',
+      'Williams',
+      'Brown',
+      'Jones',
+      'Garcia',
+      'Miller',
+      'Davis',
+      'Rodriguez',
+      'Martinez',
+      'Hernandez',
+      'Lopez',
+      'Wilson',
+      'Anderson',
+      'Thomas',
+      'Taylor',
+      'Moore',
+      'Jackson',
+      'Lee',
+      'Nguyen',
+    ],
+  },
+  companySuffixes: ['LLC', 'Inc.', '& Co.', 'Group'],
+  streets: [
+    'Maple Avenue',
+    'Oak Street',
+    'Pine Street',
+    'Cedar Lane',
+    'Elm Street',
+    'Washington Avenue',
+    'Lakeview Drive',
+    'Hillcrest Road',
+    'Sunset Boulevard',
+    'Willow Court',
+    'Park Place',
+    'Ridge Road',
+  ],
+  places: [
+    {
+      city: 'Cleveland',
+      region: 'Ohio',
+      postcodes: ['44102', '44113', '44114'],
+      areaCode: '216',
+    },
+    {
+      city: 'Portland',
+      region: 'Oregon',
+      postcodes: ['97201', '97205', '97209'],
+      areaCode: '503',
+    },
+    { city: 'Austin', region: 'Texas', postcodes: ['78701', '78702', '78704'], areaCode: '512' },
+    { city: 'Portland', region: 'Maine', postcodes: ['04101', '04102', '04103'], areaCode: '207' },
+    { city: 'Phoenix', region: 'Arizona', postcodes: ['85003', '85004', '85006'], areaCode: '602' },
+    { city: 'Atlanta', region: 'Georgia', postcodes: ['30303', '30305', '30308'], areaCode: '404' },
+    {
+      city: 'Minneapolis',
+      region: 'Minnesota',
+      postcodes: ['55401', '55403', '55408'],
+      areaCode: '612',
+    },
+    { city: 'Denver', region: 'Colorado', postcodes: ['80202', '80203', '80205'], areaCode: '303' },
+    {
+      city: 'Raleigh',
+      region: 'North Carolina',
+      postcodes: ['27601', '27603', '27605'],
+      areaCode: '919',
+    },
+    {
+      city: 'Chicago',
+      region: 'Illinois',
+      postcodes: ['60601', '60614', '60657'],
+      areaCode: '312',
+    },
+  ],
+  maxHouseNumber: 150,
+  phone: {
+    reserved: true,
+    // NANPA: 555-0100 to 555-0199 stay reserved for fictitious use, in every area code.
+    source: 'https://nanpa.com/numbering/555-line-numbers',
+    generate(rand, place) {
+      return `+1 ${place.areaCode} 555 01${rand.digits(2)}`;
+    },
+  },
+};

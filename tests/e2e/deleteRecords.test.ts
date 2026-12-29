@@ -176,8 +176,15 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   expect(refused).toEqual(Array(4).fill({ ok: false, error: 'NOT_ALLOWED' }));
   expect((await readStorage(setup)).raw).toBe(initial.raw);
 
+  await send(setup, 'CREATE_PERSONA', { name: 'Shopping', country: 'DE' });
+  const withPersona = await readStorage(setup);
+
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
+  // Typed and not saved: deleting records leaves it in the form.
+  await options.getByRole('button', { name: 'Personal data' }).click();
+  await options.getByRole('textbox', { name: 'First name' }).fill('Unsaved');
+  await options.getByRole('button', { name: 'Who knows what' }).click();
   const cards = options.getByTestId('exposure-site');
   const logins = options.getByTestId('saved-login');
   await expect(cards).toHaveCount(2);
@@ -208,7 +215,9 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   for (const question of questions) {
     expect(question).toContain('the site keeps whatever it has already received');
   }
-  expect((await readStorage(setup)).raw).toBe(initial.raw);
+  expect(questions[0]).not.toContain('identity');
+  expect(questions[1]).toContain('Every identity is deleted too.');
+  expect((await readStorage(setup)).raw).toBe(withPersona.raw);
 
   options.on('dialog', (dialog) => dialog.accept());
 
@@ -231,4 +240,10 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   expect(now.records).toEqual({ ledger: [], history: [] });
   expect(now.logins).toEqual(['second-user']);
   expect(now.rules).toEqual(initial.rules);
+
+  await options.getByRole('button', { name: 'Identities' }).click();
+  await expect(options.getByText('No identities yet.')).toBeVisible();
+  await expect(options.getByTestId('identity')).toHaveCount(0);
+  await options.getByRole('button', { name: 'Personal data' }).click();
+  await expect(options.getByRole('textbox', { name: 'First name' })).toHaveValue('Unsaved');
 });

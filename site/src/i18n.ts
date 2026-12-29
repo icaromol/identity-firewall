@@ -76,7 +76,7 @@ export const landing = {
   en: {
     title: 'Identity Firewall: decide what each website gets to know about you',
     description:
-      'Open-source browser extension that answers forms field by field: real, fake, e-mail alias or nothing. Local encrypted vault.',
+      'Open-source browser extension that answers forms field by field: real, generated, an identity, e-mail alias or nothing. Local encrypted vault.',
     headline: 'Control of your digital life should belong to you.',
     whyTitle: 'Back in your hands',
     why: [
@@ -90,7 +90,7 @@ export const landing = {
       ['your-data/', 'Do you use the internet, or does it use you?'],
       ['security/', 'A site cannot leak what it never got'],
     ],
-    lead: 'Start by deciding what each website gets to know. A browser extension that handles forms field by field: send your real value, a fake one that stays the same for that site, an e-mail alias, or nothing. Local-first and open source.',
+    lead: 'Start by deciding what each website gets to know. A browser extension that handles forms field by field: send your real value, a generated one that stays the same for that site, the made-up data of an identity you created, an e-mail alias, or nothing. Local-first and open source.',
     status: 'Not in any browser store yet. For now you install it from the source code.',
     installCta: 'Install from source',
     sourceCta: 'Read the code',
@@ -112,7 +112,7 @@ export const landing = {
       ],
       [
         'You answer each field',
-        'Real, fake, alias or deny. Optional fields are denied unless a rule of yours says otherwise. Real data is written only after you click, unless you turn on an opt-in setting.',
+        'Real, generated, ID (an identity), alias or nothing. Optional fields are denied unless a rule of yours says otherwise. Real data is written only after you click, unless you turn on an opt-in setting.',
       ],
       [
         'You can look back',
@@ -131,15 +131,15 @@ export const landing = {
     shots: {
       popup: [
         'Popup: a choice for each field of the form.',
-        'Popup listing first name, last name and e-mail set to Fake and phone set to Nothing, with a fill button.',
+        'Popup listing first name, last name and e-mail set to Generated and phone set to Nothing, with a fill button.',
       ],
       menu: [
-        'Buttons beside the fields offer only an alias or a fake value, never your real data.',
-        'Sign-up form with a mask button beside each field and the e-mail menu open, offering Fake.',
+        'Buttons beside the fields offer only an alias, a generated value or an identity, never your real data.',
+        'Sign-up form with a mask button beside each field and the e-mail menu open, offering Generated and ID.',
       ],
       dashboard: [
         'Dashboard: who knows what about you.',
-        'Dashboard showing, for one test site, three fields filled with fake values and nothing for the phone.',
+        'Dashboard with the tabs Who knows what, Personal data, Identities, Backup and Settings, showing, for one test site, three fields filled with generated values and nothing for the phone.',
       ],
     },
     installTitle: 'Install from source',
@@ -164,7 +164,7 @@ export const landing = {
       ],
       [
         'A page can tell the extension is installed',
-        'by the buttons it draws. A page built for it can also trick you into clicking one, which writes an alias or a fake value, never a real one.',
+        'by the buttons it draws. A page built for it can also trick you into clicking one, which writes an alias, a generated value or the values of an identity, never a real one.',
       ],
       [
         'It does not see every form.',
@@ -196,7 +196,7 @@ export const landing = {
   pt: {
     title: 'Identity Firewall: decida o que cada site fica sabendo sobre você',
     description:
-      'Extensão de navegador de código aberto que responde formulários campo a campo: real, falso, alias de e-mail ou nada. Cofre local criptografado.',
+      'Extensão de navegador de código aberto que responde formulários campo a campo: real, gerado, uma identidade, alias de e-mail ou nada. Cofre local criptografado.',
     headline: 'O controle da sua vida digital deveria pertencer a você.',
     whyTitle: 'O que volta para a sua mão',
     why: [
@@ -210,7 +210,7 @@ export const landing = {
       ['privacidade/', 'Você usa a internet. Ou a internet usa você?'],
       ['seguranca/', 'Um site não vaza o que nunca recebeu'],
     ],
-    lead: 'Comece decidindo o que cada site fica sabendo. Uma extensão de navegador que trata formulários campo a campo: envie o valor real, um falso que se mantém igual para aquele site, um alias de e-mail, ou nada. Local-first e de código aberto.',
+    lead: 'Comece decidindo o que cada site fica sabendo. Uma extensão de navegador que trata formulários campo a campo: envie o valor real, um gerado que se mantém igual para aquele site, os dados inventados de uma identidade que você criou, um alias de e-mail, ou nada. Local-first e de código aberto.',
     status: 'Ainda não está em nenhuma loja de extensões. Por enquanto, a instalação é a partir do código-fonte.',
     installCta: 'Instalar a partir do código',
     sourceCta: 'Ler o código',
@@ -232,7 +232,7 @@ export const landing = {
       ],
       [
         'Você responde cada campo',
-        'Real, falso, alias ou negar. Campos opcionais são negados, a menos que uma regra sua diga o contrário. Dado real só é escrito depois do seu clique, a não ser que você ligue uma opção que vem desligada.',
+        'Real, gerado, ID (uma identidade), alias ou nada. Campos opcionais são negados, a menos que uma regra sua diga o contrário. Dado real só é escrito depois do seu clique, a não ser que você ligue uma opção que vem desligada.',
       ],
       [
         'Você pode conferir depois',
@@ -251,15 +251,15 @@ export const landing = {
     shots: {
       popup: [
         'Popup: uma escolha para cada campo do formulário.',
-        'Popup com nome, sobrenome e e-mail marcados como Fake (falso) e telefone como Nothing (nada), com o botão de preencher.',
+        'Popup com nome, sobrenome e e-mail marcados como Generated (gerado) e telefone como Nothing (nada), com o botão de preencher.',
       ],
       menu: [
-        'Os botões ao lado dos campos só oferecem alias ou valor falso, nunca seu dado real.',
-        'Formulário de cadastro com um botão de máscara ao lado de cada campo e o menu do e-mail aberto, oferecendo Fake (falso).',
+        'Os botões ao lado dos campos só oferecem alias, valor gerado ou uma identidade, nunca seu dado real.',
+        'Formulário de cadastro com um botão de máscara ao lado de cada campo e o menu do e-mail aberto, oferecendo Generated (gerado) e ID (uma identidade).',
       ],
       dashboard: [
         'Painel: quem sabe o quê sobre você.',
-        'Painel mostrando, para um site de teste, três campos preenchidos com valores falsos e nada no telefone.',
+        'Painel com as abas Who knows what (quem sabe o quê), Personal data (dados pessoais), Identities (identidades), Backup e Settings (ajustes), mostrando, para um site de teste, três campos preenchidos com valores gerados e nada no telefone.',
       ],
     },
     installTitle: 'Instalar a partir do código',
@@ -284,7 +284,7 @@ export const landing = {
       ],
       [
         'Uma página percebe que a extensão está instalada',
-        'pelos botões que ela desenha. Uma página feita para isso também pode induzir você a clicar em um deles, o que escreve um alias ou um valor falso, nunca um real.',
+        'pelos botões que ela desenha. Uma página feita para isso também pode induzir você a clicar em um deles, o que escreve um alias, um valor gerado ou os valores de uma identidade, nunca um real.',
       ],
       [
         'Ela não enxerga todo formulário.',

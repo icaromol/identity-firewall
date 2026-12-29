@@ -26,7 +26,9 @@ if (mode === 'links') {
     const text = readFileSync(file, 'utf8').replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
     for (const [, target] of text.matchAll(/\]\(<?([^)>\s]+)/g)) {
       if (/^([a-z][a-z0-9+.-]*:|#)/i.test(target)) continue;
-      const resolved = path.join(path.dirname(file), decodeURIComponent(target.split('#')[0]));
+      // The site resolves the links of the translated guides from docs/ (site/src/docs.ts).
+      const base = file.startsWith('site/src/content/') ? 'docs' : path.dirname(file);
+      const resolved = path.join(base, decodeURIComponent(target.split('#')[0]));
       if (!existsSync(resolved)) errors.push(`${file}: broken link ${target}`);
     }
   }

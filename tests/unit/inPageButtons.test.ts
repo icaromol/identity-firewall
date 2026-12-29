@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { handleGetInPageFields, handleInPageFill } from '../../background/firewall/inPage';
 import { handleRuntimeMessage } from '../../background/router/dispatch';
+import { createPersona, setDefaultPersona } from '../../background/vault/personalData/personas';
 import { saveCustomField, setPersonalData } from '../../background/vault/personalData/storage';
 import { createRootIdentity } from '../../background/vault/setup';
 import { clearCachedUnlockKey, readVaultIndex } from '../../background/vault/storage';
@@ -67,6 +68,7 @@ describe('GET_IN_PAGE_FIELDS', () => {
     expect(await handleGetInPageFields(fieldsMessage(), ctx)).toEqual({
       vault: 'missing',
       fields: [],
+      personas: [],
     });
   });
 
@@ -80,35 +82,39 @@ describe('GET_IN_PAGE_FIELDS', () => {
     expect(result.fields.every((f) => f.choices.length === 0)).toBe(true);
   });
 
-  it('offers only Alias and Fake that can work, never Real', async () => {
+  it('offers only Alias, Generated and ID that can work, never Real', async () => {
     await createRootIdentity('correct horse battery staple');
     await setPersonalData({ email: 'user@example.com' });
 
     const result = await handleGetInPageFields(fieldsMessage(), ctx);
     expect(result).toEqual({
       vault: 'unlocked',
+      personas: [],
       fields: [
         // No alias: addy.io is not connected.
         {
           formIndex: 0,
           key: '0:email',
-          choices: ['synthetic'],
+          choices: ['synthetic', 'persona'],
           data: 'email',
           name: 'E-mail',
+          personaId: null,
         },
         {
           formIndex: 0,
           key: '1:first-name',
-          choices: ['synthetic'],
+          choices: ['synthetic', 'persona'],
           data: 'firstName',
           name: 'First name',
+          personaId: null,
         },
         {
           formIndex: 0,
           key: '2:nationalId',
-          choices: ['synthetic'],
+          choices: ['synthetic', 'persona'],
           data: 'nationalId',
           name: 'National ID',
+          personaId: null,
         },
       ],
     });
@@ -202,6 +208,79 @@ describe('IN_PAGE_FILL', () => {
     contentWritesAll();
     await handleInPageFill(fillMessage('1:first-name', 'synthetic'), ctx);
     expect((await readVaultIndex()).syntheticSites).toEqual([ORIGIN]);
+  });
+
+  it('fills from the chosen identity, and records its name, not its value', async () => {
+    const relay = contentWritesAll();
+    const { personas = [] } = await createPersona('Shopping', 'DE');
+    const [persona] = personas;
+    if (!persona) throw new Error('no identity');
+    const message = fillMessage('1:first-name', 'persona');
+
+    await handleInPageFill(
+      { ...message, payload: { ...message.payload, personaId: persona.id } },
+      ctx,
+    );
+
+    const sent = relay.mock.calls[0]?.[1] as { payload: { values: Record<string, string> } };
+    expect(sent.payload.values['1:first-name']).toBe(persona.values.firstName);
+    const [entry] = (await readVaultIndex()).privacyLedger;
+    expect(entry?.disclosedFields).toEqual({ firstName: 'persona' });
+    expect(entry?.personas).toEqual({ firstName: { id: persona.id, name: 'Shopping' } });
+  });
+
+  it('refuses ID without an identity, and writes nothing', async () => {
+    const relay = contentWritesAll();
+    await createPersona('Shopping', 'DE');
+    await expect(handleInPageFill(fillMessage('1:first-name', 'persona'), ctx)).rejects.toThrow(
+      'Choose the identity',
+    );
+    expect(relay).not.toHaveBeenCalled();
+  });
+
+  it('names the default identity, then the one the site was given', async () => {
+    contentWritesAll();
+    await createPersona('Shopping', 'DE');
+    const { personas = [] } = await createPersona('Travel', 'FR');
+    const [shopping, travel] = personas;
+    if (!shopping || !travel) throw new Error('no identities');
+    const ids = async () =>
+      (await handleGetInPageFields(fieldsMessage(), ctx)).fields.map((f) => f.personaId);
+
+    expect(await ids()).toEqual([null, null, null]);
+    await setDefaultPersona(shopping.id);
+    expect(await ids()).toEqual([shopping.id, shopping.id, shopping.id]);
+
+    const message = fillMessage('1:first-name', 'persona');
+    await handleInPageFill(
+      { ...message, payload: { ...message.payload, personaId: travel.id } },
+      ctx,
+    );
+    expect(await ids()).toEqual([travel.id, travel.id, travel.id]);
+    expect((await handleGetInPageFields(fieldsMessage(), ctx)).personas).toEqual([
+      { id: shopping.id, name: 'Shopping' },
+      { id: travel.id, name: 'Travel' },
+    ]);
+  });
+
+  it('writes a generated value for a field the identity has not got', async () => {
+    const relay = contentWritesAll();
+    const { personas = [] } = await createPersona('Shopping', 'DE');
+    const persona = personas[0];
+    if (!persona) throw new Error('no identity');
+    const form: DetectedForm = { ...FORM, fields: [field('nationalId')] };
+    const message = fillMessage('0:nationalId', 'persona', 'nationalId');
+
+    await handleInPageFill(
+      { ...message, payload: { ...message.payload, form, personaId: persona.id } },
+      ctx,
+    );
+
+    const sent = relay.mock.calls[0]?.[1] as { payload: { values: Record<string, string> } };
+    expect(sent.payload.values['0:nationalId']).toMatch(/^000\./);
+    const [entry] = (await readVaultIndex()).privacyLedger;
+    expect(entry?.disclosedFields).toEqual({ nationalId: 'synthetic' });
+    expect(entry?.personas).toBeUndefined();
   });
 
   it('writes nothing into a select that offers nothing', async () => {
