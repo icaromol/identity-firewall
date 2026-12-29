@@ -89,7 +89,7 @@ async function exportFile(context: BrowserContext, extensionId: string): Promise
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Download backup' }).click(),
   ]);
-  const file = path.join(await mkdtemp(path.join(tmpdir(), 'idfw-backup-')), 'backup.json');
+  const file = path.join(await mkdtemp(path.join(tmpdir(), 'formmask-backup-')), 'backup.json');
   await download.saveAs(file);
   await page.close();
   return file;
@@ -170,7 +170,7 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     const list = options.getByTestId('import-preview');
 
     await preview(options, bad);
-    await expect(options.getByText("doesn't look like an Identity Firewall backup")).toBeVisible();
+    await expect(options.getByText("doesn't look like a FormMask backup")).toBeVisible();
     await preview(options, file, 'not the passphrase');
     await expect(options.getByText('Could not decrypt')).toBeVisible();
     await preview(options, file);

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This project is personal, open-source software, not a company — so there is no "competition" in the commercial sense. What follows is a survey of existing open-source projects and platform standards that overlap with parts of the Identity Vault / Identity Firewall design, done to answer one question before writing code:
+This project is personal, open-source software, not a company — so there is no "competition" in the commercial sense. What follows is a survey of existing open-source projects and platform standards that overlap with parts of the FormMask design, done to answer one question before writing code:
 
 > **Do we need to build this from scratch, or can this project be an orchestration/UX/privacy-firewall layer on top of things that already exist?**
 
@@ -19,7 +19,7 @@ The conclusion from that survey: several pieces of this product already exist, s
 | Selective disclosure | Several | 🟢 |
 | Biometric → cryptographic key | A few | 🟢 |
 | Browser identity extensions | A few | 🟢 |
-| **Complete Identity Firewall** | **Very few** | 🔴 |
+| **Complete FormMask** | **Very few** | 🔴 |
 | **Identity + local biometric authorization + firewall + legacy-site compatibility, combined** | **No direct equivalent found** | 🔴 |
 
 ---
@@ -74,7 +74,7 @@ Very similar in shape to SimpleLogin: a browser extension that generates an alia
 
 An open-source sovereign identity wallet from TalaoDAO, built around the full W3C Verifiable Credentials / SSI standards stack: SD-JWT, OpenID4VCI (credential issuance), OpenID4VP (presentation), EUDI (the EU Digital Identity framework), on-device storage, and hardware/cryptographic interfaces.
 
-AltMe is a much larger project than this one needs to be in its early phases, precisely because it takes on the full DID/VC/issuer/verifier/interoperability ecosystem. It's closer to general-purpose SSI infrastructure than to the "Identity Firewall" consent UX this project is building (per-site field classification, required vs. optional, real/alias/synthetic/deny responses).
+AltMe is a much larger project than this one needs to be in its early phases, precisely because it takes on the full DID/VC/issuer/verifier/interoperability ecosystem. It's closer to general-purpose SSI infrastructure than to the "FormMask" consent UX this project is building (per-site field classification, required vs. optional, real/alias/synthetic/deny responses).
 
 **Decision: study for interoperability concepts only; do not implement DID/VC infrastructure in the MVP.** DID methods, resolution, document formats, registries, and issuer/verifier protocols are real complexity that this project explicitly defers — the goal is to design the local identity model so it *could* become interoperable with something like AltMe later, without needing that infrastructure now.
 
@@ -121,7 +121,7 @@ This is the decision grid used to scope the MVP: reuse mature, security-critical
 | Selective disclosure | **SD-JWT concept** | Integrate later | Existing standard; structure the data model now so it can slot in later |
 | VC / DID | Defer | Study only | Unnecessary complexity for the MVP |
 | Biometrics | **Native OS APIs first** | Research own scheme later | The most delicate part — Model A now, Model B (Justitia-style) as R&D |
-| **Identity Firewall** | — | **100% ours** | The actual product |
+| **FormMask** | — | **100% ours** | The actual product |
 | **Privacy Ledger** | — | **100% ours** | The differentiator |
 | **Policy Engine** | — | **100% ours** | The differentiator |
 
@@ -129,7 +129,7 @@ This is the decision grid used to scope the MVP: reuse mature, security-critical
 
 Three components are explicitly **100% ours** — not because reuse was rejected out of caution, but because nothing found in this survey solves them:
 
-- **Identity Firewall** — the interceptor that detects a site's form, classifies its fields (type, apparent required/optional status), applies policy, and asks the user for a decision only when necessary.
+- **FormMask** — the interceptor that detects a site's form, classifies its fields (type, apparent required/optional status), applies policy, and asks the user for a decision only when necessary.
 - **Privacy Ledger** — the local, per-site history of exactly what was requested, what was disclosed, what was denied, and how (real/alias/synthetic), so the user can always answer "what does this site know about me?"
 - **Policy Engine** — the rules layer that turns most interactions into automatic decisions (e.g. "email → alias by default," "phone → deny," "national ID → always ask + biometric authorization") so the user is only interrupted for genuinely new decisions.
 

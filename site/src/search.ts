@@ -41,7 +41,7 @@ function sections(html: string, url: string): Found[] {
 function landingSections(lang: Lang, url: string): Found[] {
   const t = landing[lang];
   const parts: [anchor: string, title: string, text: string[]][] = [
-    ['', 'Identity Firewall', [t.headline, t.lead, t.installCta, t.sourceCta, t.status]],
+    ['', 'FormMask', [t.headline, t.lead, t.installCta, t.sourceCta, t.status]],
     ['', t.whyTitle, [...t.why.flat(), t.noAds, t.moreTitle, ...t.more.map(([, label]) => label)]],
     ['what', t.whatTitle, [...t.what]],
     ['how', t.howTitle, [...t.steps.flat(), t.alsoTitle, ...t.also]],
@@ -56,7 +56,7 @@ function landingSections(lang: Lang, url: string): Found[] {
   return parts.map(([anchor, title, text]) => ({
     url: anchor ? `${url}#${anchor}` : url,
     title,
-    page: 'Identity Firewall',
+    page: 'FormMask',
     text: text.join(' '),
   }));
 }

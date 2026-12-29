@@ -279,7 +279,7 @@ describe('with an e-mail to alias rule', () => {
 
     const email = aliases[0]?.email ?? '';
     expect(relayed).toEqual([{ [FIELD]: email }]);
-    expect(aliases[0]?.description).toBe(`Identity Firewall: ${ORIGIN}`);
+    expect(aliases[0]?.description).toBe(`FormMask: ${ORIGIN}`);
     expect((await readVaultIndex()).privacyLedger.at(-1)?.disclosedFields).toEqual({
       email: 'alias',
     });
@@ -342,13 +342,13 @@ describe('with an e-mail to alias rule', () => {
       id: `other-${i}`,
       email: `o${i}@fulana.anonaddy.me`,
       active: true,
-      description: `Identity Firewall: ${ORIGIN}.br${i}`,
+      description: `FormMask: ${ORIGIN}.br${i}`,
     }));
     aliases.push({
       id: 'mine',
       email: 'mine@fulana.anonaddy.me',
       active: true,
-      description: `Identity Firewall: ${ORIGIN}`,
+      description: `FormMask: ${ORIGIN}`,
     });
   };
 
@@ -456,7 +456,7 @@ describe('with an e-mail to alias rule', () => {
     fail = null;
     await click(origin);
 
-    expect(aliases.map((a) => a.description)).toEqual([`Identity Firewall: ${origin}`]);
+    expect(aliases.map((a) => a.description)).toEqual([`FormMask: ${origin}`]);
     expect(relayed).toEqual([{ [FIELD]: aliases[0]?.email }]);
   });
 

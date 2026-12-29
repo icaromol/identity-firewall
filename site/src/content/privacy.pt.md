@@ -1,11 +1,11 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 3c021bd78c8ccef7f792297f98dd043a79fb56042038fec87c1155cf99d7fef3
+source: 2e9a289c5563466e7a218c01dcc051e3fd0f89b53bb84981050bb811e66bba9b
 ---
 
 # Privacidade
 
-O Identity Firewall roda inteiramente dentro do seu navegador. A extensão não usa servidor do projeto,
+O FormMask roda inteiramente dentro do seu navegador. A extensão não usa servidor do projeto,
 não pede conta nele e não envia nada a ele. Esta página diz o que a extensão armazena, onde, e o que sai do seu
 dispositivo. Ela descreve o código deste repositório; se você mudar o código, confira por conta
 própria.
@@ -63,7 +63,7 @@ você está:
   [addy.io](https://addy.io/privacy/) ou no [SimpleLogin](https://simplelogin.io/privacy/), esse
   serviço recebe sua chave de API a cada requisição, e o endereço de um site quando você cria um
   alias para ele: o endereço é salvo como descrição ou nota do alias
-  (`Identity Firewall: https://site.example`). A extensão nunca envia seu cofre, seu e-mail real nem
+  (`FormMask: https://site.example`). A extensão nunca envia seu cofre, seu e-mail real nem
   qualquer outro dado pessoal. O serviço encaminha os e-mails, então trata essas mensagens conforme
   a política dele.
   - **addy.io:** a extensão também lê o nome de usuário, o plano e os domínios da sua conta, procura
@@ -176,7 +176,7 @@ plano recusa um pedido desses; um valor real que você pede é escrito a partir 
 barra de ferramentas. O preenchimento automático é separado disso: com "Fill real data
 automatically" ligado (vem desligado), ele escreve valores reais quando a página carrega.
 
-Ele também desenha um botão "Fill with ID Firewall" acima de cada formulário desses. Um clique nele
+Ele também desenha um botão "Fill with FormMask" acima de cada formulário desses. Um clique nele
 escreve, nos campos visíveis do formulário, os valores gerados, aliases e valores de identidade que suas regras e seu
 comportamento padrão pré-selecionariam no popup. Um campo cuja resposta é dado real fica
 vazio. Com "Always ask" e nenhuma identidade conhecida para o site, ele primeiro pergunta qual

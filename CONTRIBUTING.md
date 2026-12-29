@@ -4,7 +4,7 @@ Thanks for helping. This project has one maintainer, so a small, focused pull re
 
 ## Scope
 
-Identity Firewall: a local-first, open-source, privacy-first browser extension that keeps a distinct identity, credential and/or alias per website, and puts the user in explicit control of what each site receives.
+FormMask: a local-first, open-source, privacy-first browser extension that keeps a distinct identity, credential and/or alias per website, and puts the user in explicit control of what each site receives.
 
 A change belongs here if it serves that purpose and keeps the seven principles in [`docs/product-vision.md`](docs/product-vision.md) §5: local-first, user-owned, minimization, explicit consent, isolation, transparency, and no promise of anonymity.
 

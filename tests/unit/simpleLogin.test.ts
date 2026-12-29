@@ -18,7 +18,7 @@ import config from '../../wxt.config';
 
 const KEY = 'sl_test_fake_key_123';
 const ORIGIN = normalizeOrigin('https://shop.example');
-const NOTE = `Identity Firewall: ${ORIGIN}`;
+const NOTE = `FormMask: ${ORIGIN}`;
 const ORIGIN_PATTERN = 'https://app.simplelogin.io/*';
 const page = { sender: { url: '' } };
 const account = { apiKey: KEY };

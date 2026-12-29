@@ -1,6 +1,6 @@
 # Architecture
 
-Identity Firewall is a **local-first, open-source, privacy-first** system that sits between a person and the websites they use. It replaces "Login with Google/Apple/Microsoft" and the accompanying pile of reused passwords with a locally-controlled identity that is compartmentalized per service.
+FormMask is a **local-first, open-source, privacy-first** system that sits between a person and the websites they use. It replaces "Login with Google/Apple/Microsoft" and the accompanying pile of reused passwords with a locally-controlled identity that is compartmentalized per service.
 
 This document describes the overall system architecture: the conceptual layered model, the concrete MVP architecture actually being built, the non-negotiable rules the design is built around, and the trust boundaries that every other design decision has to respect. Detailed breakdowns live in the sibling docs linked throughout — this page is the map, not the territory.
 
@@ -8,7 +8,7 @@ This document describes the overall system architecture: the conceptual layered 
 
 > **The server never holds the private key.**
 
-Ideally, in the MVP, there is no server at all. There is no proprietary backend, no hosted "Identity Vault as a service," and no account with this project's author. Everything — key generation, encryption, policy decisions, credential storage — happens on the user's device. Where an MVP needs *some* external service (e.g., email alias forwarding), it is treated as an optional integration with an existing open-source project (see [browser-architecture.md](browser-architecture.md)), never as a dependency baked into the core.
+Ideally, in the MVP, there is no server at all. There is no proprietary backend, no hosted "FormMask as a service," and no account with this project's author. Everything — key generation, encryption, policy decisions, credential storage — happens on the user's device. Where an MVP needs *some* external service (e.g., email alias forwarding), it is treated as an optional integration with an existing open-source project (see [browser-architecture.md](browser-architecture.md)), never as a dependency baked into the core.
 
 This single rule is the thread that connects every diagram below: nothing in this architecture should require trusting a party other than the user's own device.
 
@@ -49,7 +49,7 @@ As the design was pressure-tested, it converged into a specific, buildable pipel
                  Browser Extension
                         │
              ┌──────────▼──────────┐
-             │  Identity Firewall  │
+             │  FormMask  │
              └──────────┬──────────┘
                         │
                ┌────────▼────────┐
@@ -74,7 +74,7 @@ As the design was pressure-tested, it converged into a specific, buildable pipel
 Reading it top to bottom:
 
 - **Browser Extension** — the only interface between the user and the rest of the system in the MVP. Detects what a site is asking for. See [browser-architecture.md](browser-architecture.md) for the extension's own internal layering (content script / background service / popup) and technology stack.
-- **Identity Firewall** — the component the whole product is named for. It intercepts data requests from a site before anything is disclosed and is the single choke point through which every field-level decision passes.
+- **FormMask** — the component the whole product is named for. It intercepts data requests from a site before anything is disclosed and is the single choke point through which every field-level decision passes.
 - **Policy Engine** — holds the rules ("email → alias by default," "CPF → always ask + biometrics") that let the Firewall auto-decide the common cases and only interrupt the user for the exceptions. Full behavior, including the Privacy Ledger it writes to, is in `docs/privacy-model.md` (sibling doc).
 - **Alias Manager / Credential Manager / Identity Manager** — the three managers that actually produce what gets handed to a site: an email/data alias, a credential (password or passkey), or a per-service identity record.
 - **Local Encrypted Vault** — where all of the above is persisted, encrypted at rest. See [data-model.md](data-model.md) for its internal structure and `docs/security-model.md` (sibling doc) for the encryption details.
@@ -96,7 +96,7 @@ Concretely, a login can complete with only:
 ✓ Authentication proof
 ```
 
-— no name, no email, no root identity — while a signup flow is the point where identity attributes are deliberately, individually authorized. This separation is why the Identity Firewall's consent UI treats "prove it's you" and "tell the site who you are" as different operations with different defaults, and it's the reason the roadmap treats a future **Private Login Protocol** (authentication-only, cryptographic) as a distinct milestone from **Selective Disclosure** (identity-attribute-only). See [identity-model.md](identity-model.md) for how the Root Identity / Service Identity split enforces this, and `docs/threat-model.md` (sibling doc) for how this separation limits blast radius when a site is compromised.
+— no name, no email, no root identity — while a signup flow is the point where identity attributes are deliberately, individually authorized. This separation is why FormMask's consent UI treats "prove it's you" and "tell the site who you are" as different operations with different defaults, and it's the reason the roadmap treats a future **Private Login Protocol** (authentication-only, cryptographic) as a distinct milestone from **Selective Disclosure** (identity-attribute-only). See [identity-model.md](identity-model.md) for how the Root Identity / Service Identity split enforces this, and `docs/threat-model.md` (sibling doc) for how this separation limits blast radius when a site is compromised.
 
 ## Trust boundary
 
@@ -107,14 +107,14 @@ Every design decision in this project has to be checkable against a single diagr
 │          DEVICE             │
 │                             │
 │  ┌───────────────────────┐  │
-│  │      IDENTITY VAULT   │  │
+│  │      FORMMASK   │  │
 │  │                       │  │
 │  │ Private Keys          │  │
 │  │ Personal Data         │  │
 │  │ Credentials           │  │
 │  └───────────┬───────────┘  │
 │              │              │
-│       Identity Firewall     │
+│       FormMask     │
 │              │              │
 └──────────────┼──────────────┘
                │
@@ -122,9 +122,9 @@ Every design decision in this project has to be checkable against a single diagr
             INTERNET
 ```
 
-Private keys, personal data, and credentials never leave the Identity Vault directly — the Identity Firewall is the only gate between the vault and the internet, and everything that crosses that gate is the result of an explicit, logged authorization (see the Privacy Ledger in `docs/privacy-model.md`, sibling doc). Any future diagram in this project that introduces a new boundary (a sync mechanism, a recovery device, an SDK call to a website) should be held to the same standard: state explicitly what data, if any, crosses it, and why that is the minimum necessary.
+Private keys, personal data, and credentials never leave the FormMask directly — FormMask is the only gate between the vault and the internet, and everything that crosses that gate is the result of an explicit, logged authorization (see the Privacy Ledger in `docs/privacy-model.md`, sibling doc). Any future diagram in this project that introduces a new boundary (a sync mechanism, a recovery device, an SDK call to a website) should be held to the same standard: state explicitly what data, if any, crosses it, and why that is the minimum necessary.
 
-Note that this boundary protects *identity and account data*, not the network layer. IP address, browser fingerprint, DNS queries, and general network traffic sit outside this diagram entirely and are explicitly **not** something the Identity Firewall claims to protect — see `docs/threat-model.md` and `docs/privacy-model.md` (sibling docs) for the "what we protect vs. what we don't" boundary and the recommended complementary tools (VPN/Tor/hardened browser) that address the network and device layers this project deliberately stays out of.
+Note that this boundary protects *identity and account data*, not the network layer. IP address, browser fingerprint, DNS queries, and general network traffic sit outside this diagram entirely and are explicitly **not** something FormMask claims to protect — see `docs/threat-model.md` and `docs/privacy-model.md` (sibling docs) for the "what we protect vs. what we don't" boundary and the recommended complementary tools (VPN/Tor/hardened browser) that address the network and device layers this project deliberately stays out of.
 
 ## Architectural evolution path
 
@@ -134,7 +134,7 @@ The system is designed to deliver value at every stage rather than requiring the
 Current Internet
       │
       ▼
-Identity Firewall
+FormMask
       │
       ▼
 Local Identity Vault
@@ -160,7 +160,7 @@ Ecosystem
 
 Each stage is a superset of the previous one's guarantees:
 
-1. **Identity Firewall** works on today's web, with zero cooperation from sites — it intercepts forms on ordinary login/signup pages. See [browser-architecture.md](browser-architecture.md) for the "legacy web compatibility" pipeline that makes this possible.
+1. **FormMask** works on today's web, with zero cooperation from sites — it intercepts forms on ordinary login/signup pages. See [browser-architecture.md](browser-architecture.md) for the "legacy web compatibility" pipeline that makes this possible.
 2. **Local Identity Vault** gives that firewall a durable, encrypted, per-service identity model instead of ad hoc form-filling. See [identity-model.md](identity-model.md) and [data-model.md](data-model.md).
 3. **Biometric Authorization** adds a local unlock mechanism gating sensitive disclosures — never sending biometric data anywhere (`docs/biometric-model.md`, sibling doc).
 4. **Private Identity** and **Selective Disclosure** introduce claim-based, minimal-disclosure proofs (e.g., "age over 18" without a birth date) building on standards like SD-JWT.

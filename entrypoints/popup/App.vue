@@ -3,7 +3,7 @@
 // stores/session.store.ts. M4 adds the Vault section's three real states
 // (setup/locked/unlocked), backed by stores/vault.store.ts. Phase 3 M4/M5
 // add the "Pending request" section below, backed by
-// stores/firewall.store.ts -- the Identity Firewall's approval UI. Phase 4
+// stores/firewall.store.ts -- FormMask's approval UI. Phase 4
 // M5 adds "What this site knows about you", backed by
 // stores/privacyLedger.store.ts. Phase 5 M1 added "Personal data" here,
 // backed by stores/personalData.store.ts -- relocated to the Options page
@@ -437,7 +437,7 @@ async function submitUnlockPassphrase() {
 
     <div class="flex items-center justify-between">
       <h1 class="flex items-center gap-1.5 font-heading text-base font-bold text-if-navy">
-        <BrandMark class="h-6 w-6" /> <span>Identity <span class="text-if-blue">Firewall</span></span>
+        <BrandMark class="h-6 w-6" /> <span class="text-if-blue">FormMask</span>
       </h1>
       <div class="flex items-center gap-1">
         <UiTooltip v-slot="{ id }" text="Open Dashboard" align="end">

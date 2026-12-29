@@ -1,4 +1,4 @@
-# Product Vision — Identity Vault / Identity Firewall
+# Product Vision — FormMask
 
 ## What this is
 
@@ -232,7 +232,7 @@ Result: **73% less personal data shared.**
 
 ---
 
-## 8. The Identity Firewall consent flow
+## 8. The FormMask consent flow
 
 This is the interaction model at the heart of the product, and it is implemented. The extension detects the forms on a page and shows exactly what's being asked for, distinguishing required from optional fields. It does not intercept network requests; it reads the page's form fields and fills them. The mockup below is a design sketch. The built popup lists each detected field with a response dropdown and has a "Deny optional fields" button under "More options", and only classifies the six stored personal-data fields (name, email, phone, national ID, address, birth date):
 

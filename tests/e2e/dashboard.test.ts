@@ -25,7 +25,7 @@ test('the Options page opens with the tab strip and defaults to "Who knows what 
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
 
-  await expect(options.getByRole('heading', { name: 'Identity Firewall' })).toBeVisible();
+  await expect(options.getByRole('heading', { name: 'FormMask' })).toBeVisible();
   await expect(options.getByRole('heading', { name: 'Vault not set up' })).toBeVisible();
 });
 

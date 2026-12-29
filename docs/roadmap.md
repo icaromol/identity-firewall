@@ -15,7 +15,7 @@ The week numbers in this document are the original brainstorm's own rough planni
 | 0. Architecture & technical research | 1–2 | 2 weeks |
 | 1. Extension foundation | 3–4 | 2 weeks |
 | 2. Local Identity Vault | 5–7 | 3 weeks |
-| 3. Identity Firewall | 8–11 | 4 weeks |
+| 3. FormMask | 8–11 | 4 weeks |
 | 4. Privacy Ledger + Policy Engine | 12–14 | 3 weeks |
 | 5. Vault Completion | 15–16 | 2 weeks |
 | 6. Extension Dashboard | 17–18 | 2 weeks |
@@ -97,7 +97,7 @@ Root Identity
  ↓
 Service Identity
  ↓
-Identity Firewall
+FormMask
  ↓
 Policy Engine
  ↓
@@ -168,7 +168,7 @@ No proprietary server involved.
 
 ---
 
-## Phase 3 — Identity Firewall ✅ Complete
+## Phase 3 — FormMask ✅ Complete
 
 **Weeks 8–11**
 
@@ -184,7 +184,7 @@ No proprietary server involved.
 
 ### Deliverable
 
-The first working version of the **Identity Firewall**:
+The first working version of the **FormMask**:
 
 ```text
 Site
@@ -636,7 +636,7 @@ It needs its own ADR and threat model update before any code.
 CURRENT INTERNET
       │
       ▼
-Identity Firewall
+FormMask
       │
       ▼
 Local Identity Vault

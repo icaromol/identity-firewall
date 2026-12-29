@@ -118,7 +118,7 @@ export async function computeAutoApply(
   // comment) -- adding a log() side effect there would be a design
   // regression nobody asked for.
   for (const r of resolved) {
-    log('debug', 'Identity Firewall: policy resolved a field (auto-apply path)', {
+    log('debug', 'FormMask: policy resolved a field (auto-apply path)', {
       origin,
       fieldType: r.field.fieldType,
       action: r.action,

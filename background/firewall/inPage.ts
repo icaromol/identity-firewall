@@ -173,7 +173,7 @@ export async function handleInPageFill(
     customFields,
     personas,
   );
-  log('info', 'Identity Firewall: filled a field from the button beside it', {
+  log('info', 'FormMask: filled a field from the button beside it', {
     origin,
     formIndex: form.formIndex,
     responseType: choice,

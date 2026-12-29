@@ -5,7 +5,7 @@ SimpleLogin.
 
 ## Name
 
-Identity Firewall
+FormMask
 
 17 characters. Limit: 75 (Chrome), 50 (AMO). Comes from `public/_locales/en/messages.json`.
 
@@ -32,7 +32,7 @@ Choose what each website gets from you: your real data, a generated value, an id
 ## Description: Chrome Web Store (plain text)
 
 ```text
-Many signup forms ask for more than they need. Identity Firewall lets you answer each field on your own terms: send your real value, send a generated one that stays the same for that site, send the made-up data of an identity you created, or send nothing.
+Many signup forms ask for more than they need. FormMask lets you answer each field on your own terms: send your real value, send a generated one that stays the same for that site, send the made-up data of an identity you created, or send nothing.
 
 What you can do
 

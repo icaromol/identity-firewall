@@ -1,6 +1,6 @@
 # Privacy Model
 
-This document describes what the Identity Firewall actually does with a site's data request: how it detects and classifies fields, what the user can choose to hand over, how that choice is remembered so the user isn't asked the same question twice, and — just as important — what this system does **not** do. It is the *what is disclosed, to whom, under what policy* companion to [security-model.md](security-model.md) (*how* it's technically secured) and [threat-model.md](threat-model.md) (*which attacker* each control answers).
+This document describes what FormMask actually does with a site's data request: how it detects and classifies fields, what the user can choose to hand over, how that choice is remembered so the user isn't asked the same question twice, and — just as important — what this system does **not** do. It is the *what is disclosed, to whom, under what policy* companion to [security-model.md](security-model.md) (*how* it's technically secured) and [threat-model.md](threat-model.md) (*which attacker* each control answers).
 
 Sections below mix what is built with what is designed but not built yet. Each one says which is which, and anything labelled **Planned** does not exist in the code today. For the current phase status see [roadmap.md](roadmap.md).
 
@@ -8,7 +8,7 @@ The philosophy behind everything below fits in one sentence:
 
 > **The site does not decide which data you hand over. You do.**
 
-## The Identity Firewall consent flow
+## The FormMask consent flow
 
 When a site asks for data — via a registration form, a login form, or (later) a native API request — the flow is:
 
@@ -23,7 +23,7 @@ Classifies (field type + apparent requirement)
  ↓
 Policy Engine (checks standing rules)
  ↓
-Identity Firewall (surfaces anything outside policy)
+FormMask (surfaces anything outside policy)
  ↓
 User
  ↓
@@ -245,7 +245,7 @@ A user can in principle set rules per site, e.g. *"this shopping site may receiv
 ```text
 Site
  ↓
-Identity Firewall
+FormMask
  ↓
 Policies
  ↓
@@ -292,7 +292,7 @@ Scope: identity.financial
 
 This is the single most important thing to be honest about, and it is stated here as plainly as possible:
 
-> **Identity Firewall protects account and identity data. It does not make the user anonymous.**
+> **FormMask protects account and identity data. It does not make the user anonymous.**
 
 Depending on the site and connection, the following remain visible regardless of anything this product does:
 
@@ -312,7 +312,7 @@ In short: **Identity Privacy ≠ Network Privacy ≠ Browser Privacy.** These ar
 
 ### The Privacy Stack
 
-Identity Firewall is one layer in a stack, not a replacement for the other layers:
+FormMask is one layer in a stack, not a replacement for the other layers:
 
 ```text
                     INTERNET

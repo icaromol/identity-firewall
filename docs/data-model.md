@@ -64,7 +64,7 @@ When a site requests a given field, the vault can respond in one of four ways:
 | **Synthetic** | A plausible but fabricated value | Name → `João Silva` |
 | **Deny** | Nothing is sent | Phone → *not sent* |
 
-**Caveat that must hold everywhere this model is applied:** synthetic values must never be used where a real value is legally or functionally required. This specifically includes banking, government, healthcare, insurance, payments, contracts, and official-ID contexts. Feeding a fabricated CPF or name into a financial or government system is not a privacy feature — it's a way to break the user's own account or run afoul of a legal requirement. Testing your own application with made-up data is not such a case. For sites the user has marked as safe mode, the Identity Firewall asks for every field instead of resolving anything automatically. It does not detect such sites by itself; see `docs/privacy-model.md` for how safe mode works today.
+**Caveat that must hold everywhere this model is applied:** synthetic values must never be used where a real value is legally or functionally required. This specifically includes banking, government, healthcare, insurance, payments, contracts, and official-ID contexts. Feeding a fabricated CPF or name into a financial or government system is not a privacy feature — it's a way to break the user's own account or run afoul of a legal requirement. Testing your own application with made-up data is not such a case. For sites the user has marked as safe mode, FormMask asks for every field instead of resolving anything automatically. It does not detect such sites by itself; see `docs/privacy-model.md` for how safe mode works today.
 
 ## "Optional" is not ground truth
 

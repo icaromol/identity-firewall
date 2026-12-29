@@ -96,7 +96,7 @@ function computeFieldAnswers(
       // per-field policy log: this is the popup-preview path's equivalent
       // of that same resolvePolicy call site, kept out of resolvePolicy
       // itself for the same purity reason.
-      log('debug', 'Identity Firewall: policy resolved a field (popup path)', {
+      log('debug', 'FormMask: policy resolved a field (popup path)', {
         origin,
         fieldType: field.fieldType,
         action: resolved,
@@ -203,7 +203,7 @@ export async function handleSubmitFieldDecisions(
   if (!detected) {
     throw new Error(`No pending request found for origin "${origin}", formIndex ${formIndex}`);
   }
-  log('info', 'Identity Firewall: firewall processing submitted field decisions', {
+  log('info', 'FormMask: firewall processing submitted field decisions', {
     origin,
     formIndex,
     fieldCount: detected.fields.length,
@@ -253,7 +253,7 @@ export async function handleSubmitFieldDecisions(
     customFields,
     personas,
   );
-  log('info', 'Identity Firewall: firewall applied field decisions', {
+  log('info', 'FormMask: firewall applied field decisions', {
     origin,
     formIndex,
     disclosedCount: Object.keys(disclosedFields).length,
@@ -303,7 +303,7 @@ export async function planFills(
       }
       const value = customFieldValue(field.options, custom.value);
       // Never the label or the value: this log is a plain exported file (ADR-019).
-      log('debug', 'Identity Firewall: firewall resolved a custom field decision', {
+      log('debug', 'FormMask: firewall resolved a custom field decision', {
         origin,
         responseType,
         disclosed: value !== null,
@@ -353,7 +353,7 @@ export async function planFills(
         own.salt,
       );
       // Never the value, nor the identity's name: see the log call below.
-      log('debug', 'Identity Firewall: firewall resolved a field decision', {
+      log('debug', 'FormMask: firewall resolved a field decision', {
         origin,
         fieldType: field.fieldType,
         responseType,
@@ -400,7 +400,7 @@ export async function planFills(
           throw new VaultLockedError();
         }
         aliasError = err instanceof Error ? err.message : String(err);
-        log('error', 'Identity Firewall: firewall could not get an alias', {
+        log('error', 'FormMask: firewall could not get an alias', {
           origin,
           error: aliasError,
         });
@@ -413,7 +413,7 @@ export async function planFills(
     // PersonalData/synthetic value here would leak it into that file. Only
     // ever log the DECISION (fieldType + responseType + whether anything
     // was disclosed), never the VALUE.
-    log('debug', 'Identity Firewall: firewall resolved a field decision', {
+    log('debug', 'FormMask: firewall resolved a field decision', {
       origin,
       fieldType: field.fieldType,
       responseType,

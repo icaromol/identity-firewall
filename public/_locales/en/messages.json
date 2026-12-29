@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Identity Firewall"
+    "message": "FormMask"
   },
   "extensionDescription": {
     "message": "Decide what each website gets to know about you: real, generated or nothing, field by field. Local encrypted vault."

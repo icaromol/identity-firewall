@@ -17,10 +17,10 @@ const data = async (path, type) =>
 const gabarito = await data('assets/fonts/gabarito-700.woff2', 'font/woff2');
 const jakarta = await data('assets/fonts/plus-jakarta-sans-500.woff2', 'font/woff2');
 const logo = await data(
-  'brand/horizontal-1line/identity-firewall-horizontal-1line-color-light.svg',
+  'brand/horizontal-1line/formmask-horizontal-1line-blue.svg',
   'image/svg+xml',
 );
-const markSvg = await readFile('brand/icon/identity-firewall-icon-color-light.svg', 'utf8');
+const markSvg = await readFile('brand/icon/formmask-icon-blue.svg', 'utf8');
 const mark = `data:image/svg+xml;base64,${Buffer.from(markSvg).toString('base64')}`;
 
 const NAVY = '#141f4d';
@@ -111,7 +111,7 @@ const smallTile = base(
   280,
   `
   <img class="abs" src="${mark}" style="left:24px;top:24px;height:44px">
-  <p class="abs" style="left:82px;top:30px;font-family:Gabarito;font-size:26px;line-height:32px">Identity <span style="color:${BLUE}">Firewall</span></p>
+  <p class="abs" style="left:82px;top:30px;font-family:Gabarito;font-size:26px;line-height:32px;color:${BLUE}">FormMask</p>
   <h1 class="abs" style="left:24px;top:94px;font-size:42px;line-height:47px">You choose what<br>each site gets</h1>
   <div class="abs" style="left:0;top:214px;width:440px;height:66px;background:${NAVY}"></div>
   ${bricks(0, 222, 440, 4, 46, 11, 4, BLUE)}`,
@@ -150,7 +150,7 @@ try {
   // The square around the drawing, not the SVG's own canvas, which has its own padding.
   await page.setContent(markSvg);
   const art = await page.evaluate(() => {
-    const { x, y, width, height } = document.querySelector('svg > g').getBoundingClientRect();
+    const { x, y, width, height } = document.querySelector('svg > path').getBoundingClientRect();
     return { x, y, width, height };
   });
   const side = Math.max(art.width, art.height) / ART_SHARE;

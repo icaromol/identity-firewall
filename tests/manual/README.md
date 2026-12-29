@@ -26,7 +26,7 @@ linking to everything below.
 | Port | Page | What it exercises |
 |---:|---|---|
 | 5300 | `index.html` | Links to every page below. |
-| 5301 | `signup.html` | All six `PersonalData` field types, a required/optional mix, and `autocomplete="new-password"` — should classify as a **signup** form. Submitting should trigger both the Identity Firewall approval flow and the "Save this login?" credential-capture prompt. |
+| 5301 | `signup.html` | All six `PersonalData` field types, a required/optional mix, and `autocomplete="new-password"` — should classify as a **signup** form. Submitting should trigger both the FormMask approval flow and the "Save this login?" credential-capture prompt. |
 | 5302 | `login.html` | `autocomplete="current-password"` — should classify as a **login**, not a signup. Use this to test capturing an existing login on submit, and the "Saved logins" Fill action once a credential has been saved here. |
 | 5303 | `optional-fields.html` | No password field at all — pure `PersonalData` disclosure. Only email is required. Tests the per-field approval matrix (Real/Alias/Synthetic/Deny), the "Deny optional" button, and the Policy Engine's automatic apply once policies exist. |
 | 5304 | `sensitive-site.html` | A "bank"-shaped form including `nationalId` (its real value is never filled automatically — see `docs/adr/ADR-032-fake-national-id.md`). Use this to test the "Safe mode" toggle overriding any stored policy. |

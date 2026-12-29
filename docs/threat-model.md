@@ -1,6 +1,6 @@
 # Threat Model
 
-Identity Firewall is built around a simple discipline: name the attacker before designing the mitigation. This document enumerates the attackers the project explicitly defends against, states plainly where a mitigation stops, and gives the checklist every security-relevant design decision should be able to answer.
+FormMask is built around a simple discipline: name the attacker before designing the mitigation. This document enumerates the attackers the project explicitly defends against, states plainly where a mitigation stops, and gives the checklist every security-relevant design decision should be able to answer.
 
 It complements [security-model.md](security-model.md) (how things are technically secured — cryptography, authentication mechanisms, attack-surface minimization) and [privacy-model.md](privacy-model.md) (what data is disclosed to whom, under what policy). This document owns the *who* and *against what* — attacker by attacker.
 
@@ -13,14 +13,14 @@ Before enumerating attackers, the architecture needs an explicit boundary: what 
 │          DEVICE             │
 │                             │
 │  ┌───────────────────────┐  │
-│  │      IDENTITY VAULT   │  │
+│  │      FORMMASK   │  │
 │  │                       │  │
 │  │ Private Keys          │  │
 │  │ Personal Data         │  │
 │  │ Credentials           │  │
 │  └───────────┬───────────┘  │
 │              │              │
-│       Identity Firewall     │
+│       FormMask     │
 │              │              │
 └──────────────┼──────────────┘
                │
@@ -28,7 +28,7 @@ Before enumerating attackers, the architecture needs an explicit boundary: what 
             INTERNET
 ```
 
-Everything inside the device boundary — the Identity Vault's private keys, personal data, and credentials — is trusted. The Identity Firewall is the single choke point at the edge of that boundary. Every place a line crosses from the device outward needs an explicit answer to one question:
+Everything inside the device boundary — the FormMask's private keys, personal data, and credentials — is trusted. FormMask is the single choke point at the edge of that boundary. Every place a line crosses from the device outward needs an explicit answer to one question:
 
 > **What data crosses this boundary?**
 
@@ -44,7 +44,7 @@ The product is built around real, named threats rather than a generic "be secure
 
 **Must not obtain:** Any field the user has not explicitly authorized, especially fields flagged optional.
 
-**Mitigation:** The **Identity Firewall** — it detects what a site is requesting, classifies each field, blocks apparently-optional fields by default, and requires explicit approval for the rest. See [privacy-model.md](privacy-model.md) for the full consent flow and field classification.
+**Mitigation:** The **FormMask** — it detects what a site is requesting, classifies each field, blocks apparently-optional fields by default, and requires explicit approval for the rest. See [privacy-model.md](privacy-model.md) for the full consent flow and field classification.
 
 ### Attacker B — Compromised legitimate site
 
@@ -101,7 +101,7 @@ The Vault must remain encrypted at rest such that physical possession of the dev
 
 ### Attacker E — Vulnerability in our own product
 
-**Behavior:** The Identity Firewall's own software has a bug or vulnerability — this is treated as a certainty to design around, not a hypothetical.
+**Behavior:** FormMask's own software has a bug or vulnerability — this is treated as a certainty to design around, not a hypothetical.
 
 **Assumption:** Our software can have vulnerabilities.
 

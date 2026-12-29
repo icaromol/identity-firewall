@@ -39,7 +39,7 @@ const FORM_PAGE = `<!doctype html><body style="margin:0">
 const PAGES = {
   '/form': FORM_PAGE,
   '/define': `<!doctype html><script>
-    customElements.define('identity-firewall', class extends HTMLElement {
+    customElements.define('form-mask', class extends HTMLElement {
       constructor() {
         super();
         document.documentElement.dataset.reached = String(!!this.attachInternals().shadowRoot);

@@ -91,7 +91,7 @@ async function createPasskey(
   const credential = (await navigator.credentials.create({
     publicKey: {
       challenge: randomChallenge(),
-      rp: { name: 'Identity Firewall' },
+      rp: { name: 'FormMask' },
       user: { id: randomChallenge(), name: 'vault-unlock', displayName: 'Vault Unlock' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
       excludeCredentials: toCredentialDescriptors(excludeCredentialIds),
@@ -131,7 +131,7 @@ export async function parseAndValidateBundleFile(file: File): Promise<VaultBacku
   }
   const result = VaultBackupBundleSchema.safeParse(parsed);
   if (!result.success) {
-    throw new Error("That file doesn't look like an Identity Firewall backup.");
+    throw new Error("That file doesn't look like a FormMask backup.");
   }
   return result.data;
 }
@@ -143,7 +143,7 @@ function downloadBackupBundle(bundle: VaultBackupBundle): void {
   try {
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `identity-firewall-backup-${Date.now()}.json`;
+    anchor.download = `formmask-backup-${Date.now()}.json`;
     anchor.click();
   } finally {
     URL.revokeObjectURL(url);

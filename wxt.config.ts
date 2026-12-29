@@ -59,7 +59,7 @@ export default defineConfig({
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
-          id: 'identity-firewall@icaromol.github.io',
+          id: 'formmask@icaromol.github.io',
           strict_min_version: '140.0',
           data_collection_permissions: {
             required: ['none'],

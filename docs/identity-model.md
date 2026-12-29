@@ -1,6 +1,6 @@
 # Identity Model
 
-This document defines what an "identity" means in Identity Firewall: how a single Root Identity produces many unlinkable Service Identities, what each of those actually holds, and where the boundaries of that isolation are honestly drawn. For where this fits in the overall system, see [architecture.md](architecture.md); for the concrete data it holds, see [data-model.md](data-model.md).
+This document defines what an "identity" means in FormMask: how a single Root Identity produces many unlinkable Service Identities, what each of those actually holds, and where the boundaries of that isolation are honestly drawn. For where this fits in the overall system, see [architecture.md](architecture.md); for the concrete data it holds, see [data-model.md](data-model.md).
 
 ## Root Identity → Service Identity derivation
 
@@ -95,11 +95,11 @@ A site does not get to freely decide what data it receives just because it asks.
 2. The vault asks the user to authorize that specific request.
 3. If the request is for something sensitive (e.g. a national ID/CPF), the user gets an explicit warning before deciding, rather than a silent auto-fill.
 
-This is the same mechanism described in more detail as the Identity Firewall's consent flow and the Policy Engine's default rules — see `docs/privacy-model.md` (sibling doc) for the full policy behavior and the Privacy Ledger that records what was actually disclosed per site. This document's concern is narrower: identity is the substrate those policies operate over, and that substrate is structured so that per-field consent is even possible in the first place (i.e., data is tagged by field and by service identity, not lumped into one undifferentiated profile).
+This is the same mechanism described in more detail as FormMask's consent flow and the Policy Engine's default rules — see `docs/privacy-model.md` (sibling doc) for the full policy behavior and the Privacy Ledger that records what was actually disclosed per site. This document's concern is narrower: identity is the substrate those policies operate over, and that substrate is structured so that per-field consent is even possible in the first place (i.e., data is tagged by field and by service identity, not lumped into one undifferentiated profile).
 
 ## Identity isolation is not anonymity
 
-Identity Firewall solves **identity isolation** — distinct, non-correlatable credentials and identifiers per site. It deliberately does **not** claim to solve **full anonymity**.
+FormMask solves **identity isolation** — distinct, non-correlatable credentials and identifiers per site. It deliberately does **not** claim to solve **full anonymity**.
 
 Even with perfectly isolated per-site identities, an attacker can still attempt to correlate a user's identities across sites through channels this model doesn't touch:
 

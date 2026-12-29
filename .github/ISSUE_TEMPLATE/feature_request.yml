@@ -20,7 +20,7 @@ body:
     id: proposal
     attributes:
       label: Proposed behavior
-      description: What should Identity Firewall do?
+      description: What should FormMask do?
     validations:
       required: true
   - type: textarea
