@@ -193,7 +193,7 @@ test('the MiniSearch license ships with the site', () => {
   assert.match(html('/search/'), /href="\/minisearch-license\.txt"/);
 });
 
-test('the theme follows the system until the visitor picks one', () => {
+test('the theme button starts on auto and the patterns match the brand files', () => {
   for (const [route, lang] of Object.entries(pages)) {
     const [button] = html(route).match(/<button class="theme"[^>]*>/);
     assert.match(button, /data-mode="auto"/, route);
