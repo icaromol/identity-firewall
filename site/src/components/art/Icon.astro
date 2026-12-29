@@ -1,13 +1,13 @@
 ---
 // 48px icons: rounded navy strokes over a blue or light-blue shape.
 const icons = {
-  what: '<path class="sky" d="M24 16C19 11 10 10 4 13c1 12 7 22 15 21 3-1 3-5 5-5s2 4 5 5c8 1 14-9 15-21-6-3-15-2-20 3z"/><path class="line" d="M24 16C19 11 10 10 4 13c1 12 7 22 15 21 3-1 3-5 5-5s2 4 5 5c8 1 14-9 15-21-6-3-15-2-20 3zM11 23q4-6 8 0M29 23q4-6 8 0"/>',
-  how: '<rect class="blue" x="6" y="30" width="11" height="11" rx="3"/><rect class="blue" x="19" y="19" width="11" height="22" rx="3"/><rect class="blue" x="32" y="7" width="11" height="34" rx="3"/>',
+  what: '<path class="sky" d="M24 4l17 7v12c0 11-7 18-17 21C14 41 7 34 7 23V11z"/><path class="line" d="M24 4l17 7v12c0 11-7 18-17 21C14 41 7 34 7 23V11zM15 21q3-4 6 0M27 21q3-4 6 0"/>',
+  how: '<path class="blue" d="M10 28l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="blue" d="M24 18l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="blue" d="M38 6l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/>',
   shots: '<rect class="sky" x="5" y="8" width="38" height="32" rx="7"/><path class="line" d="M5 18h38M12 27h14M12 33h22"/>',
   install: '<rect class="sky" x="6" y="30" width="36" height="12" rx="5"/><path class="line" d="M24 6v24m-9-9l9 10 9-10"/>',
   limits: '<path class="sky" d="M24 5l21 37H3z"/><path class="line" d="M24 19v10M24 36v.5"/>',
   choose: '<rect class="sky" x="5" y="10" width="38" height="12" rx="6"/><rect class="sky" x="5" y="28" width="38" height="12" rx="6"/><circle class="blue" cx="35" cy="16" r="8"/><circle class="blue" cx="13" cy="34" r="8"/>',
-  vault: '<rect class="blue" x="5" y="7" width="23" height="10" rx="3"/><rect class="blue" x="32" y="7" width="11" height="10" rx="3"/><rect class="blue" x="5" y="21" width="11" height="10" rx="3"/><rect class="blue" x="20" y="21" width="23" height="10" rx="3"/><rect class="blue" x="5" y="35" width="23" height="8" rx="3"/><rect class="blue" x="32" y="35" width="11" height="8" rx="3"/>',
+  vault: '<path class="blue" d="M10 6l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="sky" d="M24 6l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="blue" d="M38 6l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="sky" d="M17 25l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="blue" d="M31 25l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/>',
   offline: '<path class="sky" d="M13 37a9 9 0 0 1-1-18c3-14 22-14 25-1a10 10 0 0 1-1 19z"/><path class="line" d="M8 8l32 34"/>',
   rules: '<path class="line" d="M7 14h34M7 25h34M7 36h34"/><circle class="blue" cx="31" cy="14" r="6"/><circle class="blue" cx="16" cy="25" r="6"/><circle class="blue" cx="27" cy="36" r="6"/>',
   safe: '<path class="sky" d="M24 4l17 7v12c0 11-7 18-17 21C14 41 7 34 7 23V11z"/><path class="line" d="M16 24l6 6 11-12"/>',
@@ -20,7 +20,7 @@ const icons = {
   guess: '<circle class="sky" cx="21" cy="21" r="16"/><path class="line" d="M33 33l10 10M16 17c1-7 12-6 10 1-1 3-5 3-5 7M21 31v.5"/>',
   gap: '<path class="sky" d="M24 4l17 7v12c0 11-7 18-17 21C14 41 7 34 7 23V11z"/><path class="line dash" d="M24 13v23"/>',
   plain: '<rect class="sky" x="9" y="21" width="30" height="22" rx="7"/><path class="line" d="M15 21v-6c0-12 18-13 18-1M24 29v6"/>',
-  missing: '<rect class="blue" x="4" y="11" width="23" height="12" rx="4"/><rect class="blue" x="31" y="11" width="13" height="12" rx="4"/><rect class="blue" x="4" y="27" width="13" height="12" rx="4"/><rect class="line dash" x="22" y="27" width="21" height="11" rx="4"/>',
+  missing: '<path class="blue" d="M11 8l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="blue" d="M37 8l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="blue" d="M11 28l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/><path class="line dash" d="M37 28l6 2.5v4c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8v-4z"/>',
   window: '<rect class="sky" x="4" y="8" width="40" height="32" rx="8"/><path class="line" d="M4 18h40M17 29l5 5 10-10"/>',
 } as const;
 

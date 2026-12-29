@@ -3,7 +3,6 @@ import '@fontsource/gabarito/latin-400.css';
 import '@fontsource/gabarito/latin-600.css';
 import '@fontsource/gabarito/latin-800.css';
 import '../styles/site.css';
-import Divider from '../components/art/Divider.astro';
 import { REPO, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -31,6 +30,7 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <script is:inline src="/theme.js"></script>
     <title>{title}</title>
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} />
@@ -69,10 +69,8 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
     <a class="skip" href="#content">{t.skip}</a>
     <header class="wrap top">
       <a class="brand" href={home}>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="/logo-dark.svg" />
-          <img src="/logo-light.svg" alt="FormMask" width="226" height="44" />
-        </picture>
+        <img class="on-light" src="/logo-light.svg" alt="FormMask" width="226" height="44" />
+        <img class="on-dark" src="/logo-dark.svg" alt="FormMask" width="226" height="44" />
       </a>
       <nav aria-label={t.navLabel}>
         <ul>
@@ -103,14 +101,23 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
               {ui[other].name}
             </a>
           </li>
+          <li>
+            <button class="theme" type="button" data-mode="auto" data-label={t.theme[0]} data-auto={t.theme[1]} data-light={t.theme[2]} data-dark={t.theme[3]} hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <g class="i-auto"><circle cx="12" cy="12" r="8" /><path class="half" d="M12 4a8 8 0 0 1 0 16z" /></g>
+                <g class="i-light"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></g>
+                <path class="i-dark" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+              </svg>
+            </button>
+          </li>
         </ul>
       </nav>
     </header>
     <main id="content">
       <slot />
     </main>
+    <div class="pattern"></div>
     <footer class="wrap">
-      <Divider />
       <p>{t.footer}</p>
       <p>
         <a href={`${REPO}/blob/main/LICENSE`}>AGPL-3.0</a>{' · '}
