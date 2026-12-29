@@ -127,7 +127,7 @@ export async function exportVaultBackup(backupPassphrase: string): Promise<Vault
   const { iv, ciphertext } = await encryptBlob(key, plaintext);
 
   return {
-    formatVersion: 1,
+    formatVersion: 2,
     kdf: 'argon2id',
     kdfParams: DEFAULT_ARGON2_PARAMS,
     argon2SaltB64: bytesToBase64(argon2Salt),

@@ -71,7 +71,7 @@ function fixtureCredential(options: { id?: string; prfResultsFirst?: ArrayBuffer
 
 function fixtureBundle() {
   return {
-    formatVersion: 1 as const,
+    formatVersion: 2 as const,
     kdf: 'argon2id' as const,
     kdfParams: { t: 2, m: 19456, p: 1 },
     argon2SaltB64: 'c2FsdA',
@@ -435,6 +435,22 @@ describe('useVaultStore', () => {
       await store.restoreWithPassphrase(file, 'backup-passphrase-1234', 'a new passphrase');
 
       expect(store.status).toBe('error');
+      expect(sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('refuses a backup of the earlier format as incompatible without sending any message', async () => {
+      const sendMessage = vi.spyOn(fakeBrowser.runtime, 'sendMessage');
+      const store = useVaultStore();
+      const file = new File(
+        [JSON.stringify({ ...fixtureBundle(), formatVersion: 1 })],
+        'backup.json',
+      );
+
+      await store.restoreWithPassphrase(file, 'backup passphrase', 'a new passphrase');
+
+      expect(store.error).toBe(
+        'That backup was made by an earlier version of FormMask and is not compatible with this one.',
+      );
       expect(sendMessage).not.toHaveBeenCalled();
     });
 

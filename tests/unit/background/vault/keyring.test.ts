@@ -106,7 +106,7 @@ describe('keyring', () => {
 
   it('reports a vault from before the keyring as outdated instead of a wrong passphrase', async () => {
     expect(await isVaultFormatOutdated()).toBe(false);
-    await fakeBrowser.storage.local.remove('if_vault_keyring_v1');
+    await fakeBrowser.storage.local.remove('if_vault_keyring_v2');
     await lockVault();
 
     expect(await isVaultFormatOutdated()).toBe(true);

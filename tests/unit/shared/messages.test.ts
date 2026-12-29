@@ -280,7 +280,7 @@ describe('credential messages', () => {
 
 describe('backup messages', () => {
   const validBundle = {
-    formatVersion: 1,
+    formatVersion: 2,
     kdf: 'argon2id',
     kdfParams: { t: 3, m: 65536, p: 1 },
     argon2SaltB64: 'c2FsdA',
@@ -321,6 +321,11 @@ describe('backup messages', () => {
     expect(result.success).toBe(false);
   });
 
+  it('rejects a bundle of the earlier format version', () => {
+    const result = VaultBackupBundleSchema.safeParse({ ...validBundle, formatVersion: 1 });
+    expect(result.success).toBe(false);
+  });
+
   it('rejects a bundle with a kdf other than argon2id', () => {
     const result = VaultBackupBundleSchema.safeParse({ ...validBundle, kdf: 'pbkdf2' });
     expect(result.success).toBe(false);
@@ -347,7 +352,7 @@ describe('minimum passphrase length', () => {
   const short = 'a'.repeat(11);
   const enough = 'a'.repeat(12);
   const bundle = {
-    formatVersion: 1,
+    formatVersion: 2,
     kdf: 'argon2id',
     kdfParams: { t: 3, m: 65536, p: 1 },
     argon2SaltB64: 'c2FsdA',

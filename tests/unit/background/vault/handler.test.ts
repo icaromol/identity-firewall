@@ -141,7 +141,7 @@ describe('vault handlers', () => {
       payload: { backupPassphrase: 'backup-passphrase-1234' },
     };
     const bundle = await handleExportVaultBackup(exportMessage);
-    expect(bundle.formatVersion).toBe(1);
+    expect(bundle.formatVersion).toBe(2);
     expect(bundle.kdf).toBe('argon2id');
 
     // A restore onto this SAME already-initialized vault correctly rejects

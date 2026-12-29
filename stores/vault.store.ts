@@ -129,6 +129,11 @@ export async function parseAndValidateBundleFile(file: File): Promise<VaultBacku
   } catch {
     throw new Error('That file is not valid JSON -- is it really a backup file?');
   }
+  if ((parsed as { formatVersion?: unknown } | null)?.formatVersion === 1) {
+    throw new Error(
+      'That backup was made by an earlier version of FormMask and is not compatible with this one.',
+    );
+  }
   const result = VaultBackupBundleSchema.safeParse(parsed);
   if (!result.success) {
     throw new Error("That file doesn't look like a FormMask backup.");
