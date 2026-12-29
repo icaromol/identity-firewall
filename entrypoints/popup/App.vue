@@ -57,6 +57,7 @@ import { CUSTOM_FIELD_ICON, FIELD_ICONS } from '../../components/ui/fieldIcons';
 import NewPassphraseForm from '../../components/ui/NewPassphraseForm.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
 import PassphraseHint from '../../components/ui/PassphraseHint.vue';
+import ThemeButton from '../../components/ui/ThemeButton.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSection from '../../components/ui/UiSection.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
@@ -430,6 +431,7 @@ async function submitUnlockPassphrase() {
         <BrandMark class="h-6 w-6" /> <span class="text-if-blue">FormMask</span>
       </h1>
       <div class="flex items-center gap-1">
+        <ThemeButton />
         <UiTooltip v-slot="{ id }" text="Open Dashboard" align="end">
           <button
             type="button"
@@ -456,7 +458,7 @@ async function submitUnlockPassphrase() {
       </div>
     </div>
 
-    <div class="if-bricks mt-3 opacity-20" aria-hidden="true" />
+    <div class="if-shields mt-2" aria-hidden="true" />
 
     <!-- Hidden once fully unlocked, per the user's own request -- once the
          header icon above is clickable (click it to Lock), there's
