@@ -323,9 +323,10 @@ replaces its password. A site has at most one passkey.
 
 - **Capture:** when you submit a form that has a password field and the extension
   recognizes the login, nothing is saved yet. A notice in the top right corner of the page offers
-  **Save** (**Update** when that username is already saved) and **Discard**, and **saves by itself
-  after 8 seconds** on screen. It follows you to the next page. Press Discard if the site refused
-  the login: it also removes that submit from the record of submitted fields and disables the
+  **Save** and **Discard**, and a new login **saves by itself after 8 seconds** on screen. When
+  that username is already saved with another password, the button is **Update** and the saved
+  password **changes only if you press it**. The notice follows you to the next page. Press
+  Discard if the site refused the login: it also removes that submit from the record of submitted fields and disables the
   e-mail alias made for that sign-up. The popup offers the same Save and Discard. With the vault
   locked nothing is saved: unlock it from the toolbar button and the notice offers **Save** again.
   The captured password is held in the browser's session storage until then. On a form that changes

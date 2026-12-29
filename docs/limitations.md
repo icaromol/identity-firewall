@@ -104,11 +104,10 @@ button, the choice and the field pass the visibility check
 
 ## Saving a login and generating a password
 
-- **A refused login is saved too**, unless you press Discard within the 8 seconds the notice
+- **A refused new login is saved too**, unless you press Discard within the 8 seconds the notice
   counts ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
-- **An Update you do not discard replaces the saved password.** It goes ahead by itself, like
-  Save. The extension keeps no copy of the previous password and there is no undo, so a mistyped
-  password takes the place of the good one.
+- **Pressing Update replaces the saved password.** The extension keeps no copy of the previous one
+  and there is no undo.
 - **A page can send its own form** from a script; what it sends is saved the same way.
 - **The notice may not appear**: a tab closed or moved to a page where extensions do not run saves
   nothing, and two minutes after the submit no new notice appears: only the popup offers the login.

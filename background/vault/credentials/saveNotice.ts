@@ -8,6 +8,7 @@ import type {
   ResolveSaveNoticeMessage,
   ResolveSaveNoticeResponse,
 } from '../../../shared/messages';
+import { isAccount } from '../../../shared/vault-schema';
 import { forgetNewAlias } from '../../alias/newAliases';
 import { updateBadgeForTab } from '../../badge';
 import { log } from '../../logging/handler';
@@ -15,7 +16,7 @@ import { getCachedUnlockKey, vaultIndexExists } from '../storage';
 import { discardPending } from './discardPending';
 import { isSavedAccount } from './isSavedAccount';
 import { clearPendingCredential, findPendingByTab, inCaptureOrder } from './pendingCapture';
-import { saveCredential } from './storage';
+import { getCredentials, saveCredential } from './storage';
 
 // Past this, the capture waits for the popup only.
 export const NOTICE_TTL_MS = 2 * 60_000;
@@ -49,6 +50,19 @@ export async function handleGetSaveNotice(
       // With no vault there is nothing to unlock, or to save into.
       return (await vaultIndexExists()) ? { ...notice, action: 'locked' as const } : null;
     }
+    // Sent while locked, it may turn out to be what is already saved.
+    const credentials = await getCredentials(origin);
+    const same = credentials.some(
+      (c) =>
+        isAccount(c, 'password', pending.identifier) &&
+        'password' in c &&
+        c.password === pending.password,
+    );
+    if (same) {
+      await clearPendingCredential(origin);
+      await updateBadgeForTab(tabId, origin);
+      return null;
+    }
     // A saved account's alias is not this sign-up's to turn off, so it is not announced.
     return (await isSavedAccount(origin, pending.identifier))
       ? { ...notice, alias: false, action: 'update' as const }
@@ -68,6 +82,10 @@ export async function handleResolveSaveNotice(
     const [origin, pending] = found;
     // A Discard is still waiting: only a press on Save may overrule it.
     if (auto && pending.discardAsked) return { done: false, held: true };
+    // A saved password is only replaced by a press on Update.
+    if (auto && decision === 'save' && (await isSavedAccount(origin, pending.identifier))) {
+      return { done: false };
+    }
     let result: ResolveSaveNoticeResponse = { done: true };
     if (decision === 'discard') {
       const discarded = await discardPending(origin, pending);

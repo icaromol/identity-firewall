@@ -143,7 +143,7 @@ test('a password is generated into the password and its visible confirmation', a
   await expect(page.locator('input[name=trap]')).toHaveValue('');
 });
 
-test('nothing is saved on submit; the notice survives the navigation and saves by itself', async ({
+test('nothing is saved on submit; the notice survives the navigation, saves a new login by itself', async ({
   context,
   extensionId,
 }) => {
@@ -167,6 +167,10 @@ test('nothing is saved on submit; the notice survives the navigation and saves b
   await page.goto(site.origin);
   await signUp(page, 'ana@example.com', 'second-password');
   await expect.poll(() => accessibleNames(page)).toContain('Update');
+  // Longer than the countdown: a saved password waits for the press.
+  await page.waitForTimeout(10_000);
+  expect(await saved(popup)).toMatchObject([{ password: 'first-password' }]);
+  await page.screenshot({ path: test.info().outputPath('update.png') });
   await answer(page, 0);
   await expect
     .poll(() => saved(popup))

@@ -15,7 +15,9 @@ lock its owner out.
 
 1. **Nothing is saved on submit.** The captured login stays in session memory. A notice in the top
    right corner of the tab that sent it offers **Save** (or **Update**, when that username is
-   already saved) and **Discard**, and saves by itself after 8 seconds on screen. It is shown on
+   already saved) and **Discard**. A new login saves by itself after 8 seconds on screen; an
+   Update never does, and needs the press: a code or card field taken for a password would
+   otherwise replace the good one with no undo. It is shown on
    the page that follows the submit, or on the same page when it does not navigate. It first
    appears within two minutes of the submit; past that only the popup has the login. A notice
    already on screen has no time limit: one waiting on a locked vault can still save after the
@@ -50,8 +52,7 @@ lock its owner out.
 
 Residual risks, accepted:
 
-- A login the site refused is saved too, and an **Update** replaces the saved password, unless the
-  user presses Discard within the 8 seconds.
+- A new login the site refused is saved too, unless the user presses Discard within the 8 seconds.
 - A page can send its own form from a script, and what it sends is saved the same way.
 - A tab closed, or moved to a page where extensions do not run, before the countdown ends saves
   nothing; the popup still offers the login until the browser closes.

@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: 4b701b925bfd6cc64092db756515de7ecda65948e64d26c10d5428fa337df1cb
+source: c4c7733cf2ed4c166150fa7ebd2072f4f6aedc639b3fa7c06d580ed71980cd58
 ---
 
 # Limitações
@@ -113,11 +113,10 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
 
 ## Salvar um login e gerar uma senha
 
-- **Um login recusado também é salvo**, a não ser que você aperte Discard dentro dos 8 segundos
-  contados pelo aviso ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
-- **Um Update que você não descarta substitui a senha salva.** Ele segue sozinho, como o Save. A
-  extensão não guarda cópia da senha anterior e não há como desfazer, então uma senha digitada
-  errada toma o lugar da boa.
+- **Um login novo recusado também é salvo**, a não ser que você aperte Discard dentro dos 8
+  segundos que o aviso conta ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
+- **Apertar Update substitui a senha salva.** A extensão não guarda cópia da anterior e não há como
+  desfazer.
 - **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
 - **O aviso pode não aparecer**: uma aba fechada ou levada a uma página onde extensões não rodam não
   salva nada, e dois minutos após o envio nenhum aviso novo aparece: só o popup oferece o login.

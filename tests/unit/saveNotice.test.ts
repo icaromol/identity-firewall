@@ -511,6 +511,8 @@ describe('a one-time code or a card secret', () => {
 
     await send(email, secret('password', 'CHANGED', mark), other);
     await autoSave();
+    expect(await getCredentials(ORIGIN)).toMatchObject([{ password: 'GOOD' }]);
+    await answer('save');
 
     expect(await getCredentials(ORIGIN)).toMatchObject([{ password: 'CHANGED' }]);
   });
@@ -580,6 +582,33 @@ describe('the alias of an account saved by hand', () => {
     await resolve(notice?.id as number, 'discard');
 
     expect(disable).not.toHaveBeenCalled();
+  });
+});
+
+describe('a password already saved', () => {
+  const save = () =>
+    saveCredential(ORIGIN, { kind: 'password', username: 'a@b.co', password: 'GOOD' });
+
+  it('is not replaced by the countdown, whatever the field was called', async () => {
+    await save();
+    await submit('123456', 'a@b.co');
+    const id = await noticeId();
+
+    const auto = { id, decision: 'save' as const, auto: true };
+    expect(await handleResolveSaveNotice({ type: 'RESOLVE_SAVE_NOTICE', payload: auto }, ctx)) //
+      .toEqual({ done: false });
+    expect(await getCredentials(ORIGIN)).toMatchObject([{ password: 'GOOD' }]);
+    expect(await getPendingCredential(ORIGIN)).not.toBeNull();
+  });
+
+  it('draws no notice when sent again while locked', async () => {
+    await save();
+    await clearCachedUnlockKey();
+    await submit('GOOD', 'a@b.co');
+    await unlockVault({ unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+
+    expect(await handleGetSaveNotice(GET, ctx)).toBeNull();
+    expect(await getPendingCredential(ORIGIN)).toBeNull();
   });
 });
 

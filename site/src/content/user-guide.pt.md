@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: f74499ccb281f1d20d52994309af284958dca9f36fc7a66c938a0a711538be1d
+source: 5e897e48c350a66f6fabf7a5c984d881b27cb226f95425973993e996ff8cb03e
 ---
 
 # Guia do usuário
@@ -330,9 +330,9 @@ contas. Salvar um nome de usuário diferente adiciona uma conta; salvar o mesmo 
 substitui a senha dele. Um site tem no máximo uma passkey.
 
 - **Captura:** quando você envia um formulário com um campo de senha e a extensão reconhece o
-  login, nada é salvo ainda. Um aviso no canto superior direito da página oferece **Save**
-  (**Update** quando esse nome de usuário já está salvo) e **Discard**, e **salva sozinho após 8
-  segundos** na tela. Ele acompanha você até a página seguinte. Aperte Discard se o site recusou o
+  login, nada é salvo ainda. Um aviso no canto superior direito da página oferece **Save** e **Discard**, e um login novo **se salva sozinho depois de 8 segundos** na tela. Quando
+  esse usuário já está salvo com outra senha, o botão é **Update** e a senha salva **só muda se
+  você apertar**. O aviso acompanha você até a página seguinte. Aperte Discard se o site recusou o
   login: isso também remove aquele envio do registro de campos enviados e desativa o alias de e-mail
   criado naquele cadastro. O popup oferece os mesmos Save e Discard. Com o cofre bloqueado nada é
   salvo: desbloqueie pelo botão da barra de ferramentas e o aviso volta a oferecer **Save**.

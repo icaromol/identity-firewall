@@ -1,5 +1,6 @@
 // The notice in the top right corner after a login is sent (ADR-037): Save or
-// Update, and Discard. It saves by itself after a few seconds on screen. Drawn
+// Update, and Discard. A new login saves by itself after a few seconds on screen;
+// a saved password is only replaced by a press on Update. Drawn
 // in a closed shadow root like the field buttons, it never holds a value, and a
 // click counts only when real, on a button that has stayed where it was put.
 import { browser } from 'wxt/browser';
@@ -32,6 +33,7 @@ export const HELD_NOTICE = {
   locked: 'Not discarded yet. Unlock, then Discard.',
   unlocked: 'Not discarded yet. Press Discard.',
 } as const;
+export const UPDATE_NOTICE = 'Nothing changes until you press Update.';
 export const ALIAS_NOTICE = 'Discard also turns off the new e-mail alias.';
 export const DONE_TEXT = {
   save: 'Login saved.',
@@ -129,8 +131,9 @@ export function installSaveNotice(
 
     const buttons: { el: HTMLButtonElement; index: number; box: Box; since: number }[] = [];
     const locked = notice.action === 'locked';
-    // Nothing counts down on a login that cannot be saved, or was to be discarded.
-    const waits = locked || notice.held === true;
+    // Nothing counts down on a login that cannot be saved, was to be discarded, or
+    // would replace a saved password.
+    const waits = locked || notice.held === true || notice.action === 'update';
     let resolving = false;
     const drawn = (b: { el: HTMLElement; box: Box }) =>
       !!host && drawnAsPut(doc, host, hostStyle, b.el, b.box);
@@ -210,6 +213,7 @@ export function installSaveNotice(
     };
     if (notice.held) say(HELD_NOTICE[locked ? 'locked' : 'unlocked']);
     else if (locked) say(LOCKED_NOTICE);
+    else if (notice.action === 'update') say(UPDATE_NOTICE);
     else tell();
 
     // Follows an unlock or a Discard in the popup, and closes once the popup has answered.
