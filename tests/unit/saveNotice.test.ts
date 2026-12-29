@@ -601,6 +601,18 @@ describe('a password already saved', () => {
     expect(await getPendingCredential(ORIGIN)).not.toBeNull();
   });
 
+  it('keeps the capture a Discard is still waiting on', async () => {
+    await submit('GOOD', 'a@b.co');
+    const id = await noticeId();
+    await clearCachedUnlockKey();
+    await resolve(id, 'discard');
+    await unlockVault({ unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+    await save();
+
+    expect(await handleGetSaveNotice(GET, ctx)).toMatchObject({ held: true });
+    expect(await getPendingCredential(ORIGIN)).not.toBeNull();
+  });
+
   it('draws no notice when sent again while locked', async () => {
     await save();
     await clearCachedUnlockKey();

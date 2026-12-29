@@ -153,8 +153,11 @@ export function installSaveNotice(
         const { done, aliasKept, locked, held } = reply.data as ResolveSaveNoticeResponse;
         if (locked) return show({ ...notice, action: 'locked', held: true });
         if (held) return show({ ...notice, held: true });
-        // Already answered somewhere else: nothing to say.
-        if (!done) return close();
+        // Answered somewhere else, or now an Update: ask what there is to show.
+        if (!done) {
+          close();
+          return void check();
+        }
         say(aliasKept ? DONE_TEXT.aliasKept : DONE_TEXT[decision]);
       }
       setTimeout(() => shown === notice.id && close(), DONE_MS);

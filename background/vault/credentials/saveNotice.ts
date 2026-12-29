@@ -58,7 +58,8 @@ export async function handleGetSaveNotice(
         'password' in c &&
         c.password === pending.password,
     );
-    if (same) {
+    // A waiting Discard still needs the capture.
+    if (same && !pending.discardAsked) {
       await clearPendingCredential(origin);
       await updateBadgeForTab(tabId, origin);
       return null;

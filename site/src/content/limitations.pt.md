@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: c4c7733cf2ed4c166150fa7ebd2072f4f6aedc639b3fa7c06d580ed71980cd58
+source: b59b9e1f1ea458545385531a52ff0a1aa50d388881ae81f9b2cc8f093230fbf2
 ---
 
 # Limitações
@@ -115,7 +115,7 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
 
 - **Um login novo recusado também é salvo**, a não ser que você aperte Discard dentro dos 8
   segundos que o aviso conta ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
-- **Apertar Update substitui a senha salva.** A extensão não guarda cópia da anterior e não há como
+- **Apertar Update, ou Save no popup, substitui a senha salva.** A extensão não guarda cópia da anterior e não há como
   desfazer.
 - **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
 - **O aviso pode não aparecer**: uma aba fechada ou levada a uma página onde extensões não rodam não
@@ -365,7 +365,7 @@ Estas fraquezas também são declaradas em [Privacidade](../PRIVACY.md):
   mesmo nome de usuário com senhas diferentes, você fica com uma das senhas ao resolver. Mudar um
   nome de usuário é uma conta nova: a antiga permanece até você excluí-la.
 - Um login em duas etapas (uma tela só com a senha) é salvo sem nome de usuário. Uma segunda conta
-  salva dessa forma no mesmo site substitui a primeira, se o aviso for deixado salvar sozinho.
+  salva dessa forma no mesmo site substitui a primeira se você apertar Update.
 - Um login excluído deixa um código do seu nome de usuário no cofre e em todos os arquivos de backup
   feitos depois, para que uma importação posterior não traga a conta de volta. O código não pode ser
   revertido, mas a chave que o gerou viaja junto com ele: quem conseguir abrir o cofre ou o backup

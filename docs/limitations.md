@@ -106,7 +106,7 @@ button, the choice and the field pass the visibility check
 
 - **A refused new login is saved too**, unless you press Discard within the 8 seconds the notice
   counts ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
-- **Pressing Update replaces the saved password.** The extension keeps no copy of the previous one
+- **Pressing Update, or Save in the popup, replaces the saved password.** The extension keeps no copy of the previous one
   and there is no undo.
 - **A page can send its own form** from a script; what it sends is saved the same way.
 - **The notice may not appear**: a tab closed or moved to a page where extensions do not run saves
@@ -345,7 +345,7 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
   same username with different passwords, you keep one of the passwords when resolving.
   Changing a username is a new account: the old one stays until you delete it.
 - A two-step login (a screen with the password alone) is saved with no username. A second account
-  saved that way on the same site replaces the first, if the notice is left to save by itself.
+  saved that way on the same site replaces the first if you press Update.
 - A deleted login leaves a code of its username in the vault and in every backup file made
   afterwards, so that a later import does not bring the account back. The code cannot be
   reversed, but the key that made it travels with it: whoever can open the vault or the backup can

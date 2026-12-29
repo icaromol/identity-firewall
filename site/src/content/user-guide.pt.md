@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: 5e897e48c350a66f6fabf7a5c984d881b27cb226f95425973993e996ff8cb03e
+source: 97464221057eae45486f8d581622976d75cd0f2a8fe68e2146cc3bc85e17ec07
 ---
 
 # Guia do usuário
@@ -332,7 +332,7 @@ substitui a senha dele. Um site tem no máximo uma passkey.
 - **Captura:** quando você envia um formulário com um campo de senha e a extensão reconhece o
   login, nada é salvo ainda. Um aviso no canto superior direito da página oferece **Save** e **Discard**, e um login novo **se salva sozinho depois de 8 segundos** na tela. Quando
   esse usuário já está salvo com outra senha, o botão é **Update** e a senha salva **só muda se
-  você apertar**. O aviso acompanha você até a página seguinte. Aperte Discard se o site recusou o
+  você apertar** (ou Save no popup). O aviso acompanha você até a página seguinte. Aperte Discard se o site recusou o
   login: isso também remove aquele envio do registro de campos enviados e desativa o alias de e-mail
   criado naquele cadastro. O popup oferece os mesmos Save e Discard. Com o cofre bloqueado nada é
   salvo: desbloqueie pelo botão da barra de ferramentas e o aviso volta a oferecer **Save**.
