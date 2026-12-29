@@ -186,9 +186,8 @@ test('the log export asks again, by Hello or by passphrase; backup export still 
   });
 });
 
-// backup-main-41b3325.json was exported by the build of main at 41b3325, the
-// last version before ADR-022. Test data only.
-test('a backup made by the previous version restores, then Hello can be turned on', async ({
+// backup-sample.json holds test data only.
+test('a backup without a keyring restores, then Hello can be turned on', async ({
   context,
   extensionId,
 }) => {
@@ -197,7 +196,7 @@ test('a backup made by the previous version restores, then Hello can be turned o
   await page.getByRole('button', { name: 'Backup', exact: true }).click();
   await page
     .locator('input[type=file]')
-    .setInputFiles(path.join(import.meta.dirname, 'fixtures/backup-main-41b3325.json'));
+    .setInputFiles(path.join(import.meta.dirname, 'fixtures/backup-sample.json'));
   await page.getByPlaceholder('Backup passphrase').fill('fixture backup passphrase');
   await page.getByPlaceholder('Choose a new passphrase').fill(PASSPHRASE);
   await page.getByRole('button', { name: 'Restore + new Passphrase' }).click();
@@ -218,7 +217,7 @@ test('a backup made by the previous version restores, then Hello can be turned o
   expect(
     JSON.stringify(await send(page, { type: 'GET_CREDENTIAL', payload: { origin: ORIGIN } })),
   ).toContain('fixture-site-password');
-  // Same Service Identity as on the old version: root secret and salt survived.
+  // Same Service Identity as when it was exported: root secret and salt survived.
   expect(
     await send(page, { type: 'GET_SERVICE_IDENTITY', payload: { origin: ORIGIN } }),
   ).toMatchObject({ data: { identifierB64: '0uYYAAn0skSH/PUe1PP+es0Ne3sZB+ssm51aoJLTDcQ=' } });
@@ -261,7 +260,7 @@ test('a vault from the previous version shows a clear message and is left untouc
 
 const WRONG = 'not the passphrase';
 const WRONG_MESSAGE = /wrong passphrase/i;
-const FIXTURE = path.join(import.meta.dirname, 'fixtures/backup-main-41b3325.json');
+const FIXTURE = path.join(import.meta.dirname, 'fixtures/backup-sample.json');
 
 const vaultStatus = async (page: Page) => (await send(page, { type: 'VAULT_STATUS' })).data;
 

@@ -6,7 +6,7 @@ import { defineConfig } from 'astro/config';
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export default defineConfig({
-  site: process.env.SITE_URL ?? `https://${host ?? 'identityfirewall.vercel.app'}`,
+  site: process.env.SITE_URL ?? `https://${host ?? 'formmask.vercel.app'}`,
   trailingSlash: 'always',
   // The headline variants are noindex, so they stay out of the sitemap too.
   integrations: [sitemap({ filter: (page) => !/\/(security|seguranca)\/[^/]+\/|\/(search|busca)\//.test(page) })],

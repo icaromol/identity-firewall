@@ -16,7 +16,7 @@ OS-native biometric API
 Unlocks the local Vault
 ```
 
-In this model, a fingerprint or face scan is handled entirely by the operating system's own biometric subsystem. The OS reports back a simple authorization result — the user matched, or didn't. That result is what unlocks the local, encrypted FormMask (or releases a specific piece of already-stored data — see the authorization ceremony below).
+In this model, a fingerprint or face scan is handled entirely by the operating system's own biometric subsystem. The OS reports back a simple authorization result — the user matched, or didn't. That result is what unlocks the local, encrypted vault (or releases a specific piece of already-stored data — see the authorization ceremony below).
 
 Critical properties of this model:
 

@@ -13,14 +13,14 @@ Before enumerating attackers, the architecture needs an explicit boundary: what 
 │          DEVICE             │
 │                             │
 │  ┌───────────────────────┐  │
-│  │      FORMMASK   │  │
+│  │      VAULT            │  │
 │  │                       │  │
 │  │ Private Keys          │  │
 │  │ Personal Data         │  │
 │  │ Credentials           │  │
 │  └───────────┬───────────┘  │
 │              │              │
-│       FormMask     │
+│       FormMask              │
 │              │              │
 └──────────────┼──────────────┘
                │
@@ -28,7 +28,7 @@ Before enumerating attackers, the architecture needs an explicit boundary: what 
             INTERNET
 ```
 
-Everything inside the device boundary — the FormMask's private keys, personal data, and credentials — is trusted. FormMask is the single choke point at the edge of that boundary. Every place a line crosses from the device outward needs an explicit answer to one question:
+Everything inside the device boundary — the vault's private keys, personal data, and credentials — is trusted. FormMask is the single choke point at the edge of that boundary. Every place a line crosses from the device outward needs an explicit answer to one question:
 
 > **What data crosses this boundary?**
 

@@ -62,7 +62,7 @@ It does not make you anonymous. It does not hide your IP address, browser finger
 
 The interface is in English.
 
-Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
+Free and open source (AGPL-3.0): https://github.com/icaromol/formmask
 ```
 
 ## Description: Firefox (AMO)
@@ -89,9 +89,9 @@ The images in [images/](images/) carry an English title. AMO takes a caption per
 | --- | --- |
 | Category | Privacy & Security |
 | Language | English |
-| Homepage | https://github.com/icaromol/identity-firewall |
-| Support | https://github.com/icaromol/identity-firewall/issues |
-| Privacy policy | https://github.com/icaromol/identity-firewall/blob/main/PRIVACY.md (AMO asks for the text pasted in) |
+| Homepage | https://github.com/icaromol/formmask |
+| Support | https://github.com/icaromol/formmask/issues |
+| Privacy policy | https://github.com/icaromol/formmask/blob/main/PRIVACY.md (AMO asks for the text pasted in) |
 | License (AMO) | AGPL-3.0-only |
 | Mature content | No |
 

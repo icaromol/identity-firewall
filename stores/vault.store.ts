@@ -71,7 +71,7 @@ import { onVaultLock } from '../shared/vaultLock';
 // header comment for the full explanation of this TS 5.7+ BufferSource
 // strictness. Both values here are genuinely ArrayBuffer-backed.
 const PRF_EVAL_INPUT: Uint8Array<ArrayBuffer> = new TextEncoder().encode(
-  'identity-firewall:vault-unlock:prf-eval:v1',
+  'formmask:vault-unlock:prf-eval:v1',
 );
 
 function randomChallenge(): Uint8Array<ArrayBuffer> {

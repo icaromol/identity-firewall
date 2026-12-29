@@ -49,7 +49,7 @@ As the design was pressure-tested, it converged into a specific, buildable pipel
                  Browser Extension
                         │
              ┌──────────▼──────────┐
-             │  FormMask  │
+             │      FormMask       │
              └──────────┬──────────┘
                         │
                ┌────────▼────────┐
@@ -107,14 +107,14 @@ Every design decision in this project has to be checkable against a single diagr
 │          DEVICE             │
 │                             │
 │  ┌───────────────────────┐  │
-│  │      FORMMASK   │  │
+│  │      VAULT            │  │
 │  │                       │  │
 │  │ Private Keys          │  │
 │  │ Personal Data         │  │
 │  │ Credentials           │  │
 │  └───────────┬───────────┘  │
 │              │              │
-│       FormMask     │
+│       FormMask              │
 │              │              │
 └──────────────┼──────────────┘
                │
@@ -122,7 +122,7 @@ Every design decision in this project has to be checkable against a single diagr
             INTERNET
 ```
 
-Private keys, personal data, and credentials never leave the FormMask directly — FormMask is the only gate between the vault and the internet, and everything that crosses that gate is the result of an explicit, logged authorization (see the Privacy Ledger in `docs/privacy-model.md`, sibling doc). Any future diagram in this project that introduces a new boundary (a sync mechanism, a recovery device, an SDK call to a website) should be held to the same standard: state explicitly what data, if any, crosses it, and why that is the minimum necessary.
+Private keys, personal data, and credentials never leave the vault directly — FormMask is the only gate between the vault and the internet, and everything that crosses that gate is the result of an explicit, logged authorization (see the Privacy Ledger in `docs/privacy-model.md`, sibling doc). Any future diagram in this project that introduces a new boundary (a sync mechanism, a recovery device, an SDK call to a website) should be held to the same standard: state explicitly what data, if any, crosses it, and why that is the minimum necessary.
 
 Note that this boundary protects *identity and account data*, not the network layer. IP address, browser fingerprint, DNS queries, and general network traffic sit outside this diagram entirely and are explicitly **not** something FormMask claims to protect — see `docs/threat-model.md` and `docs/privacy-model.md` (sibling docs) for the "what we protect vs. what we don't" boundary and the recommended complementary tools (VPN/Tor/hardened browser) that address the network and device layers this project deliberately stays out of.
 

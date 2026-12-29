@@ -62,7 +62,7 @@ Não deixa você anônimo. Não esconde IP, impressão digital do navegador, con
 
 A interface está em inglês.
 
-Software livre (AGPL-3.0): https://github.com/icaromol/identity-firewall
+Software livre (AGPL-3.0): https://github.com/icaromol/formmask
 ```
 
 ## Descrição: Firefox (AMO)

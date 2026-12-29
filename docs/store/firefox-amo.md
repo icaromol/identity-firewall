@@ -14,8 +14,8 @@ Fields: <https://extensionworkshop.com/documentation/publish/submitting-an-add-o
 | Add-on URL (slug) | `formmask`, if free |
 | Categories (up to 2) | Privacy & Security |
 | License | GNU Affero General Public License v3.0 only (`AGPL-3.0-only`, <https://mozilla.github.io/addons-server/topics/api/licenses.html>) |
-| Homepage | <https://github.com/icaromol/identity-firewall> |
-| Support site | <https://github.com/icaromol/identity-firewall/issues> |
+| Homepage | <https://github.com/icaromol/formmask> |
+| Support site | <https://github.com/icaromol/formmask/issues> |
 | Privacy policy | Tick "This add-on has a privacy policy" and paste the text of [PRIVACY.md](../../PRIVACY.md) |
 | Platforms | Firefox for desktop only. Android is not tested |
 

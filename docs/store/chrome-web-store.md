@@ -18,8 +18,8 @@ The copy is in [listing-en.md](listing-en.md) (English) and [listing-pt-BR.md](l
 | --- | --- |
 | Category | Privacy & Security (pick from the dashboard list) |
 | Language | English; Portuguese (Brazil) for the listing only, the interface is in English |
-| Homepage URL | <https://github.com/icaromol/identity-firewall> |
-| Support URL | <https://github.com/icaromol/identity-firewall/issues> |
+| Homepage URL | <https://github.com/icaromol/formmask> |
+| Support URL | <https://github.com/icaromol/formmask/issues> |
 | Mature content | No |
 | Store icon | [`images/icon-128.png`](images/icon-128.png): 128x128 PNG, artwork 96 wide, transparent padding. The package icon [`public/icon/128.png`](../../public/icon/128.png) has the same measure |
 
@@ -72,7 +72,7 @@ Certifications, all three true for the code in this repository:
 
 ### Privacy policy URL
 
-<https://github.com/icaromol/identity-firewall/blob/main/PRIVACY.md>
+<https://github.com/icaromol/formmask/blob/main/PRIVACY.md>
 
 The policy rules require an affirmative Limited Use statement on a page of the project (<https://developer.chrome.com/docs/webstore/program-policies/policies>). `PRIVACY.md` has it under "Limited Use".
 

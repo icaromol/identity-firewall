@@ -17,7 +17,7 @@ const code = (keyBytes: Uint8Array, text: string) =>
 
 /** This vault's key for username codes. It does not give the root secret away. */
 export const codeKeyOf = (index: VaultIndex) =>
-  code(base64ToBytes(index.rootIdentity.rootSecretB64), 'identity-firewall:login-code:v1');
+  code(base64ToBytes(index.rootIdentity.rootSecretB64), 'formmask:login-code:v1');
 
 export const itemKey = {
   login: (codeKey: string, origin: string, kind: string, username: string | null) =>

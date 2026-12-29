@@ -1,12 +1,12 @@
 // Every claim here comes from README.md, PRIVACY.md or docs/limitations.md.
 // A change in the extension's behaviour has to be carried over to this file.
 
-export const REPO = 'https://github.com/icaromol/identity-firewall';
+export const REPO = 'https://github.com/icaromol/formmask';
 
 export type Lang = 'en' | 'pt';
 
 export const installCommands = `git clone ${REPO}.git
-cd identity-firewall
+cd formmask
 pnpm install
 pnpm build`;
 

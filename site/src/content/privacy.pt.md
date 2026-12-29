@@ -11,7 +11,7 @@ dispositivo. Ela descreve o código deste repositório; se você mudar o código
 própria.
 
 Ela protege seus dados de identidade dos formulários que você preenche, não o seu tráfego de rede.
-Veja as [Limitações](https://github.com/icaromol/identity-firewall/blob/main/docs/limitations.md)
+Veja as [Limitações](https://github.com/icaromol/formmask/blob/main/docs/limitations.md)
 (em inglês).
 
 ## Uso limitado
@@ -76,7 +76,7 @@ você está:
     conta do SimpleLogin.
 - **Arquivo de backup.** Quando você aperta Download backup, o navegador salva um arquivo
   criptografado onde você indicar. O que você faz com esse arquivo é por sua conta. Veja
-  [Backup e recuperação](https://github.com/icaromol/identity-firewall/blob/main/docs/backup-and-recovery.md)
+  [Backup e recuperação](https://github.com/icaromol/formmask/blob/main/docs/backup-and-recovery.md)
   (em inglês).
 - **Arquivo de log.** A aba Settings pode baixar o log de desenvolvimento local, depois que
   você confirma sua frase-senha ou passkey. O arquivo não é criptografado.
@@ -98,7 +98,7 @@ sob cada passkey que você adiciona. São três partes, cada uma criptografada s
   Ledger (por site: quais campos foram enviados com qual resposta, quais foram negados, os rótulos
   dos campos personalizados enviados, nunca os valores, e quando) e o registro de campos enviados
   (rótulos e o tipo de dado, como e-mail ou telefone, nunca valores, no máximo 500 por site; veja
-  [ADR-021](https://github.com/icaromol/identity-firewall/blob/main/docs/adr/ADR-021-submission-history-labels-only.md)).
+  [ADR-021](https://github.com/icaromol/formmask/blob/main/docs/adr/ADR-021-submission-history-labels-only.md)).
   "Record which fields are sent" vem ligado e cobre **todos os sites** onde você envia um
   formulário, inclusive o que você digitou à mão: em um site que a extensão nunca preencheu, só os
   campos reconhecidos como dados pessoais são registrados.
@@ -217,7 +217,7 @@ não pode ser revertido (veja Importando backups). Apagar dados também descarta
 você o salvou, com o que ele continha na época.
 
 Relate um problema de privacidade como descrito em
-[SECURITY.md](https://github.com/icaromol/identity-firewall/blob/main/SECURITY.md) (em inglês).
+[SECURITY.md](https://github.com/icaromol/formmask/blob/main/SECURITY.md) (em inglês).
 
 ## Importando backups
 
