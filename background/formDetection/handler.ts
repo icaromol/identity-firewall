@@ -190,6 +190,9 @@ export function handleFormSubmitted(
           normalizedOrigin,
           fields.map((field) => field.value),
         ));
+      // Logging in with the new password does not make it any less new.
+      const newPassword =
+        chosen !== undefined || (waiting?.newPassword && waiting.password === password);
       await setPendingCredential(normalizedOrigin, {
         identifier,
         password,
@@ -197,7 +200,7 @@ export function handleFormSubmitted(
         tabId,
         submittedAt: at,
         alias,
-        ...(chosen !== undefined && { newPassword: true }),
+        ...(newPassword && { newPassword: true }),
         ...(locked && { sentLocked: true }),
       });
     }

@@ -694,6 +694,25 @@ describe('a login equal to the saved one', () => {
     expect(await logIn('a@b.co', 'OLD')).toEqual({ captured: false });
     expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
   });
+
+  it('keeps the new password after a login that already used it', async () => {
+    await save('a@b.co', 'OLD');
+    await changePassword();
+    await logIn('a@b.co', 'GENERATED');
+
+    await logIn('a@b.co', 'OLD');
+    expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
+  });
+
+  it('keeps it too when the vault locks after that login', async () => {
+    await save('a@b.co', 'OLD');
+    await changePassword();
+    await logIn('a@b.co', 'GENERATED');
+    await clearCachedUnlockKey();
+
+    await logIn('a@b.co', 'OLD');
+    expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
+  });
 });
 
 describe('the badge after the notice', () => {
