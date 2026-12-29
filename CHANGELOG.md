@@ -8,7 +8,7 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Added
 
-- A notice in the top right corner of the page after you send a login: Save or Update, and Discard. It saves by itself after a few seconds. Discard also removes that submit from the record of submitted fields and disables the alias made for that sign-up ([ADR-037](docs/adr/ADR-037-save-notice-generator-passphrase-hint.md)).
+- A notice in the top right corner of the page after you send a login: Save or Update, and Discard. A new login saves by itself after a few seconds; a saved password changes only when you press Update. Discard also removes that submit from the record of submitted fields and disables the alias made for that sign-up ([ADR-037](docs/adr/ADR-037-save-notice-generator-passphrase-hint.md)).
 - "Generate password" beside password fields, which also fills the confirmation.
 - Choosing the passphrase: typed twice, a strength meter (zxcvbn-ts) and an optional hint, stored unencrypted.
 - The store listing (name and summary) in English and Brazilian Portuguese, through `_locales`. The interface stays in English.
