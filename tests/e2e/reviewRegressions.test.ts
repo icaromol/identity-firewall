@@ -9,6 +9,7 @@ test('custom field drafts survive saving, and the default choice survives an unl
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
+  await popup.getByPlaceholder('Repeat the passphrase').fill(PASSPHRASE);
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

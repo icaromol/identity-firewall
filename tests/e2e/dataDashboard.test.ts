@@ -49,6 +49,7 @@ test('shows which sites have which data, typed or filled, and stores no value', 
   const setup = await context.newPage();
   await setup.goto(`chrome-extension://${extensionId}/popup.html`);
   await setup.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
+  await setup.getByPlaceholder('Repeat the passphrase').fill(PASSPHRASE);
   await setup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(setup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
   await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null, logLevel: 'debug' });
@@ -159,6 +160,7 @@ test('reloads the ledger after a lock that happened on another tab', async ({
   const setup = await context.newPage();
   await setup.goto(`chrome-extension://${extensionId}/popup.html`);
   await setup.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
+  await setup.getByPlaceholder('Repeat the passphrase').fill(PASSPHRASE);
   await setup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(setup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
   await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null, logLevel: 'off' });

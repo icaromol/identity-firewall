@@ -39,6 +39,7 @@ test('the Pending request, privacy-ledger, and saved-logins sections all show a 
   // vault is genuinely unlocked -- unrelated to vault state itself, but
   // still only visible in the DOM once past that gate.
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

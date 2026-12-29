@@ -49,14 +49,14 @@ describe('useAppSettingsStore', () => {
   });
 
   it('saves a patch and updates data from the response on success', async () => {
-    const data = { ...DEFAULT_APP_SETTINGS, credentialSaveMode: 'auto' as const };
+    const data = { ...DEFAULT_APP_SETTINGS, autoFillReal: true };
     vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
       ok: true,
       data,
     } as never);
 
     const store = useAppSettingsStore();
-    await store.saveAppSettings({ credentialSaveMode: 'auto' });
+    await store.saveAppSettings({ autoFillReal: true });
 
     expect(store.saving).toBe(false);
     expect(store.saveError).toBeNull();

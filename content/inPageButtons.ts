@@ -12,6 +12,7 @@ import LABEL from '../brand/identity-firewall-fill-label.svg?raw';
 // Inlined as text: the page is offered no extension resource to load. All text
 // is Gabarito drawn as outlines, because loading the font would show the page.
 import GLYPHS from '../brand/identity-firewall-glyphs.json';
+import REGULAR from '../brand/identity-firewall-glyphs-regular.json';
 import MARK from '../brand/identity-firewall-icon-inpage.svg?raw';
 import { getFieldKey } from '../shared/fieldKey';
 import type {
@@ -24,8 +25,10 @@ import type {
   MessageResponse,
 } from '../shared/messages';
 import { normalizeOrigin } from '../shared/origin';
+import { generatePassword } from '../shared/passwordGenerator';
 import { RESPONSE_LABELS } from '../shared/plainLabels';
 import type { PersonaRef } from '../shared/vault-schema';
+import { fillNewPassword } from './autofill';
 import {
   type DetectableFieldElement,
   extractForms,
@@ -48,6 +51,7 @@ import {
   MENU_WIDTH,
   menuOrigin,
 } from './inPageLayout';
+import { newPasswordTargets, takesNewPassword } from './newPassword';
 import { isVisible, native } from './visibility';
 
 // A button or menu counts clicks only once it has been drawn where it was put
@@ -71,13 +75,18 @@ export const NO_PERSONA_TEXT: Text = {
   name: 'No identity yet',
   about: 'Create one in the Dashboard',
 };
+export const PASSWORD_HEADING = 'Password';
+export const GENERATE_TEXT: Text = {
+  name: 'Generate password',
+  about: 'Random, also fills the confirmation',
+};
+export const PASSWORD_LENGTH = 20;
 export const LOCKED_TEXT =
   'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.';
 export const FORM_BUTTON_TEXT = 'Fill with ID Firewall';
 export const NOT_FILLED_TEXT =
   'Nothing was filled: the field is hidden or covered, or the page changed.';
 const NAVY = '#141f4d';
-const BLUE = '#2e5dc9';
 const WHITE = '#ffffff';
 const TINT = '#eef2fc';
 const TINT_HOVER = '#d9e2f8';
@@ -108,10 +117,11 @@ interface Watched {
   since: number;
 }
 
-// A button beside a field (opens its menu) or at the top of a form (fills it).
+// A button beside a field or a password field (opens its menu) or at the top of
+// a form (fills it).
 interface Tracked extends Watched {
   anchor: HTMLElement;
-  kind: 'field' | 'form';
+  kind: 'field' | 'password' | 'form';
 }
 
 interface OpenMenu {
@@ -127,7 +137,7 @@ interface Item extends Text {
 }
 
 // Inline and !important: no page rule can win, and no style-src policy applies.
-function css(el: ElementCSSInlineStyle, props: Record<string, string>): void {
+export function css(el: ElementCSSInlineStyle, props: Record<string, string>): void {
   for (const [name, value] of Object.entries(props)) el.style.setProperty(name, value, 'important');
 }
 
@@ -193,10 +203,12 @@ export function lettering(
   value: string,
   size: number,
   color: string,
+  weight: 'bold' | 'regular' = 'bold',
 ): HTMLSpanElement {
   const ns = 'http://www.w3.org/2000/svg';
-  const { unitsPerEm: em } = GLYPHS;
-  const glyphs: Record<string, (string | number)[]> = GLYPHS.glyphs;
+  const font = weight === 'bold' ? GLYPHS : REGULAR;
+  const { unitsPerEm: em } = font;
+  const glyphs: Record<string, (string | number)[]> = font.glyphs;
   const all = doc.createElement('span');
   const spoken = doc.createElement('span');
   const shown = doc.createElement('span');
@@ -247,7 +259,7 @@ export function lettering(
 }
 
 // A name can be long and a row cannot grow: each of its lines is cut short.
-function oneLine(text: HTMLSpanElement): HTMLSpanElement {
+export function oneLine(text: HTMLSpanElement): HTMLSpanElement {
   css(text, { width: '100%' });
   css(text.lastElementChild as HTMLElement, {
     'white-space': 'nowrap',
@@ -255,6 +267,33 @@ function oneLine(text: HTMLSpanElement): HTMLSpanElement {
     'text-overflow': 'ellipsis',
   });
   return text;
+}
+
+/**
+ * Exactly as put: the host still a child of <html> and untouched, nothing
+ * faded, the box the same place and size, and on top.
+ */
+export function drawnAsPut(
+  doc: Document,
+  host: HTMLElement,
+  hostStyle: string | null,
+  el: HTMLElement,
+  box: Box,
+): boolean {
+  const html = native<HTMLElement>(Document.prototype, 'documentElement', doc);
+  return (
+    host.parentNode === html &&
+    host.getAttribute('style') === hostStyle &&
+    doc.defaultView?.getComputedStyle(html).opacity === '1' &&
+    sameBox(el.getBoundingClientRect(), box) &&
+    isVisible(el)
+  );
+}
+
+function passwordFields(form: HTMLFormElement): HTMLInputElement[] {
+  return getDetectableFields(form).filter(
+    (el): el is HTMLInputElement => el instanceof HTMLInputElement && el.type === 'password',
+  );
 }
 
 /**
@@ -349,6 +388,14 @@ export function installInPageButtons(
       if (el) wanted.set(el, 'field');
       if (form) wanted.set(form, 'form');
     }
+    // Generating needs nothing from the vault, but without one nothing is drawn.
+    if (state.vault !== 'missing') {
+      for (const form of Array.from(doc.forms)) {
+        for (const el of passwordFields(form)) {
+          if (takesNewPassword(el)) wanted.set(el, 'password');
+        }
+      }
+    }
     for (const t of [...tracked.values()]) if (!wanted.has(t.anchor)) forget(t);
     for (const [el, kind] of wanted) if (!tracked.has(el)) track(el, kind);
   }
@@ -370,10 +417,10 @@ export function installInPageButtons(
       width: `${wide ? FORM_BUTTON_WIDTH : BUTTON_SIZE}px`,
       height: `${wide ? FORM_BUTTON_HEIGHT : BUTTON_SIZE}px`,
       margin: '0',
-      padding: wide ? '2px 8px' : '1px',
-      border: `1px solid ${BLUE}`,
-      'border-radius': wide ? '9px' : '7px',
-      background: wide ? NAVY : WHITE,
+      padding: wide ? '2px 8px' : '0',
+      border: '0',
+      'border-radius': wide ? '9px' : '8px',
+      background: WHITE,
       cursor: 'pointer',
       'align-items': 'center',
       'justify-content': 'center',
@@ -382,11 +429,9 @@ export function installInPageButtons(
     });
     const mark = drawing(doc, MARK);
     button.append(mark);
-    if (wide) {
-      // A white tile keeps the mark readable on the navy button.
-      css(mark, { padding: '1px', background: WHITE, 'border-radius': '5px' });
-      button.append(drawing(doc, LABEL));
-    }
+    if (wide) button.append(drawing(doc, LABEL));
+    // The room left around it is the padding; follow() sizes both.
+    else css(mark, { width: '72%', height: '72%' });
     const t: Tracked = { anchor, kind, el: button, box: null, since: performance.now() };
     button.addEventListener('click', (event) => void (wide ? onFormButton : onButton)(t, event));
     root().append(button);
@@ -394,18 +439,8 @@ export function installInPageButtons(
     if (!frame) frame = view?.requestAnimationFrame(place) ?? 0;
   }
 
-  // Exactly as put: the host still a child of <html> and untouched, nothing
-  // faded, the box the same place and size, and on top.
   function isDrawn({ el, box }: Watched): boolean {
-    const html = native<HTMLElement>(Document.prototype, 'documentElement', doc);
-    return (
-      !!box &&
-      host?.parentNode === html &&
-      host.getAttribute('style') === hostStyle &&
-      view?.getComputedStyle(html).opacity === '1' &&
-      sameBox(el.getBoundingClientRect(), box) &&
-      isVisible(el)
-    );
+    return !!box && !!host && drawnAsPut(doc, host, hostStyle, el, box);
   }
 
   function watch(w: Watched): void {
@@ -444,8 +479,15 @@ export function installInPageButtons(
     t.box = box;
     t.since = performance.now();
     if (menu?.owner === t) closeMenu();
-    if (box) css(t.el, { display: 'flex', left: `${box.left}px`, top: `${box.top}px` });
-    else css(t.el, { display: 'none' });
+    if (box) {
+      css(t.el, {
+        display: 'flex',
+        left: `${box.left}px`,
+        top: `${box.top}px`,
+        width: `${box.width}px`,
+        height: `${box.height}px`,
+      });
+    } else css(t.el, { display: 'none' });
   }
 
   function place(): void {
@@ -521,7 +563,7 @@ export function installInPageButtons(
         });
         item.append(
           oneLine(lettering(doc, name, 14, NAVY)),
-          oneLine(lettering(doc, about, 11.5, MUTED)),
+          oneLine(lettering(doc, about, 11.5, MUTED, 'regular')),
         );
         item.addEventListener('mouseenter', () => css(item, { background: TINT_HOVER }));
         item.addEventListener('mouseleave', () => css(item, { background: TINT }));
@@ -564,6 +606,10 @@ export function installInPageButtons(
       closeMenu();
       return;
     }
+    if (t.kind === 'password') {
+      openMenu(t, PASSWORD_HEADING, [{ ...GENERATE_TEXT, pick: () => fillPassword(t) }]);
+      return;
+    }
     const at = locate(t.anchor as DetectableFieldElement);
     const state = at && (await ask(at.formIndex));
     if (!at || !state) return;
@@ -574,6 +620,18 @@ export function installInPageButtons(
     const field = state.fields.find((f) => f.formIndex === at.formIndex && f.key === at.key);
     if (field) openFieldMenu(t, field);
     else void refresh();
+  }
+
+  // Made here and written here: it never leaves the page before the user sends it.
+  function fillPassword(t: Tracked): void {
+    closeMenu();
+    const clicked = t.anchor as HTMLInputElement;
+    const form = clicked.form;
+    const targets = form ? newPasswordTargets(clicked, passwordFields(form)) : [];
+    // A field with a shorter limit gets a password that fits every target.
+    const limits = targets.map((el) => el.maxLength).filter((max) => max > 0);
+    const value = generatePassword(Math.min(PASSWORD_LENGTH, ...limits));
+    if (!fillNewPassword(clicked, targets, value)) openMenu(t, null, [], NOT_FILLED_TEXT);
   }
 
   // With an identity known, ID fills from it and names it; otherwise it asks which.

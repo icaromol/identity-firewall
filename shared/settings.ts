@@ -1,5 +1,5 @@
 // Phase 7 Part A -- app-wide behavior preferences (auto-lock duration,
-// credential save mode). Deliberately its OWN file, not folded into
+// logging). Deliberately its OWN file, not folded into
 // vault-schema.ts: these are account/app preferences, not vault or
 // identity data -- see docs/plans/autolock-and-configuration.md's own
 // module-boundary decision, confirmed directly with the user. The whole
@@ -8,9 +8,6 @@
 // to untangle it from vault/identity/policy code.
 
 import { z } from 'zod';
-
-export const CredentialSaveModeSchema = z.enum(['ask', 'auto']);
-export type CredentialSaveMode = z.infer<typeof CredentialSaveModeSchema>;
 
 // A straight verbosity ladder -- 'off' persists nothing, 'info' persists
 // coarse lifecycle events plus errors, 'debug' persists everything
@@ -45,7 +42,6 @@ export const MIN_AUTO_LOCK_SECONDS = 15;
 // users yet.
 export const AppSettingsSchema = z.object({
   autoLockSeconds: z.number().int().positive().nullable(),
-  credentialSaveMode: CredentialSaveModeSchema,
   // Local dev-log verbosity threshold (background/logging/) -- replaced
   // the original boolean logsEnabled field with a 3-way LogThreshold once
   // 'info'-level lifecycle tracing was added alongside the original
@@ -82,7 +78,6 @@ export function isAutoLockDisabled(autoLockSeconds: number | null): autoLockSeco
 // 30 seconds, per the user's own explicit default request.
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   autoLockSeconds: 30,
-  credentialSaveMode: 'ask',
   // Nothing is persisted until the user turns the log on in Configuration.
   logLevel: 'off',
   autoFillReal: false,

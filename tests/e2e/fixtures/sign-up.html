@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture: sign-up</title>
+    <style>
+      body { margin: 0; padding: 220px 80px; font: 14px sans-serif; }
+      input { display: block; width: 260px; height: 28px; margin-bottom: 24px; }
+    </style>
+  </head>
+  <body>
+    <!-- A real navigation after the submit: the save notice has to survive it. -->
+    <form method="post" action="/done">
+      <input type="email" name="email" aria-label="E-mail" />
+      <input type="password" name="password" autocomplete="new-password" aria-label="Password" />
+      <input type="password" name="confirm" aria-label="Confirm password" />
+      <input type="password" name="trap" aria-label="Confirm again" style="visibility: hidden" />
+    </form>
+  </body>
+</html>

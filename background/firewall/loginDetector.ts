@@ -16,6 +16,7 @@
 // ClassifiedField/ClassifiedForm made that same move in Phase 3.
 
 import type { DetectedField, DetectedForm } from '../../shared/messages';
+import { CURRENT_PASSWORD, NEW_PASSWORD, OTHER_SECRET } from '../../shared/passwordFields';
 import { NON_SIGNAL_FIELD_TYPES, tokenize } from './classifier';
 
 export type LoginFormKind = 'login' | 'signup';
@@ -61,6 +62,49 @@ function isPasswordField(field: DetectedField): boolean {
 // included, not classifier.ts's general-purpose word tokenizer.
 function hasAutocompleteToken(field: DetectedField, token: string): boolean {
   return (field.autocomplete ?? '').toLowerCase().split(/\s+/).includes(token);
+}
+
+const describe = (field: DetectedField) => [field.name, field.id, field.label].join(' ');
+
+function asksNewPassword(field: DetectedField): boolean {
+  const text = describe(field);
+  // Sites mark the current field "new-password" too, to keep it from being filled.
+  if (CURRENT_PASSWORD.test(text)) return false;
+  if (hasAutocompleteToken(field, 'new-password')) return true;
+  return NEW_PASSWORD.test(text) && !OTHER_SECRET.test(text);
+}
+
+function asksCurrentPassword(field: DetectedField): boolean {
+  if (asksNewPassword(field)) return false;
+  return hasAutocompleteToken(field, 'current-password') || CURRENT_PASSWORD.test(describe(field));
+}
+
+/**
+ * The fields that carry the password being chosen, in order: what a submit leaves
+ * to be saved. Empty when the form does not tell it apart from the one in use.
+ */
+export function newPasswordFieldIndexes(fields: DetectedField[]): number[] {
+  const passwords = fields.flatMap((field, index) =>
+    isPasswordField(field) ? [{ field, index }] : [],
+  );
+  const named = passwords.filter(({ field }) => asksNewPassword(field));
+  if (named.length > 0) return named.map(({ index }) => index);
+  if (!passwords.some(({ field }) => asksCurrentPassword(field))) return [];
+  return passwords
+    .filter(({ field }) => !asksCurrentPassword(field) && !OTHER_SECRET.test(describe(field)))
+    .map(({ index }) => index);
+}
+
+// The password in use, which a saved login is filled into.
+function passwordInUseIndex(fields: DetectedField[]): number {
+  const passwords = fields.flatMap((field, index) =>
+    isPasswordField(field) ? [{ field, index }] : [],
+  );
+  const found =
+    passwords.find(({ field }) => asksCurrentPassword(field)) ??
+    passwords.find(({ field }) => !asksNewPassword(field)) ??
+    passwords[0];
+  return found?.index ?? -1;
 }
 
 const IDENTIFIER_TYPE_CANDIDATES = new Set(['email', 'text', 'tel']);
@@ -207,7 +251,7 @@ function classifyKind(form: DetectedForm, passwordFields: DetectedField[]): Logi
 // already knows are safe (a plain number, a plain array), unlike indexing
 // form.fields[i] again by hand under noUncheckedIndexedAccess.
 export function detectLoginForm(form: DetectedForm): DetectedLoginForm | null {
-  const passwordFieldIndex = form.fields.findIndex(isPasswordField);
+  const passwordFieldIndex = passwordInUseIndex(form.fields);
   if (passwordFieldIndex === -1) return null;
 
   const passwordFields = form.fields.filter(isPasswordField);

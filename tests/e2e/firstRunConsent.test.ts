@@ -29,6 +29,7 @@ test('no vault can be set up before the privacy statement is accepted', async ({
 
   await popup.getByRole('button', { name: 'I understand and accept' }).click();
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 });
@@ -67,6 +68,7 @@ test('a form sent before the statement is accepted leaves nothing behind', async
     await popup.bringToFront();
     await popup.getByRole('button', { name: 'I understand and accept' }).click();
     await popup.getByPlaceholder('Choose a passphrase').fill(passphrase);
+    await popup.getByPlaceholder('Repeat the passphrase').fill(passphrase);
     await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
     await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
     await send('VAULT_LOCK');
@@ -107,6 +109,7 @@ test('no button is drawn on a page before the statement is accepted', async ({
     await popup.bringToFront();
     await popup.getByRole('button', { name: 'I understand and accept' }).click();
     await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+    await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
     await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
     await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

@@ -52,6 +52,7 @@ async function extensionPage(context: BrowserContext, extensionId: string): Prom
 async function setUpVault(context: BrowserContext, extensionId: string): Promise<Page> {
   const popup = await extensionPage(context, extensionId);
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
   await send(popup, 'SET_APP_SETTINGS', { autoLockSeconds: null });

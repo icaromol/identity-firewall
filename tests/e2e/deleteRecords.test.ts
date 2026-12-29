@@ -123,6 +123,7 @@ test('deletes a login, one site and everything from the encrypted vault', async 
   const setup = await context.newPage();
   await setup.goto(`chrome-extension://${extensionId}/popup.html`);
   await setup.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
+  await setup.getByPlaceholder('Repeat the passphrase').fill(PASSPHRASE);
   await setup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(setup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
   await send(setup, 'SET_APP_SETTINGS', { autoLockSeconds: null, logLevel: 'off' });

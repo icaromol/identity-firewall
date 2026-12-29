@@ -115,7 +115,9 @@ function how(record: DataRecord): string {
 
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
 function details(record: DataRecord): string {
-  const answers = record.answers.map((answer) => recordAnswer(record, answer)).join(', ');
+  // The e-mail shows its latest answer only; the list is ordered latest last.
+  const shown = record.type === 'email' ? record.answers.slice(-1) : record.answers;
+  const answers = shown.map((answer) => recordAnswer(record, answer)).join(', ');
   const answer = answers ? `answer: ${answers} · ` : '';
   const first = new Date(record.first).toLocaleString();
   const last = new Date(record.last).toLocaleString();

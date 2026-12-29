@@ -93,6 +93,7 @@ async function setUp(context: BrowserContext, extensionId: string): Promise<Page
   const setup = await context.newPage();
   await setup.goto(`chrome-extension://${extensionId}/popup.html`);
   await setup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await setup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await setup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(setup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
   // The log is on so the leak check below also covers what it records.

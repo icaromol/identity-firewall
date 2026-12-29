@@ -48,8 +48,8 @@ import {
   handleGetSavedLogins,
   handlePreviewCredentialFill,
   handleSaveCredential,
-  handleTakeAutoSaveNotice,
 } from '../vault/credentials/handler';
+import { handleGetSaveNotice, handleResolveSaveNotice } from '../vault/credentials/saveNotice';
 import {
   handleAddPasskey,
   handleCreateRootIdentity,
@@ -287,9 +287,13 @@ export const registry: Registry = {
     capability: 'vault',
     handle: (message) => handleDiscardPendingCredential(message),
   },
-  TAKE_AUTO_SAVE_NOTICE: {
+  GET_SAVE_NOTICE: {
     capability: 'vault',
-    handle: (message) => handleTakeAutoSaveNotice(message),
+    handle: (message, ctx) => handleGetSaveNotice(message, ctx),
+  },
+  RESOLVE_SAVE_NOTICE: {
+    capability: 'vault',
+    handle: (message, ctx) => handleResolveSaveNotice(message, ctx),
   },
   FILL_CREDENTIAL: {
     capability: 'vault',

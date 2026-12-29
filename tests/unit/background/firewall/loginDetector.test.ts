@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { detectLoginForm } from '../../../../background/firewall/loginDetector';
+import {
+  detectLoginForm,
+  newPasswordFieldIndexes,
+} from '../../../../background/firewall/loginDetector';
 import type { DetectedField, DetectedForm } from '../../../../shared/messages';
 
 function field(overrides: Partial<DetectedField> = {}): DetectedField {
@@ -208,5 +211,33 @@ describe('detectLoginForm', () => {
     // "esigning" must not match "signin" -- falls through to the (lean,
     // 2-field) field-count fallback instead, which correctly reads login.
     expect(result?.kind).toBe('login');
+  });
+});
+
+describe('the password a saved login goes into', () => {
+  const password = (name: string, autocomplete: string | null = null) => ({
+    tagName: 'input' as const,
+    type: 'password',
+    name,
+    id: null,
+    required: true,
+    autocomplete,
+  });
+  const inUse = (...fields: ReturnType<typeof password>[]) =>
+    detectLoginForm({ formIndex: 0, action: null, method: null, fields })?.passwordFieldIndex;
+
+  it('is the current one, wherever it stands, never the new one', () => {
+    expect(inUse(password('new_password'), password('current_password'))).toBe(1);
+    expect(inUse(password('a', 'new-password'), password('b', 'current-password'))).toBe(1);
+    expect(inUse(password('nova_senha'), password('senha'))).toBe(1);
+    expect(inUse(password('password'), password('confirm'))).toBe(0);
+  });
+
+  it('takes a name that says current over autocomplete="new-password"', () => {
+    const fields = ['current_password', 'new_password', 'confirm'].map((name) =>
+      password(name, 'new-password'),
+    );
+    expect(inUse(...fields)).toBe(0);
+    expect(newPasswordFieldIndexes(fields)).toEqual([1, 2]);
   });
 });

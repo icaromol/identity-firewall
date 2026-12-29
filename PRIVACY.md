@@ -117,7 +117,9 @@ they are not secret:
 
 - The app's fixed salt and the keyring: the passphrase key-derivation parameters, the
   wrapped copies of the data key, and each passkey's credential ID (not the passkey itself).
-- **Settings:** auto-lock time, auto-save mode, "Fill real data automatically", "Record
+- **The passphrase hint**, only if you write one. It is read while the vault is locked, so anyone
+  using the browser profile can read it. It is not part of backups.
+- **Settings:** auto-lock time, "Fill real data automatically", "Record
   which fields are sent", the log level and whether you accepted the first-run statement.
 - **The local dev log.** It is off by default: nothing is recorded until you set it to Info
   or Debug in Settings. When on, it keeps the last 500
@@ -135,10 +137,12 @@ The browser keeps this only while it is running and clears it when it closes:
 - The key that unlocks the vault, while it is unlocked, until it locks.
 - The list of sites on which forms were found this session, with each form's structure:
   field names, ids, types and labels. Not their values.
-- A login captured on submit, including the password in plain text, until you press Save or
-  Discard (or until the browser closes).
-- Submitted-field records and the "auto-saved" notice, when the vault was locked and they
-  are waiting to be written.
+- A login captured on submit, including the password in plain text, until it is saved (by you or
+  by the notice on the page, after a few seconds) or discarded (or until the browser closes).
+- The address of an e-mail alias just made, so that discarding that sign-up can disable it.
+- Submitted-field records, when the vault was locked and they are waiting to be written.
+- The site and time of each submit whose record was written to the vault, so that Discard knows
+  whether there is something left to remove.
 
 ## What the extension reads from pages
 
@@ -150,7 +154,8 @@ A content script runs on every `http` and `https` page. It reads:
 - On submit, only for the submitted-field record: the label of each field that carries
   data, its kind of personal data if recognized, and whether the extension filled it. This
   happens for what you type by hand too. The values are not sent.
-- On submit of a form that has a password field: the typed values, to offer to save a login.
+- On submit of a form that has a password field: the typed values, to offer to save a login, and
+  the labels of its password fields, to tell a new password from the current one.
   They go to the extension's own background process, not to the page or the network.
 - When the page changes, and when you click the button beside a field or above a form: the same structure,
   again, so forms added later get their buttons. No values.
@@ -165,6 +170,10 @@ field. No button in the page writes real data, and the background process refuse
 a real value you ask for is written from the toolbar button's popup. The automatic fill is apart
 from this: with "Fill real data automatically" on (off by default), it writes real values as the
 page loads.
+
+A password field in a form gets a button too, which only generates a random password and writes it
+there and into the confirmation. After a login is sent, a notice in the corner of the page, also in
+a closed shadow root, names the site and offers Save and Discard; it holds no username or password.
 
 It also draws a "Fill with ID Firewall" button above each such form. One click on it writes, into
 the form's visible fields, the generated values, aliases and identity values your rules and your default behaviour would

@@ -41,14 +41,14 @@ describe('app settings handlers', () => {
   // the removed-behavior auditor all independently converged on this) --
   // re-applying the chrome.idle interval on every save, even ones that
   // never touched autoLockSeconds, was both wasted work and an unrelated
-  // new failure dependency for e.g. the credential-save-mode control.
+  // new failure dependency for e.g. the auto-fill control.
   it('does not touch chrome.idle when the patch never mentions autoLockSeconds', async () => {
     const intervalSpy = vi.spyOn(fakeBrowser.idle, 'setDetectionInterval');
 
     await handleSetAppSettings(
       {
         type: 'SET_APP_SETTINGS',
-        payload: { credentialSaveMode: 'auto' },
+        payload: { autoFillReal: true },
       },
       PAGE,
     );
@@ -108,7 +108,7 @@ describe('app settings handlers', () => {
     const callB = handleSetAppSettings(
       {
         type: 'SET_APP_SETTINGS',
-        payload: { credentialSaveMode: 'auto' },
+        payload: { autoFillReal: true },
       },
       PAGE,
     ).then((result) => {
@@ -132,9 +132,8 @@ describe('app settings handlers', () => {
     // write, and nothing lets A's stale `next` clobber it afterward.
     expect(resultB).toEqual({
       autoLockSeconds: 3600,
-      credentialSaveMode: 'auto',
       logLevel: 'off',
-      autoFillReal: false,
+      autoFillReal: true,
       recordSubmissions: true,
       consentAccepted: false,
     });

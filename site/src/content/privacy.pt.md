@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 3c021bd78c8ccef7f792297f98dd043a79fb56042038fec87c1155cf99d7fef3
+source: 42242ec7c2c4c0522a9e103c65d646d7fb39ac9c04683db7495dcd641d855a0e
 ---
 
 # Privacidade
@@ -125,7 +125,9 @@ Estes ficam em forma simples porque o cofre não pode ser aberto sem eles ou por
 
 - O salt fixo do app e o chaveiro: os parâmetros de derivação de chave da frase-senha, as cópias
   embrulhadas da chave de dados, e o credential ID de cada passkey (não a passkey em si).
-- **Configurações:** tempo de auto-lock, modo de salvamento automático, "Fill real data
+- **A dica da frase-senha**, só se você escrever uma. Ela é lida com o cofre travado, então qualquer
+  pessoa que use o perfil do navegador pode lê-la. Não faz parte dos backups.
+- **Configurações:** tempo de auto-lock, "Fill real data
   automatically", "Record which fields are sent", o nível de log e se você aceitou o comunicado de
   primeira execução.
 - **O log de desenvolvimento local.** Vem desligado: nada é registrado até você colocá-lo em Info ou
@@ -144,10 +146,12 @@ O navegador mantém isto só enquanto está aberto e apaga quando fecha:
 - A chave que desbloqueia o cofre, enquanto ele está desbloqueado, até travar.
 - A lista de sites em que formulários foram encontrados nesta sessão, com a estrutura de cada
   formulário: nomes, ids, tipos e rótulos dos campos. Não os valores.
-- Um login capturado no envio, incluindo a senha em texto puro, até você apertar Save ou Discard (ou
-  até o navegador fechar).
-- Registros de campos enviados e o aviso de "salvo automaticamente", quando o cofre estava travado e
-  eles esperam para ser gravados.
+- Um login capturado no envio, incluindo a senha em texto puro, até ser salvo (por você ou pelo aviso
+  na página, após alguns segundos) ou descartado (ou até o navegador fechar).
+- O endereço de um alias de e-mail recém-criado, para que descartar aquele cadastro possa desativá-lo.
+- Registros de campos enviados, quando o cofre estava travado e eles esperam para ser gravados.
+- O site e o horário de cada envio cujo registro foi gravado no cofre, para que o Discard saiba se
+  ainda há algo a remover.
 
 ## O que a extensão lê das páginas
 
@@ -159,7 +163,8 @@ Um content script roda em toda página `http` e `https`. Ele lê:
 - No envio, apenas para o registro de campos enviados: o rótulo de cada campo que carrega dado, seu
   tipo de dado pessoal se reconhecido, e se a extensão o preencheu. Isso acontece também para o que
   você digita à mão. Os valores não são enviados.
-- No envio de um formulário com campo de senha: os valores digitados, para oferecer salvar um login.
+- No envio de um formulário com campo de senha: os valores digitados, para oferecer salvar um login,
+  e os rótulos dos campos de senha, para distinguir uma senha nova da atual.
   Eles vão para o processo em segundo plano da própria extensão, não para a página nem para a rede.
 - Quando a página muda, e quando você clica no botão ao lado de um campo ou acima de um formulário:
   a mesma estrutura, de novo, para que formulários adicionados depois ganhem seus botões. Nenhum
@@ -175,6 +180,10 @@ processo em segundo plano da extensão para aquela aba só depois que ele confer
 plano recusa um pedido desses; um valor real que você pede é escrito a partir do popup do botão da
 barra de ferramentas. O preenchimento automático é separado disso: com "Fill real data
 automatically" ligado (vem desligado), ele escreve valores reais quando a página carrega.
+
+Um campo de senha em um formulário também ganha um botão, que só gera uma senha aleatória e a escreve
+ali e na confirmação. Depois que um login é enviado, um aviso no canto da página, também em um shadow
+root fechado, indica o site e oferece Save e Discard; ele não contém nome de usuário nem senha.
 
 Ele também desenha um botão "Fill with ID Firewall" acima de cada formulário desses. Um clique nele
 escreve, nos campos visíveis do formulário, os valores gerados, aliases e valores de identidade que suas regras e seu

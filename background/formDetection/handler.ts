@@ -6,21 +6,26 @@ import type {
   FormDetectedMessage,
   FormSubmittedMessage,
 } from '../../shared/messages';
-import { normalizeOrigin } from '../../shared/origin';
+import { type CanonicalOrigin, normalizeOrigin } from '../../shared/origin';
+import { isAccount } from '../../shared/vault-schema';
+import { isNewAlias } from '../alias/newAliases';
 import { findSiteAlias } from '../alias/storage';
 import { tryLoadAutoApplyInputs, updateBadgeForTab } from '../badge';
 import { classifyForm, isManaged, withCustomFields } from '../firewall/classifier';
-import { detectLoginForm } from '../firewall/loginDetector';
+import { detectLoginForm, newPasswordFieldIndexes } from '../firewall/loginDetector';
 import { log } from '../logging/handler';
 import { computeAutoApply } from '../policy/autoApply';
 import { recordDisclosure } from '../policy/ledger';
 import { relayAutofill } from '../policy/relayAutofill';
 import { recordFormDetection } from '../session/state';
 import { getAppSettings } from '../settings/storage';
-import { setAutoSaveNotice } from '../vault/credentials/autoSaveNotice';
-import { setPendingCredential } from '../vault/credentials/pendingCapture';
-import { saveCredential } from '../vault/credentials/storage';
-import { VaultLockedError } from '../vault/storage';
+import {
+  clearPendingCredential,
+  inCaptureOrder,
+  setPendingCredential,
+} from '../vault/credentials/pendingCapture';
+import { getCredentials } from '../vault/credentials/storage';
+import { getCachedUnlockKey, VaultLockedError } from '../vault/storage';
 
 // Typed inline as the sender shape itself, not imported from
 // router/registry.ts's HandlerContext -- that would make this leaf
@@ -119,76 +124,84 @@ export async function handleFormDetected(
   return { recorded: true };
 }
 
-// Phase 5 M4 -- captures a typed login on submit and stages it (never
-// writes to the encrypted vault directly -- see pendingCapture.ts's own
-// header comment). Re-runs detectLoginForm itself against the structural
-// half of the submitted fields (value stripped) rather than trusting a
-// content-script-side classification -- the same content-extracts/
-// background-interprets boundary handleFormDetected already keeps.
-//
-// Phase 7 Part A M4 -- credentialSaveMode: 'auto' skips staging entirely
-// and writes straight to the vault via the same saveCredential()
-// CONFIRM_PENDING_CREDENTIAL already uses, so the popup's "Save this
-// login?" prompt never appears in this mode. Falls back to the normal
-// staging path if the vault happens to be locked at submit time --
-// saveCredential needs the decrypted RootSecret to derive the site key,
-// which a locked vault can't provide; staging (chrome.storage.session,
-// no decryption needed) still gives the user a chance to save it once
-// they unlock, rather than silently dropping the capture.
-export async function handleFormSubmitted(
+// Phase 5 M4 -- captures a typed login on submit and stages it. Nothing is
+// written to the vault here: the site has not accepted it yet. The notice on
+// the next page (vault/credentials/saveNotice.ts) or the popup decides. Re-runs
+// detectLoginForm itself against the structural half of the submitted fields
+// (value stripped) rather than trusting a content-script-side classification.
+export function handleFormSubmitted(
   message: FormSubmittedMessage,
   ctx: { sender: Browser.runtime.MessageSender },
 ): Promise<{ captured: boolean }> {
-  const settings = await getAppSettings();
-  if (!settings.consentAccepted) return { captured: false };
+  // Queued, so the next page's GET_SAVE_NOTICE waits for this capture.
+  return inCaptureOrder(async () => {
+    const settings = await getAppSettings();
+    if (!settings.consentAccepted) return { captured: false };
 
-  const { origin, fields } = message.payload;
+    const { origin, fields, at } = message.payload;
 
-  const structuralFields: DetectedField[] = fields.map(({ value: _value, ...field }) => field);
-  const detected = detectLoginForm({
-    formIndex: message.payload.formIndex,
-    action: null,
-    method: null,
-    fields: structuralFields,
-  });
+    const structuralFields: DetectedField[] = fields.map(({ value: _value, ...field }) => field);
+    const detected = detectLoginForm({
+      formIndex: message.payload.formIndex,
+      action: null,
+      method: null,
+      fields: structuralFields,
+    });
 
-  const password = detected ? fields[detected.passwordFieldIndex]?.value : undefined;
-  if (!detected || !password) {
-    // No password field detected, or it was submitted empty -- nothing
-    // worth capturing either way.
-    return { captured: false };
-  }
-
-  const identifierField =
-    detected.identifierFieldIndex !== null ? fields[detected.identifierFieldIndex] : undefined;
-  const identifier = identifierField?.value ?? null;
-
-  const normalizedOrigin = normalizeOrigin(origin);
-  const tabId = ctx.sender.tab?.id;
-
-  if (settings.credentialSaveMode === 'auto') {
-    try {
-      await saveCredential(normalizedOrigin, { kind: 'password', username: identifier, password });
-      await setAutoSaveNotice(normalizedOrigin);
-      if (tabId !== undefined) {
-        await updateBadgeForTab(tabId, origin);
-      }
-      return { captured: true };
-    } catch (err) {
-      if (!(err instanceof VaultLockedError)) throw err;
-      // Vault locked -- fall through to staging below, same as 'ask' mode.
+    // A change of password submits both: the new one is what has to be kept.
+    const chosen = newPasswordFieldIndexes(structuralFields).find((index) => fields[index]?.value);
+    const password = detected ? fields[chosen ?? detected.passwordFieldIndex]?.value : undefined;
+    if (!detected || !password) {
+      // No password field detected, or it was submitted empty -- nothing
+      // worth capturing either way.
+      return { captured: false };
     }
-  }
 
-  await setPendingCredential(normalizedOrigin, {
-    identifier,
-    password,
-    capturedAt: Date.now(),
+    const identifierField =
+      detected.identifierFieldIndex !== null ? fields[detected.identifierFieldIndex] : undefined;
+    const identifier = identifierField?.value ?? null;
+
+    const normalizedOrigin = normalizeOrigin(origin);
+    const tabId = ctx.sender.tab?.id;
+
+    const existing = await savedAccount(normalizedOrigin, identifier);
+    if (existing?.password === password) {
+      // Already saved as typed: nothing to ask.
+      await clearPendingCredential(normalizedOrigin);
+    } else {
+      // Only a new account's alias is this sign-up's to turn off.
+      const alias =
+        !existing &&
+        (await isNewAlias(
+          normalizedOrigin,
+          fields.map((field) => field.value),
+        ));
+      await setPendingCredential(normalizedOrigin, {
+        identifier,
+        password,
+        capturedAt: Date.now(),
+        tabId,
+        submittedAt: at,
+        alias,
+        ...(!(await getCachedUnlockKey()) && { sentLocked: true }),
+      });
+    }
+
+    if (tabId !== undefined) {
+      await updateBadgeForTab(tabId, origin);
+    }
+
+    return { captured: existing?.password !== password };
   });
+}
 
-  if (tabId !== undefined) {
-    await updateBadgeForTab(tabId, origin);
+// The login already saved under this username; none while the vault is locked.
+async function savedAccount(origin: CanonicalOrigin, username: string | null) {
+  try {
+    const found = (await getCredentials(origin)).find((c) => isAccount(c, 'password', username));
+    return found?.kind === 'password' ? found : undefined;
+  } catch (err) {
+    if (err instanceof VaultLockedError) return undefined;
+    throw err;
   }
-
-  return { captured: true };
 }

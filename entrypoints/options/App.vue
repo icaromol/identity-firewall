@@ -255,7 +255,7 @@ onMounted(() => {
   merge.fetchDivergences();
 });
 
-// Auto-lock is a <select>, not a UiToggle (unlike credentialSaveMode
+// Auto-lock is a <select>, not a UiToggle (unlike the other settings
 // below) -- more than two states (30s/1min/5min/15min/30min/1hr/Never),
 // so a plain native <select> is the simplest fit for one-off control
 // like this; no UiSelect component exists yet and one control doesn't
@@ -304,20 +304,6 @@ const autoLockOptions = computed<{ value: string; label: string }[]>(() => {
   }
   return [...BASE_AUTO_LOCK_OPTIONS, { value: current, label: `${current} seconds` }];
 });
-
-// Mirrors the popup's own toggleHighTrust() re-entrancy guard --
-// appSettings.saving is this store's equivalent of firewall's
-// togglingHighTrust, guarding against a double-click firing two
-// concurrent saves.
-// biome-ignore lint/correctness/noUnusedVariables: called from @update:model-value in <template> -- Biome only lints the <script> block, it can't see template usage.
-async function toggleCredentialSaveMode(): Promise<void> {
-  if (appSettings.saving) return;
-  const next = appSettings.data.credentialSaveMode === 'auto' ? 'ask' : 'auto';
-  await appSettings.saveAppSettings({ credentialSaveMode: next });
-  if (appSettings.justSaved) {
-    toast.push(next === 'auto' ? 'Auto-save enabled.' : 'Auto-save disabled.', 'success');
-  }
-}
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @update:model-value in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function toggleAutoFillReal(): Promise<void> {
@@ -891,26 +877,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
                 {{ option.label }}
               </option>
             </select>
-          </div>
-
-          <div class="rounded-xl border border-if-hairline p-3">
-            <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
-              Saving a new login
-            </p>
-            <div class="mt-2">
-              <UiToggle
-                :model-value="appSettings.data.credentialSaveMode === 'auto'"
-                :disabled="appSettings.saving"
-                @update:model-value="toggleCredentialSaveMode()"
-              >
-                <span class="text-sm text-if-navy">Auto-save without asking</span>
-              </UiToggle>
-            </div>
-            <p class="mt-1 text-xs text-if-faint">
-              Off (default): a "Save this login?" prompt appears every time. On: saved to your
-              local vault immediately, with a confirmation the next time you open the extension
-              icon.
-            </p>
           </div>
 
           <div class="rounded-xl border border-if-hairline p-3">

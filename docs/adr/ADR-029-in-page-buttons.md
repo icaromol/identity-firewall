@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Extended by [ADR-037](ADR-037-save-notice-generator-passphrase-hint.md): a button on password fields and the save notice; the form button is now white.
 
 ## Context
 

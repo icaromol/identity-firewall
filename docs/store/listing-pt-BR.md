@@ -41,7 +41,7 @@ O que dá para fazer
 - Criar identidades: conjuntos de dados inventados para Alemanha, Estados Unidos, Reino Unido, França ou Brasil, com valores fixos. Marque uma como padrão ou escolha "Always ask". O telefone de uma identidade brasileira não é reservado para ficção e pode ser de alguém.
 - Definir uma resposta padrão para cada tipo de dado.
 - Ser perguntado sobre todos os campos numa lista de domínios de governo e finanças que vem na extensão, e em qualquer site que você marcar. A lista não é completa.
-- Salvar e preencher logins por site, e gerar senhas aleatórias.
+- Salvar e preencher logins por site, e gerar senhas aleatórias, inclusive no campo de senha de um formulário.
 - Ver o que cada site recebeu e quais campos você enviou. O registro guarda o nome do campo, não o que você digitou.
 - Criar um apelido de e-mail por site com a sua conta do addy.io ou do SimpleLogin (opcional).
 - Exportar um backup cifrado, que restaura num cofre vazio ou se junta a um cofre existente depois de uma prévia.
@@ -52,7 +52,7 @@ O dado real só entra na página depois de um clique seu, a não ser que você l
 
 Seus dados
 
-A extensão lê a estrutura dos formulários das páginas que você visita. Quando você envia um formulário, ela pode registrar os nomes dos campos e perguntar se você quer salvar o login digitado (existe uma opção, desligada por padrão, que salva sem perguntar). O cofre é cifrado. As configurações e o log de diagnóstico, que é opcional, não são. O registro dos campos enviados passa por uma limpeza, mas isso não é garantia: o rótulo de um campo ainda pode levar um nome, um endereço ou outro texto curto.
+A extensão lê a estrutura dos formulários das páginas que você visita. Quando você envia um formulário, ela pode registrar os nomes dos campos e capturar o login digitado: um aviso na página o salva após alguns segundos, a não ser que você o descarte. O cofre é cifrado. As configurações e o log de diagnóstico, que é opcional, não são. O registro dos campos enviados passa por uma limpeza, mas isso não é garantia: o rótulo de um campo ainda pode levar um nome, um endereço ou outro texto curto.
 
 O projeto não tem servidor nem conta, e a extensão não tem analytics nem anúncio. A extensão só acessa o app.addy.io ou o app.simplelogin.io se você conectar a sua conta, e só o serviço que você conectou. Aí esse serviço recebe a sua chave de API e o endereço de cada site para o qual você criar um apelido.
 

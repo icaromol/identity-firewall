@@ -24,6 +24,7 @@ import type {
   VaultUnlockMessage,
   VerifyPassphraseMessage,
 } from '../../shared/messages';
+import { writePassphraseHint } from '../../shared/passphraseHint';
 import { assertExtensionPage } from '../extensionPageGuard';
 import { log } from '../logging/handler';
 import { flushPendingSubmissions } from '../policy/submissions';
@@ -75,6 +76,7 @@ export async function handleCreateRootIdentity(
 ): Promise<Record<string, never>> {
   await assertConsentAccepted();
   await createRootIdentity(message.payload.passphrase);
+  await writePassphraseHint(message.payload.hint);
   return {};
 }
 
@@ -109,6 +111,7 @@ export async function handleRestoreVaultBackup(
     message.payload.backupPassphrase,
     message.payload.newPassphrase,
   );
+  await writePassphraseHint(undefined);
   return {};
 }
 

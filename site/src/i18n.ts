@@ -180,7 +180,7 @@ export const landing = {
       ],
       [
         'Some things are kept in plain form.',
-        'The popup shows saved passwords in plain text, a captured login waits unencrypted in session memory until you save or discard it, and the optional dev log is not encrypted.',
+        'The popup shows saved passwords in plain text, a captured login waits unencrypted in session memory until it is saved or discarded, and the optional dev log is not encrypted.',
       ],
       [
         'Not built yet:',
@@ -300,7 +300,7 @@ export const landing = {
       ],
       [
         'Algumas coisas ficam sem criptografia.',
-        'O popup mostra senhas salvas em texto puro, um login capturado espera sem criptografia na memória da sessão até você salvar ou descartar, e o log de desenvolvimento opcional não é criptografado.',
+        'O popup mostra senhas salvas em texto puro, um login capturado espera sem criptografia na memória da sessão até ser salvo ou descartado, e o log de desenvolvimento opcional não é criptografado.',
       ],
       [
         'Ainda não existe:',

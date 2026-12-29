@@ -11,6 +11,7 @@ import { createSerialQueue } from '../vault/serialQueue';
 import { deriveSitePayloadKey } from '../vault/siteKey';
 import { itemKey, stamp } from '../vault/stamps';
 import { readSitePayload, readVaultIndex, updateTiers } from '../vault/storage';
+import { rememberNewAlias } from './newAliases';
 import { type Account, type AliasProvider, connectPrompt, getProvider } from './provider';
 
 // Every create/disable goes through one queue: a second click waits for the
@@ -140,6 +141,7 @@ export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
     if (!alias) {
       await assertSameAccount(connected);
       alias = await provider.createAlias(account, note);
+      await rememberNewAlias(origin, alias.email);
     }
     await assertSameAccount(connected);
     await writeAlias(origin, {

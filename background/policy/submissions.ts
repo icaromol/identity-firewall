@@ -17,6 +17,9 @@ import { readVaultIndex, updateTiers, updateVaultIndex, VaultLockedError } from 
 
 const PENDING_KEY = 'if_pending_submissions_v1';
 const MAX_PENDING = 100;
+// Which submits reached the vault, so that a locked one is not taken for gone.
+const WRITTEN_KEY = 'if_written_submissions_v1';
+const MAX_WRITTEN = 500;
 // A page can submit in a loop; the vault must not grow without bound.
 const MAX_ENTRIES_PER_ORIGIN = 500;
 
@@ -25,6 +28,13 @@ const enqueue = createSerialQueue();
 async function readPending(): Promise<SubmissionEntry[]> {
   const stored = await browser.storage.session.get(PENDING_KEY);
   return (stored[PENDING_KEY] as SubmissionEntry[] | undefined) ?? [];
+}
+
+const idOf = (entry: { origin: string; at: number }) => `${entry.at} ${entry.origin}`;
+
+async function readWritten(): Promise<string[]> {
+  const stored = await browser.storage.session.get(WRITTEN_KEY);
+  return (stored[WRITTEN_KEY] as string[] | undefined) ?? [];
 }
 
 // Over the limit, the newest entry of each data type and route stays: the
@@ -72,6 +82,9 @@ async function append(entries: SubmissionEntry[]): Promise<number> {
     }
     return { ...draft, submissionHistory: history };
   });
+  await browser.storage.session.set({
+    [WRITTEN_KEY]: [...(await readWritten()), ...kept.map(idOf)].slice(-MAX_WRITTEN),
+  });
   return kept.length;
 }
 
@@ -83,7 +96,7 @@ export function handleFieldsSubmitted(
     if (!consentAccepted || !recordSubmissions) return { recorded: false };
     const entry: SubmissionEntry = {
       origin: normalizeOrigin(message.payload.origin),
-      at: Date.now(),
+      at: message.payload.at ?? Date.now(),
       fields: message.payload.fields,
     };
     try {
@@ -105,6 +118,26 @@ export function flushPendingSubmissions(): Promise<void> {
     if (pending.length === 0) return;
     if ((await getAppSettings()).recordSubmissions) await append(pending);
     await browser.storage.session.remove(PENDING_KEY);
+  });
+}
+
+// Takes back what one submission recorded: the user discarded it. False when the
+// vault holds it and is locked, so nothing could be taken back yet.
+export function removeSubmission(origin: string, at: number): Promise<boolean> {
+  const keep = (entry: SubmissionEntry) => entry.at !== at || entry.origin !== origin;
+  return enqueue(async () => {
+    await browser.storage.session.set({ [PENDING_KEY]: (await readPending()).filter(keep) });
+    try {
+      if ((await readVaultIndex()).submissionHistory.every(keep)) return true;
+      await updateTiers(null, ({ index }) => ({
+        index: { ...index, submissionHistory: index.submissionHistory.filter(keep) },
+        discardUndo: true,
+      }));
+      return true;
+    } catch (err) {
+      if (!(err instanceof VaultLockedError)) throw err;
+      return !(await readWritten()).includes(idOf({ origin, at }));
+    }
   });
 }
 

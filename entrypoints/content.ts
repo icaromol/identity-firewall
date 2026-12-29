@@ -12,6 +12,7 @@ import {
 } from '../content/formDetection';
 import { installInPageButtons } from '../content/inPageButtons';
 import { reportLog } from '../content/log';
+import { installSaveNotice } from '../content/saveNotice';
 import type { MessageResponse } from '../shared/messages';
 import { AutofillFieldsMessageSchema } from '../shared/messages';
 
@@ -81,6 +82,8 @@ export default defineContentScript({
     // dispatches a real 'submit' event at all (common in some SPAs) is
     // invisible to this listener -- there is no DOM signal to observe in
     // that case.
+    const saveNotice = installSaveNotice(document);
+
     document.addEventListener(
       'submit',
       (event) => {
@@ -88,8 +91,13 @@ export default defineContentScript({
         const formIndex = Array.from(document.forms).indexOf(event.target);
         if (formIndex === -1) return;
 
+        // The same time on both messages: discarding the login takes this record back.
+        const at = Date.now();
         const sent = buildFieldsSubmittedMessage(event.target, location.href, wasFilledByExtension);
-        if (sent) browser.runtime.sendMessage(sent).catch(() => {});
+        if (sent) {
+          sent.payload.at = at;
+          browser.runtime.sendMessage(sent).catch(() => {});
+        }
 
         const submittedMessage = buildFormSubmittedMessage(event.target, formIndex, location.href);
         if (!submittedMessage) return; // no password field -- nothing this module cares about
@@ -99,7 +107,13 @@ export default defineContentScript({
         reportLog('info', 'Identity Firewall: content script reported a form submission', {
           formIndex,
         });
-        browser.runtime.sendMessage(submittedMessage).catch(() => {});
+        submittedMessage.payload.at = at;
+        // A page that stays (a single-page app) gets the notice at once; one
+        // that navigates gets it from the next page's content script.
+        browser.runtime
+          .sendMessage(submittedMessage)
+          .then(() => saveNotice.check())
+          .catch(() => {});
       },
       { capture: true },
     );

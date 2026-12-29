@@ -391,16 +391,22 @@ describe('layout', () => {
   const field = { left: 100, top: 50, width: 200, height: 30 };
 
   it('puts the button right of the field, centred on it', () => {
-    expect(buttonBox(field, 1280)).toEqual({ left: 300 + GAP, top: 54, width: 22, height: 22 });
+    expect(buttonBox(field, 1280)).toEqual({ left: 300 + GAP, top: 51, width: 28, height: 28 });
+  });
+
+  it('shrinks the button beside a low field, so two rows of them do not overlap', () => {
+    expect(buttonBox({ ...field, height: 21 }, 1280).height).toBe(22);
+    expect(buttonBox({ ...field, height: 26 }, 1280).height).toBe(26);
+    expect(buttonBox({ ...field, height: 48 }, 1280).height).toBe(28);
   });
 
   it('puts the button above the field when its right side is off screen', () => {
-    expect(buttonBox(field, 310)).toEqual({ left: 278, top: 50 - 22 - GAP, width: 22, height: 22 });
+    expect(buttonBox(field, 310)).toEqual({ left: 272, top: 50 - 28 - GAP, width: 28, height: 28 });
   });
 
   it('puts the button below a field at the very top with no room on its right', () => {
     const top = { left: 0, top: 0, width: 1280, height: 30 };
-    expect(buttonBox(top, 1280)).toEqual({ left: 1258, top: 30 + GAP, width: 22, height: 22 });
+    expect(buttonBox(top, 1280)).toEqual({ left: 1252, top: 30 + GAP, width: 28, height: 28 });
   });
 
   it('opens the menu above the button when the window ends first', () => {
@@ -412,7 +418,7 @@ describe('layout', () => {
 
   it('stacks the menu choices under the button', () => {
     const menu = menuOrigin(buttonBox(field, 1280), 1280);
-    expect(menu).toEqual({ left: 304, top: 54 + 22 + GAP });
+    expect(menu).toEqual({ left: 304, top: 51 + 28 + GAP });
     expect(itemBox(menu, 1).top - itemBox(menu, 0).top).toBe(46);
   });
 });

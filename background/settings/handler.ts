@@ -29,7 +29,7 @@ export async function handleSetAppSettings(
   return setAppSettings(message.payload, async (next) => {
     // Re-apply immediately, but only when this patch actually touched
     // autoLockSeconds -- otherwise every unrelated save (e.g. just
-    // credentialSaveMode) would needlessly call the chrome.idle API too.
+    // logLevel) would needlessly call the chrome.idle API too.
     // Without re-applying at all, a duration change from the Configuration
     // tab wouldn't take effect until the next browser restart (initIdleLock
     // only runs once, at background-script startup).

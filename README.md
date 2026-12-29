@@ -40,8 +40,9 @@ is a personal project, not a company.
 - **Switches to Safe Mode on government and financial sites**, where it ignores your
   saved rules and asks about every field. You can also turn Safe Mode on by hand for any
   site.
-- **Remembers logins per site**: it can capture a login when you submit it, generate a
-  random password, and fill a saved login on request.
+- **Remembers logins per site**: after you submit one, a notice on the page saves it unless
+  you discard it. It generates random passwords, also inside the page, and fills a saved login
+  on request.
 - **Keeps a local record of what each site received** (the Privacy Ledger) and of which
   form fields you submitted to a site, by field name only, never by value.
 - **Fills an e-mail alias** from your own [addy.io](https://addy.io) or

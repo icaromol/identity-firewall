@@ -8,6 +8,9 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Added
 
+- A notice in the top right corner of the page after you send a login: Save or Update, and Discard. It saves by itself after a few seconds. Discard also removes that submit from the record of submitted fields and disables the alias made for that sign-up ([ADR-037](docs/adr/ADR-037-save-notice-generator-passphrase-hint.md)).
+- "Generate password" beside password fields, which also fills the confirmation.
+- Choosing the passphrase: typed twice, a strength meter (zxcvbn-ts) and an optional hint, stored unencrypted.
 - The store listing (name and summary) in English and Brazilian Portuguese, through `_locales`. The interface stays in English.
 - Listing texts, requirements and images for both stores in [`docs/store/`](docs/store/). The package icons now have the artwork at three quarters of the canvas.
 - SimpleLogin as a second e-mail alias service, next to addy.io. You pick one in the connect box and only one is connected at a time. It has its own optional permission for `app.simplelogin.io`, asked for when you press Authorise, and the extension calls only the service you connected ([ADR-033](docs/adr/ADR-033-alias-provider-interface.md), [ADR-034](docs/adr/ADR-034-alias-provider-permissions-and-disclosure.md)).
@@ -17,6 +20,9 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Changed
 
+- A login is no longer saved on submit, and the "Auto-save without asking" setting is gone.
+- The button beside a field is larger and has no border, menu descriptions use a lighter type, and "Fill with ID Firewall" is white.
+- "Who knows what" shows only the latest answer for the e-mail, and the Brazilian phone warning is a "?" tooltip.
 - The answer once called "Fake" is now called "Generated" everywhere you see it: the popup, the Dashboard, the menus in the page, the documents, the store listings, the website and the screenshots. Nothing stored changes.
 
 - The popup shows one row per field with an icon and a button that says how many fields it fills. Safe mode, "Deny optional fields", the password generator and the session's list of sites are under "More options".

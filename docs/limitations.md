@@ -102,6 +102,23 @@ button, the choice and the field pass the visibility check
   number with the area code of its town ([ADR-035](adr/ADR-035-identities.md)). Its CPF may
   coincide with someone's real one for the same reason as above.
 
+## Saving a login and generating a password
+
+- **A refused login is saved too**, unless you press Discard within the 8 seconds the notice
+  counts ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
+- **An Update you do not discard replaces the saved password.** It goes ahead by itself, like
+  Save. The extension keeps no copy of the previous password and there is no undo, so a mistyped
+  password takes the place of the good one.
+- **A page can send its own form** from a script; what it sends is saved the same way.
+- **The notice may not appear**: a tab closed or moved to a page where extensions do not run saves
+  nothing, and after two minutes only the popup offers the login.
+- **The generator** is offered only on password fields inside a form. It does not know the site's
+  password rules, and it may appear on a login field that does not say it asks for the current one. A field whose name or label
+  reads like another secret (CVV, PIN, code, security answer) gets none, a "passcode" included.
+- **A password change that does not say which field is which** (no `autocomplete`, name, id or
+  label telling the current or the new one) is captured with its first password.
+- **The passphrase hint is not encrypted.** Anyone using this browser can read it.
+
 ## The button above a form
 
 "Fill with ID Firewall" ([ADR-030](adr/ADR-030-fill-all-button.md)) has the protections of the
@@ -288,7 +305,8 @@ profile fields are answered; it does not affect capturing or filling a saved log
 - **Biometric authorization.** Nothing asks for a fingerprint or face to release a value.
   The Privacy Ledger's authorization field is always empty.
 - **More in-page interface.** Beside a field there is only the small button and its menu of
-  Alias, Generated and ID, and above a form the button that fills it. One form is filled from
+  Alias, Generated and ID (Generate password on a password field), above a form the button that
+  fills it, and the save notice. One form is filled from
   one identity: a different identity per field is not offered yet. Saved logins, masked previews and auto-login are still in the popup
   only, or not built.
 - **Site-specific rules.** The rule engine supports rules per site, but there is no screen to
@@ -300,8 +318,9 @@ profile fields are answered; it does not affect capturing or filling a saved log
 These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 
 - The popup shows saved passwords in plain text.
-- A captured login waits, unencrypted, in the browser's session memory until you save or
-  discard it.
+- A captured login waits, unencrypted, in the browser's session memory until it is saved (by you
+  or by the notice) or discarded.
+- The passphrase hint, if you write one, is in the browser's `storage.local`.
 - The local dev log is not encrypted. It is off by default; if you turn it on, it holds
   site origins and field types, not your values.
 - While the vault is unlocked, the key that opens it is in the browser's session memory.
@@ -321,7 +340,7 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
   same username with different passwords, you keep one of the passwords when resolving.
   Changing a username is a new account: the old one stays until you delete it.
 - A two-step login (a screen with the password alone) is saved with no username. A second account
-  saved that way on the same site replaces the first, without a warning when saving is automatic.
+  saved that way on the same site replaces the first, if the notice is left to save by itself.
 - A deleted login leaves a code of its username in the vault and in every backup file made
   afterwards, so that a later import does not bring the account back. The code cannot be
   reversed, but the key that made it travels with it: whoever can open the vault or the backup can
