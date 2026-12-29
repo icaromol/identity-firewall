@@ -108,6 +108,9 @@ button, the choice and the field pass the visibility check
   counts ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
 - **Pressing Update, or Save in the popup, replaces the saved password.** The extension keeps no copy of the previous one
   and there is no undo.
+- **A new password waiting to be saved is not replaced by a login sent while the vault is locked.**
+  It cannot be told then whether that login is the saved one, so the login is not captured. Only one
+  login waits per site: with the vault unlocked, one with a password that is not saved replaces it.
 - **A page can send its own form** from a script; what it sends is saved the same way.
 - **The notice may not appear**: a tab closed or moved to a page where extensions do not run saves
   nothing, and two minutes after the submit no new notice appears: only the popup offers the login.

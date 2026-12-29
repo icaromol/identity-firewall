@@ -21,6 +21,7 @@ import { recordFormDetection } from '../session/state';
 import { getAppSettings } from '../settings/storage';
 import {
   clearPendingCredential,
+  getPendingCredential,
   inCaptureOrder,
   setPendingCredential,
 } from '../vault/credentials/pendingCapture';
@@ -165,10 +166,23 @@ export function handleFormSubmitted(
     const tabId = ctx.sender.tab?.id;
 
     const existing = await savedAccount(normalizedOrigin, identifier);
-    if (existing?.password === password) {
-      // Already saved as typed: nothing to ask.
-      await clearPendingCredential(normalizedOrigin);
-    } else {
+    const saved = existing?.password === password;
+    const waiting = await getPendingCredential(normalizedOrigin);
+    const locked = !(await getCachedUnlockKey());
+    // Locked, a login cannot be told from the saved one, and a new password may have no other copy.
+    const keepWaiting = locked && waiting?.newPassword === true && chosen === undefined;
+
+    if (saved) {
+      // Already saved as typed: nothing to ask. It takes back only this account's wrong
+      // password, never a new one still waiting.
+      if (
+        waiting &&
+        (waiting.identifier ?? '') === (identifier ?? '') &&
+        (!waiting.newPassword || waiting.password === password)
+      ) {
+        await clearPendingCredential(normalizedOrigin);
+      }
+    } else if (!keepWaiting) {
       // Only a new account's alias is this sign-up's to turn off.
       const alias =
         !existing &&
@@ -183,7 +197,8 @@ export function handleFormSubmitted(
         tabId,
         submittedAt: at,
         alias,
-        ...(!(await getCachedUnlockKey()) && { sentLocked: true }),
+        ...(chosen !== undefined && { newPassword: true }),
+        ...(locked && { sentLocked: true }),
       });
     }
 
@@ -191,7 +206,7 @@ export function handleFormSubmitted(
       await updateBadgeForTab(tabId, origin);
     }
 
-    return { captured: existing?.password !== password };
+    return { captured: !saved && !keepWaiting };
   });
 }
 

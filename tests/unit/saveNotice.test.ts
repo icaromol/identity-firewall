@@ -12,6 +12,7 @@ import {
   flushPendingSubmissions,
   handleFieldsSubmitted,
 } from '../../background/policy/submissions';
+import { recordFormDetection } from '../../background/session/state';
 import { setAppSettings } from '../../background/settings/storage';
 import {
   handleConfirmPendingCredential,
@@ -632,5 +633,93 @@ describe('with no vault yet', () => {
     await submit();
 
     expect(await handleGetSaveNotice(GET, ctx)).toBeNull();
+  });
+});
+
+const typed = (name: string, value: string, autocomplete: string): SubmittedField => ({
+  ...field(name, name === 'email' ? 'email' : 'password', value),
+  autocomplete,
+});
+
+const send = (fields: SubmittedField[]) =>
+  handleFormSubmitted(
+    { type: 'FORM_SUBMITTED', payload: { origin: ORIGIN, formIndex: 0, at: 1, fields } },
+    ctx,
+  );
+
+const logIn = (user: string, password: string) =>
+  send([typed('email', user, 'username'), typed('password', password, 'current-password')]);
+
+const changePassword = () =>
+  send([
+    typed('email', 'a@b.co', 'username'),
+    typed('current_password', 'OLD', 'current-password'),
+    typed('new_password', 'GENERATED', 'new-password'),
+  ]);
+
+const save = (username: string, password: string) =>
+  saveCredential(ORIGIN, { kind: 'password', username, password });
+
+describe('a login equal to the saved one', () => {
+  it('keeps the new password of a change form waiting', async () => {
+    await save('a@b.co', 'OLD');
+    await changePassword();
+
+    expect(await logIn('a@b.co', 'OLD')).toEqual({ captured: false });
+    expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
+    expect((await handleGetSaveNotice(GET, ctx))?.action).toBe('update');
+  });
+
+  it('keeps the capture of another account', async () => {
+    await save('a@b.co', 'OLD');
+    await logIn('c@d.co', 'theirs');
+
+    await logIn('a@b.co', 'OLD');
+    expect((await getPendingCredential(ORIGIN))?.identifier).toBe('c@d.co');
+  });
+
+  it('takes back a wrong password of the same account', async () => {
+    await save('a@b.co', 'OLD');
+    await logIn('a@b.co', 'typo');
+
+    await logIn('a@b.co', 'OLD');
+    expect(await getPendingCredential(ORIGIN)).toBeNull();
+  });
+
+  it('does not replace a waiting new password while the vault is locked', async () => {
+    await save('a@b.co', 'OLD');
+    await changePassword();
+    await clearCachedUnlockKey();
+
+    expect(await logIn('a@b.co', 'OLD')).toEqual({ captured: false });
+    expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
+  });
+});
+
+describe('the badge after the notice', () => {
+  const elsewhere = {
+    sender: { tab: { id: 7 }, frameId: 0, url: 'https://app.example.org/home' } as never,
+  };
+
+  it('counts the site the tab shows now, not the captured one', async () => {
+    const setBadgeText = vi.fn(async () => {});
+    fakeBrowser.action.setBadgeText = setBadgeText;
+    await recordFormDetection(ORIGIN, [], 1, 2, []);
+
+    await submit();
+    const id = await noticeId();
+    setBadgeText.mockClear();
+    await handleResolveSaveNotice(
+      { type: 'RESOLVE_SAVE_NOTICE', payload: { id, decision: 'save' } },
+      elsewhere,
+    );
+    expect(setBadgeText).toHaveBeenLastCalledWith({ tabId: 7, text: '' });
+
+    // Already saved by the time the notice asks.
+    await submit('other');
+    await save('alice@example.com', 'other');
+    setBadgeText.mockClear();
+    expect(await handleGetSaveNotice(GET, elsewhere)).toBeNull();
+    expect(setBadgeText).toHaveBeenLastCalledWith({ tabId: 7, text: '' });
   });
 });

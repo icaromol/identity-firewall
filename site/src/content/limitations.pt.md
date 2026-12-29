@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: b59b9e1f1ea458545385531a52ff0a1aa50d388881ae81f9b2cc8f093230fbf2
+source: 80568622d209577790939070f0d249f9b42e61d909d6203ef4babc1563e90fb7
 ---
 
 # Limitações
@@ -117,6 +117,10 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   segundos que o aviso conta ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
 - **Apertar Update, ou Save no popup, substitui a senha salva.** A extensão não guarda cópia da anterior e não há como
   desfazer.
+- **Uma senha nova esperando para ser salva não é substituída por um login enviado com o cofre
+  bloqueado.** Nessa hora não dá para saber se esse login é o que já está salvo, então ele não é
+  capturado. Só um login espera por site: com o cofre desbloqueado, um com uma senha que não está
+  salva o substitui.
 - **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
 - **O aviso pode não aparecer**: uma aba fechada ou levada a uma página onde extensões não rodam não
   salva nada, e dois minutos após o envio nenhum aviso novo aparece: só o popup oferece o login.
