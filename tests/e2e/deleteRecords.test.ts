@@ -71,7 +71,7 @@ function readStorage(page: Page): Promise<Vault> {
     for (const [origin, meta] of Object.entries(
       index.serviceIdentities as Record<string, { payloadStorageKey: string }>,
     )) {
-      const info = new TextEncoder().encode(`identity-firewall:site-payload:v1:${origin}`);
+      const info = new TextEncoder().encode(`formmask:site-payload:v1:${origin}`);
       const bits = await crypto.subtle.deriveBits(
         { name: 'HKDF', hash: 'SHA-256', salt: bytes(local.if_vault_salt_v1), info },
         root,

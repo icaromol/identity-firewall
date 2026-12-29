@@ -35,7 +35,7 @@ export async function handleFormDetected(
   const autoApplyInputs = await tryLoadAutoApplyInputs();
   const customFields = autoApplyInputs?.personalData.customFields ?? [];
   const classified = forms.map((form) => withCustomFields(classifyForm(form), customFields));
-  log('info', 'Identity Firewall: classified a detected form set', {
+  log('info', 'FormMask: classified a detected form set', {
     origin,
     formCount: classified.length,
   });
@@ -71,7 +71,7 @@ export async function handleFormDetected(
       ...autoApplyInputs.siteSecret(origin),
       siteAlias,
     });
-    log('info', 'Identity Firewall: resolved auto-apply for a form', {
+    log('info', 'FormMask: resolved auto-apply for a form', {
       origin,
       formIndex: form.formIndex,
       fullyResolved: result.fullyResolved,

@@ -74,7 +74,7 @@ test.describe('after a click on Submit', () => {
     // build gets the host permission instead.
     // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructured fixture argument.
     extensionPath: async ({}, use) => {
-      const copy = await mkdtemp(path.join(tmpdir(), 'idfw-e2e-'));
+      const copy = await mkdtemp(path.join(tmpdir(), 'formmask-e2e-'));
       await cp(path.join(import.meta.dirname, '../../.output/chrome-mv3'), copy, {
         recursive: true,
       });

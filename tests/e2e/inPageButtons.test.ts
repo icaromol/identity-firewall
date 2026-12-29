@@ -30,7 +30,7 @@ interface LedgerEntry {
 
 const REAL_EMAIL = 'fulana@example.com';
 const REAL_NAME = 'Fulana Real';
-const BUTTON_NAME = 'Identity Firewall: choose what to fill';
+const BUTTON_NAME = 'FormMask: choose what to fill';
 // Longer than the 500 ms a button or menu must stay still before a click counts.
 const SETTLE_MS = 700;
 
@@ -199,7 +199,7 @@ test('the form button writes no real data and sends the user to the toolbar butt
     .toEqual(
       expect.arrayContaining([
         'Nothing was filled.',
-        'Left empty, real data: E-mail. Use the Identity Firewall toolbar button.',
+        'Left empty, real data: E-mail. Use the FormMask toolbar button.',
         'Required, fill by hand: Favourite colour.',
       ]),
     );
@@ -325,7 +325,7 @@ test('while the vault is locked the menu asks to unlock and fills nothing', asyn
 
   const names = await accessibleNames(page);
   expect(names).toContain(
-    'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.',
+    'FormMask is locked. Unlock it from the toolbar button, then click here again.',
   );
   expect(names).not.toContain('Real');
   await expect(page.locator('input[name=email]')).toHaveValue('');
@@ -368,7 +368,7 @@ const oneField = (label: string, name: string) =>
 async function openMenuOf(page: Page, selector: string) {
   const at = await layout(page, selector);
   await page.mouse.click(...center(at.button));
-  await expect.poll(() => accessibleNames(page)).toContain('Identity Firewall');
+  await expect.poll(() => accessibleNames(page)).toContain('FormMask');
   await page.waitForTimeout(SETTLE_MS);
   return at;
 }
@@ -387,7 +387,7 @@ test('the page cannot define the host as its own element and reach the root', as
   const page = await openPage(
     context,
     `<script>window.reached = [];
-    customElements.define('identity-firewall', class extends HTMLElement {
+    customElements.define('form-mask', class extends HTMLElement {
       constructor() { super(); window.reached.push(this.attachInternals().shadowRoot); }
     });</script>${SIGNUP}`,
   );
@@ -576,7 +576,7 @@ test("a form's fields cannot stop the buttons by taking the names of its methods
   );
   await expect.poll(() => buttonCount(page)).toBe(1);
   // The form's own button too: its box is read from the clobbered <form>.
-  await expect.poll(() => accessibleNames(page)).toContain('Fill with ID Firewall');
+  await expect.poll(() => accessibleNames(page)).toContain('Fill with FormMask');
   await openMenuOf(page, 'input[type=email]');
   await page.mouse.click(...center((await layout(page, 'input[type=email]')).item(0)));
   await expect(page.locator('input[type=email]')).not.toHaveValue('');

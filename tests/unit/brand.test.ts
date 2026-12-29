@@ -12,7 +12,7 @@ import {
 } from '../../content/inPageButtons';
 import { PERSONAL_DATA_FIELD_LABELS } from '../../shared/vault-schema';
 
-it.each(['identity-firewall-icon-inpage', 'identity-firewall-fill-label'])(
+it.each(['formmask-icon-inpage', 'formmask-fill-label'])(
   'draws brand/%s.svg whole on the in-page buttons',
   (name) => {
     const source = readFileSync(`brand/${name}.svg`, 'utf8');
@@ -34,7 +34,7 @@ it.each(['identity-firewall-icon-inpage', 'identity-firewall-fill-label'])(
 it('draws every fixed text of the in-page menu in Gabarito, with its words still readable', () => {
   const labels = Object.values(PERSONAL_DATA_FIELD_LABELS);
   const texts = [
-    'Identity Firewall',
+    'FormMask',
     FORM_BUTTON_TEXT,
     LOCKED_TEXT,
     NOT_FILLED_TEXT,

@@ -1,6 +1,6 @@
-Third-party software and assets included in the Identity Firewall extension.
-Identity Firewall itself is licensed under AGPL-3.0 (see LICENSE.txt).
-Source code: https://github.com/icaromol/identity-firewall
+Third-party software and assets included in the FormMask extension.
+FormMask itself is licensed under AGPL-3.0 (see LICENSE.txt).
+Source code: https://github.com/icaromol/formmask
 
 ========================================================================
 @lucide/vue 1.94.0 (ISC; MIT for the Feather-derived icons)

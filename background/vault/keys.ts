@@ -21,13 +21,11 @@ import { deriveHkdfBits, generateAesGcmKeyFromBits, randomBytes } from './crypto
 // retuning of this constant never strands an existing vault (ADR-012).
 export const DEFAULT_ARGON2_PARAMS: Argon2Params = { t: 2, m: 19456, p: 1 };
 
-const PASSKEY_UNLOCK_INFO = new TextEncoder().encode('identity-firewall:vault-unlock:passkey:v1');
+const PASSKEY_UNLOCK_INFO = new TextEncoder().encode('formmask:vault-unlock:passkey:v1');
 const PASSPHRASE_UNLOCK_PERSONALIZATION = new TextEncoder().encode(
-  'identity-firewall:vault-unlock:passphrase:v1',
+  'formmask:vault-unlock:passphrase:v1',
 );
-const BACKUP_EXPORT_PERSONALIZATION = new TextEncoder().encode(
-  'identity-firewall:backup-export:v1',
-);
+const BACKUP_EXPORT_PERSONALIZATION = new TextEncoder().encode('formmask:backup-export:v1');
 
 // Returns raw derived key bits, not a CryptoKey -- callers that need an
 // actual CryptoKey call generateAesGcmKeyFromBits(bits) themselves. This is

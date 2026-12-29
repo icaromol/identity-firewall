@@ -190,7 +190,7 @@ test.describe('after a click in the popup', () => {
   test.use({
     // biome-ignore lint/correctness/noEmptyPattern: required by Playwright
     extensionPath: async ({}, use) => {
-      const copy = await mkdtemp(path.join(tmpdir(), 'idfw-e2e-'));
+      const copy = await mkdtemp(path.join(tmpdir(), 'formmask-e2e-'));
       await cp(path.join(import.meta.dirname, '../../.output/chrome-mv3'), copy, {
         recursive: true,
       });

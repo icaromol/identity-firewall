@@ -25,7 +25,7 @@ it('leaves the version to package.json', () => {
 
 it('sets the Firefox id and declares only what addy.io receives', () => {
   const gecko = build({ browser: 'firefox', manifestVersion: 2 }).browser_specific_settings?.gecko;
-  expect(gecko?.id).toBe('identity-firewall@icaromol.github.io');
+  expect(gecko?.id).toBe('formmask@icaromol.github.io');
   expect(gecko?.strict_min_version).toBe('140.0');
   expect(gecko?.data_collection_permissions).toEqual({
     required: ['none'],

@@ -543,7 +543,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
     <div class="flex items-center justify-between gap-2">
       <h1 class="flex items-center gap-2 font-heading text-lg font-bold text-if-navy">
         <BrandMark class="h-7 w-7" />
-        <span>Identity <span class="text-if-blue">Firewall</span></span>
+        <span class="text-if-blue">FormMask</span>
       </h1>
       <button
         v-if="vault.initialized && !vault.locked"

@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: 0c2dd8ab246bdc064cb5cd70294c0c27bc17e0de12c4c23dce72e78e03d78763
+source: ea62916ad8993f0e710788768a61fd1f632c821e13120e9726e529099c2bac1e
 ---
 
 # Guia do usuário
@@ -221,7 +221,7 @@ clicar nele sem vê-lo; isso nunca escreve dados reais. Veja
 ### O botão acima de um formulário
 
 Acima de cada formulário com campos reconhecidos (no canto superior direito dele, quando o formulário começa no topo
-da página) há um botão **Fill with ID Firewall**. Um clique preenche todos os campos
+da página) há um botão **Fill with FormMask**. Um clique preenche todos os campos
 reconhecidos com o que o popup teria pré-selecionado para eles: sua regra para aquele campo, se houver
 uma; caso contrário, o seu comportamento padrão (seção 4). Isso significa que um campo definido como Ask ou Nothing é
 deixado vazio, um campo opcional continua bloqueado e, em um site em

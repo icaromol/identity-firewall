@@ -84,7 +84,7 @@ export async function handleVaultUnlock(
   await unlockVault(message.payload);
   // A failed flush keeps the entries for the next unlock.
   await flushPendingSubmissions().catch((err) => {
-    log('error', 'Identity Firewall: failed to write pending submissions', err);
+    log('error', 'FormMask: failed to write pending submissions', err);
   });
   return {};
 }

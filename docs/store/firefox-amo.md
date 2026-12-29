@@ -10,12 +10,12 @@ Fields: <https://extensionworkshop.com/documentation/publish/submitting-an-add-o
 
 | Field | Proposal |
 | --- | --- |
-| Name | Identity Firewall, from the manifest ([`public/_locales/`](../../public/_locales/)) |
-| Add-on URL (slug) | `identity-firewall`, if free |
+| Name | FormMask, from the manifest ([`public/_locales/`](../../public/_locales/)) |
+| Add-on URL (slug) | `formmask`, if free |
 | Categories (up to 2) | Privacy & Security |
 | License | GNU Affero General Public License v3.0 only (`AGPL-3.0-only`, <https://mozilla.github.io/addons-server/topics/api/licenses.html>) |
-| Homepage | <https://github.com/icaromol/identity-firewall> |
-| Support site | <https://github.com/icaromol/identity-firewall/issues> |
+| Homepage | <https://github.com/icaromol/formmask> |
+| Support site | <https://github.com/icaromol/formmask/issues> |
 | Privacy policy | Tick "This add-on has a privacy policy" and paste the text of [PRIVACY.md](../../PRIVACY.md) |
 | Platforms | Firefox for desktop only. Android is not tested |
 
@@ -25,12 +25,12 @@ The copy is in [listing-en.md](listing-en.md) (English) and [listing-pt-BR.md](l
 
 ## Manifest keys
 
-Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and checked in `tests/unit/manifestStore.test.ts`. The declaration was compared with the code: the only requests that leave the browser are `background/alias/addy.ts` (API key in the `Authorization` header) and `background/alias/simpleLogin.ts` (API key in the `Authentication` header), and both send the site address in the alias description or note (`Identity Firewall: <address>`). The values are listed once in `shared/aliasProviders.ts`, which the manifest reads.
+Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and checked in `tests/unit/manifestStore.test.ts`. The declaration was compared with the code: the only requests that leave the browser are `background/alias/addy.ts` (API key in the `Authorization` header) and `background/alias/simpleLogin.ts` (API key in the `Authentication` header), and both send the site address in the alias description or note (`FormMask: <address>`). The values are listed once in `shared/aliasProviders.ts`, which the manifest reads.
 
 ```json
 "browser_specific_settings": {
   "gecko": {
-    "id": "identity-firewall@icaromol.github.io",
+    "id": "formmask@icaromol.github.io",
     "strict_min_version": "140.0",
     "data_collection_permissions": {
       "required": ["none"],
@@ -54,7 +54,7 @@ Set in [`wxt.config.ts`](../../wxt.config.ts) for the Firefox build only, and ch
 
 Testing: no account is needed. Open the popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard, open a page with a signup form and answer per field. Aliases need a free addy.io or SimpleLogin account and its API key.
 
-Permissions: `storage` (vault, settings, log, session state), `activeTab` (address of the current tab when the popup is opened), `idle` (auto-lock), `https://app.addy.io/*` and `https://app.simplelogin.io/*` (both optional; each is requested only when the user chooses that service and presses "Authorise access to" its host; only one service is connected at a time, and connecting one gives up the other's permission), content script on `http` and `https` pages (read form structure, read it again when the page changes so that forms added later get buttons, fill approved values, record field labels on submit, capture the login typed; by default the user is asked before it is saved, and an option that is off by default saves it without asking). Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form; these buttons only write an alias, a generated value or an identity's made-up values, never real data.
+Permissions: `storage` (vault, settings, log, session state), `activeTab` (address of the current tab when the popup is opened), `idle` (auto-lock), `https://app.addy.io/*` and `https://app.simplelogin.io/*` (both optional; each is requested only when the user chooses that service and presses "Authorise access to" its host; only one service is connected at a time, and connecting one gives up the other's permission), content script on `http` and `https` pages (read form structure, read it again when the page changes so that forms added later get buttons, fill approved values, record field labels on submit, capture the login typed; by default the user is asked before it is saved, and an option that is off by default saves it without asking). Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with FormMask" button above the form; these buttons only write an alias, a generated value or an identity's made-up values, never real data.
 
 ## Source code submission
 

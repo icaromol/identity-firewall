@@ -55,7 +55,7 @@ export async function setAutoSaveNotice(origin: CanonicalOrigin): Promise<void> 
   try {
     await enqueueWrite((state) => ({ origins: { ...state.origins, [origin]: true } }));
   } catch (err) {
-    log('debug', 'Identity Firewall: failed to set the auto-save notice', err);
+    log('debug', 'FormMask: failed to set the auto-save notice', err);
   }
 }
 

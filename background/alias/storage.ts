@@ -135,7 +135,7 @@ export function getOrCreateSiteAlias(origin: CanonicalOrigin): Promise<string> {
 
     // Before the request, so that saving the answer has nothing left to set up.
     await createServiceIdentity(origin);
-    const note = `Identity Firewall: ${origin}`;
+    const note = `FormMask: ${origin}`;
     let alias = await provider.findAlias(account, note);
     if (!alias) {
       await assertSameAccount(connected);

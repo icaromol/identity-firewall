@@ -14,8 +14,8 @@ export const docs = {
     slug: { en: 'guide/', pt: 'guia/' },
     source: { en: guideEn, pt: guidePt },
     description: {
-      en: 'How to use Identity Firewall: the vault, per-field answers, rules, Safe Mode and logins.',
-      pt: 'Como usar o Identity Firewall: o cofre, respostas por campo, regras, Safe Mode e logins.',
+      en: 'How to use FormMask: the vault, per-field answers, rules, Safe Mode and logins.',
+      pt: 'Como usar o FormMask: o cofre, respostas por campo, regras, Safe Mode e logins.',
     },
   },
   limitations: {
@@ -23,8 +23,8 @@ export const docs = {
     slug: { en: 'limitations/', pt: 'limitacoes/' },
     source: { en: limitationsEn, pt: limitationsPt },
     description: {
-      en: 'What Identity Firewall cannot do. Read it before trusting it with your data.',
-      pt: 'O que o Identity Firewall não faz. Leia antes de confiar seus dados a ele.',
+      en: 'What FormMask cannot do. Read it before trusting it with your data.',
+      pt: 'O que o FormMask não faz. Leia antes de confiar seus dados a ele.',
     },
   },
   backup: {
@@ -32,8 +32,8 @@ export const docs = {
     slug: { en: 'backup/', pt: 'backup/' },
     source: { en: backupEn, pt: backupPt },
     description: {
-      en: 'How to back up, restore and merge your Identity Firewall vault.',
-      pt: 'Como fazer backup, restaurar e juntar o seu cofre do Identity Firewall.',
+      en: 'How to back up, restore and merge your FormMask vault.',
+      pt: 'Como fazer backup, restaurar e juntar o seu cofre do FormMask.',
     },
   },
 };

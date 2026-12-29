@@ -92,7 +92,7 @@ export function initIdleLock(): void {
 
   browser.idle.onStateChanged.addListener((state) => {
     handleIdleStateChanged(state).catch((err) => {
-      log('error', 'Identity Firewall: idle-lock state-change handler failed', err);
+      log('error', 'FormMask: idle-lock state-change handler failed', err);
     });
   });
 
@@ -108,7 +108,7 @@ export function initIdleLock(): void {
   // concern.
   setAppSettings({}, (settings) => applyDetectionInterval(settings.autoLockSeconds)).catch(
     (err) => {
-      log('error', 'Identity Firewall: failed to apply the stored auto-lock interval', err);
+      log('error', 'FormMask: failed to apply the stored auto-lock interval', err);
     },
   );
 }

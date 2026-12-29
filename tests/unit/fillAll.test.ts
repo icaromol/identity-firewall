@@ -339,7 +339,7 @@ describe('the form button', () => {
       'Filled: Email.',
       'Failed (hidden, covered or no alias): Phone.',
       'No alias: down',
-      'Left empty, real data: First name. Use the Identity Firewall toolbar button.',
+      'Left empty, real data: First name. Use the FormMask toolbar button.',
       'Required, fill by hand: National ID.',
     ]);
     expect(report({ filled: [], failed: [], useIcon: [], byHand: [] })).toEqual([

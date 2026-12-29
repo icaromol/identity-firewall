@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report privately through GitHub: [Report a vulnerability](https://github.com/icaromol/identity-firewall/security/advisories/new) on `icaromol/identity-firewall`. Do not open a public issue, pull request or discussion for it.
+Report privately through GitHub: [Report a vulnerability](https://github.com/icaromol/formmask/security/advisories/new) on `icaromol/formmask`. Do not open a public issue, pull request or discussion for it.
 
 Include what you found, the steps or a proof of concept, and what an attacker gains.
 

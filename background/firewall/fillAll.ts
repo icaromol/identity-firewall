@@ -1,4 +1,4 @@
-// The "Fill with ID Firewall" button at the top of a form (ADR-030). It writes
+// The "Fill with FormMask" button at the top of a form (ADR-030). It writes
 // what the popup would have preselected for each field -- the Policy Engine's
 // answer, then the default behaviour -- except real data, which it never
 // writes. Custom fields stay in the popup. Fields answered with ID take the
@@ -157,7 +157,7 @@ export async function handleInPageFillAll(
     }
     left.push(labelOf(field));
   });
-  log('info', 'Identity Firewall: filled a form from the button above it', {
+  log('info', 'FormMask: filled a form from the button above it', {
     origin,
     formIndex: form.formIndex,
     filled: filled.length,

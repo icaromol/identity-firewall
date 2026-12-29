@@ -259,7 +259,7 @@ export const GetOriginStateMessageSchema = z.object({
 });
 export type GetOriginStateMessage = z.infer<typeof GetOriginStateMessageSchema>;
 
-// --- Popup -> Background: Identity Firewall (Phase 3) ---
+// --- Popup -> Background: FormMask (Phase 3) ---
 // Deliberately a separate message type from GET_ORIGIN_STATE above rather
 // than overloading it -- GET_ORIGIN_STATE serves the lightweight "sites
 // visited this session" list, this serves the approval UI's full

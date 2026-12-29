@@ -4,7 +4,7 @@
       This vault cannot be opened by this version
     </p>
     <p class="text-if-muted">
-      It was created by an earlier version of Identity Firewall, and there is no migration. Nothing
+      It was created by an earlier version of FormMask, and there is no migration. Nothing
       was deleted.
     </p>
     <p class="text-if-muted">

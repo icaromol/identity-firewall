@@ -32,7 +32,7 @@ function downloadLogFile(entries: LogEntry[]): void {
   try {
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `identity-firewall-logs-${Date.now()}.log`;
+    anchor.download = `formmask-logs-${Date.now()}.log`;
     anchor.click();
   } finally {
     URL.revokeObjectURL(url);

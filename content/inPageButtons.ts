@@ -8,11 +8,11 @@
 // however many there are.
 
 import { browser } from 'wxt/browser';
-import LABEL from '../brand/identity-firewall-fill-label.svg?raw';
+import LABEL from '../brand/formmask-fill-label.svg?raw';
 // Inlined as text: the page is offered no extension resource to load. All text
 // is Gabarito drawn as outlines, because loading the font would show the page.
-import GLYPHS from '../brand/identity-firewall-glyphs.json';
-import MARK from '../brand/identity-firewall-icon-inpage.svg?raw';
+import GLYPHS from '../brand/formmask-glyphs.json';
+import MARK from '../brand/formmask-icon-inpage.svg?raw';
 import { getFieldKey } from '../shared/fieldKey';
 import type {
   ExtensionMessage,
@@ -72,8 +72,8 @@ export const NO_PERSONA_TEXT: Text = {
   about: 'Create one in the Dashboard',
 };
 export const LOCKED_TEXT =
-  'Identity Firewall is locked. Unlock it from the toolbar button, then click here again.';
-export const FORM_BUTTON_TEXT = 'Fill with ID Firewall';
+  'FormMask is locked. Unlock it from the toolbar button, then click here again.';
+export const FORM_BUTTON_TEXT = 'Fill with FormMask';
 export const NOT_FILLED_TEXT =
   'Nothing was filled: the field is hidden or covered, or the page changed.';
 const NAVY = '#141f4d';
@@ -151,9 +151,7 @@ export function report(done: InPageFillAllResponse): string[] {
   }
   if (aliasError) lines.push(`No alias: ${aliasError}`);
   if (useIcon.length > 0) {
-    lines.push(
-      `Left empty, real data: ${useIcon.join(', ')}. Use the Identity Firewall toolbar button.`,
-    );
+    lines.push(`Left empty, real data: ${useIcon.join(', ')}. Use the FormMask toolbar button.`);
   }
   if (byHand.length > 0) lines.push(`Required, fill by hand: ${byHand.join(', ')}.`);
   return lines;
@@ -357,11 +355,8 @@ export function installInPageButtons(
     const button = doc.createElement('button');
     button.type = 'button';
     const wide = kind === 'form';
-    button.title = 'Identity Firewall';
-    button.setAttribute(
-      'aria-label',
-      wide ? FORM_BUTTON_TEXT : 'Identity Firewall: choose what to fill',
-    );
+    button.title = 'FormMask';
+    button.setAttribute('aria-label', wide ? FORM_BUTTON_TEXT : 'FormMask: choose what to fill');
     if (!wide) button.setAttribute('aria-haspopup', 'menu');
     css(button, {
       ...TEXT,
@@ -462,7 +457,7 @@ export function installInPageButtons(
     if (!t.box || !view) return;
     const el = doc.createElement('div');
     el.setAttribute('role', 'menu');
-    el.setAttribute('aria-label', 'Identity Firewall');
+    el.setAttribute('aria-label', 'FormMask');
     css(el, {
       ...TEXT,
       display: 'block',
@@ -490,7 +485,7 @@ export function installInPageButtons(
     });
     const mark = drawing(doc, MARK);
     css(mark, { width: '16px', height: '16px' });
-    heading.append(mark, lettering(doc, title ?? 'Identity Firewall', 12, MUTED));
+    heading.append(mark, lettering(doc, title ?? 'FormMask', 12, MUTED));
     el.append(heading);
     // The heading, then the choices: their boxes are known once the menu is placed.
     const watched: Watched[] = [];
