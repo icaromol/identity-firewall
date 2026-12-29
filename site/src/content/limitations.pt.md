@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: 80568622d209577790939070f0d249f9b42e61d909d6203ef4babc1563e90fb7
+source: c7b034de4ab9923289e251cbeeb9fb3695bd847f146669886a34625d6cccb820
 ---
 
 # Limitações
@@ -119,8 +119,13 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   desfazer.
 - **Uma senha nova esperando para ser salva não é substituída por um login enviado com o cofre
   bloqueado.** Nessa hora não dá para saber se esse login é o que já está salvo, então ele não é
-  capturado. Só um login espera por site: com o cofre desbloqueado, um com uma senha que não está
-  salva o substitui.
+  capturado. Isso só vale para uma senha que a extensão reconheceu como nova: o campo dela tem
+  `autocomplete="new-password"`, ou um nome, id ou rótulo que diz que ela é nova, ou é o outro campo
+  de senha de um formulário que marca qual é a senha atual. Um campo cujo nome, id ou rótulo diz que
+  recebe a senha atual nunca conta. Um formulário de cadastro só com `password` e
+  `password_confirmation`, sem `autocomplete`, não é reconhecido, então um login desses pode
+  substituir o que ele deixou esperando. Só um login espera por site: com o cofre desbloqueado, um
+  com uma senha que não está salva o substitui.
 - **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
 - **O aviso pode não aparecer**: uma aba fechada ou levada a uma página onde extensões não rodam não
   salva nada, e dois minutos após o envio nenhum aviso novo aparece: só o popup oferece o login.

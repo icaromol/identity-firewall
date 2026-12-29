@@ -19,6 +19,7 @@ import {
   handleDiscardPendingCredential,
   handleSaveCredential,
 } from '../../background/vault/credentials/handler';
+import * as pending from '../../background/vault/credentials/pendingCapture';
 import { getPendingCredential } from '../../background/vault/credentials/pendingCapture';
 import {
   handleGetSaveNotice,
@@ -690,6 +691,20 @@ describe('a login equal to the saved one', () => {
     await save('a@b.co', 'OLD');
     await changePassword();
     await clearCachedUnlockKey();
+
+    expect(await logIn('a@b.co', 'OLD')).toEqual({ captured: false });
+    expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
+  });
+
+  it('does not replace it when the vault unlocks between the lookup and the decision', async () => {
+    await save('a@b.co', 'OLD');
+    await changePassword();
+    await clearCachedUnlockKey();
+    const read = pending.getPendingCredential;
+    vi.spyOn(pending, 'getPendingCredential').mockImplementationOnce(async (origin) => {
+      await unlockVault({ unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+      return read(origin);
+    });
 
     expect(await logIn('a@b.co', 'OLD')).toEqual({ captured: false });
     expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
