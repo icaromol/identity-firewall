@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: 0a1732bb917e13204360fe30a90d66d913128672bca862bf5ea54c3d69f5abd4
+source: b59b9e1f1ea458545385531a52ff0a1aa50d388881ae81f9b2cc8f093230fbf2
 ---
 
 # Limitações
@@ -110,6 +110,30 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   reservada para ficção, então o celular de uma identidade brasileira é apenas um número de aparência
   válida com o DDD da cidade dela ([ADR-035](adr/ADR-035-identities.md)). O CPF dela pode
   coincidir com o real de alguém pelo mesmo motivo acima.
+
+## Salvar um login e gerar uma senha
+
+- **Um login novo recusado também é salvo**, a não ser que você aperte Discard dentro dos 8
+  segundos que o aviso conta ([ADR-037](adr/ADR-037-save-notice-generator-passphrase-hint.md)).
+- **Apertar Update, ou Save no popup, substitui a senha salva.** A extensão não guarda cópia da anterior e não há como
+  desfazer.
+- **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
+- **O aviso pode não aparecer**: uma aba fechada ou levada a uma página onde extensões não rodam não
+  salva nada, e dois minutos após o envio nenhum aviso novo aparece: só o popup oferece o login.
+- **Um aviso que já está na tela não tem prazo.** Um que espera o desbloqueio continua ali e pode
+  salvar o login depois que o cofre for desbloqueado, por mais tarde que seja.
+- **O gerador** só é oferecido em campos de senha dentro de um formulário. Ele não conhece as regras
+  de senha do site e pode aparecer em um campo de login que não diz pedir a senha atual. Um campo cujo nome
+  ou rótulo parece outro segredo (CVV, PIN, código, código de uso único, token, resposta de
+  segurança) não ganha o botão, inclusive um "passcode".
+- **Códigos de uso único e códigos de cartão não são salvos.** Um campo marcado como `one-time-code`
+  ou como dado de cartão, ou com nome desse tipo (OTP, token, 2FA, MFA, CVV, CVC, card), nunca é
+  tomado como a senha, então uma senha que fica em um campo com um desses nomes não é oferecida para
+  salvar. Um campo que só diz "code" ou "PIN" é salvo quando é o único campo de senha do
+  formulário.
+- **Uma troca de senha que não diz qual campo é qual** (sem `autocomplete`, nome, id ou rótulo que
+  indique a atual ou a nova) é capturada com a primeira senha.
+- **A dica da frase-senha não é criptografada.** Qualquer pessoa que use este navegador pode lê-la.
 
 ## O botão acima de um formulário
 
@@ -304,7 +328,8 @@ são respondidos; não afeta a captura nem o preenchimento de um login salvo.
 - **Autorização biométrica.** Nada pede impressão digital ou rosto para liberar um valor. O campo de
   autorização do Privacy Ledger está sempre vazio.
 - **Mais interface dentro da página.** Ao lado de um campo há apenas o botão pequeno e o seu menu de
-  Alias, Generated e ID, e acima de um formulário o botão que o preenche. Um formulário é preenchido com
+  Alias, Generated e ID (Generate password em um campo de senha), acima de um formulário o botão que o
+  preenche, e o aviso de salvar. Um formulário é preenchido com
   uma só identidade: uma identidade diferente por campo ainda não é oferecida. Logins salvos, prévias mascaradas e
   login automático continuam apenas no popup, ou não foram construídos.
 - **Regras específicas por site.** O motor de regras suporta regras por site, mas não há tela para
@@ -316,8 +341,9 @@ são respondidos; não afeta a captura nem o preenchimento de um login salvo.
 Estas fraquezas também são declaradas em [Privacidade](../PRIVACY.md):
 
 - O popup mostra as senhas salvas em texto simples.
-- Um login capturado espera, sem criptografia, na memória de sessão do navegador até você salvá-lo ou
-  descartá-lo.
+- Um login capturado espera, sem criptografia, na memória de sessão do navegador até ser salvo (por
+  você ou pelo aviso) ou descartado.
+- A dica da frase-senha, se você escrever uma, fica no `storage.local` do navegador.
 - O log de desenvolvimento local não é criptografado. Ele vem desligado por padrão; se você o ligar,
   ele guarda origens de sites e tipos de campo, não os seus valores.
 - Enquanto o cofre está desbloqueado, a chave que o abre está na memória de sessão do navegador.
@@ -339,7 +365,7 @@ Estas fraquezas também são declaradas em [Privacidade](../PRIVACY.md):
   mesmo nome de usuário com senhas diferentes, você fica com uma das senhas ao resolver. Mudar um
   nome de usuário é uma conta nova: a antiga permanece até você excluí-la.
 - Um login em duas etapas (uma tela só com a senha) é salvo sem nome de usuário. Uma segunda conta
-  salva dessa forma no mesmo site substitui a primeira, sem aviso quando o salvamento é automático.
+  salva dessa forma no mesmo site substitui a primeira se você apertar Update.
 - Um login excluído deixa um código do seu nome de usuário no cofre e em todos os arquivos de backup
   feitos depois, para que uma importação posterior não traga a conta de volta. O código não pode ser
   revertido, mas a chave que o gerou viaja junto com ele: quem conseguir abrir o cofre ou o backup

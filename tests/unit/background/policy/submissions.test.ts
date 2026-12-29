@@ -4,6 +4,7 @@ import {
   flushPendingSubmissions,
   handleFieldsSubmitted,
   handleGetSubmissionHistory,
+  removeSubmission,
 } from '../../../../background/policy/submissions';
 import { setAppSettings } from '../../../../background/settings/storage';
 import { generateAesGcmKeyFromBits } from '../../../../background/vault/crypto';
@@ -154,5 +155,14 @@ describe('FIELDS_SUBMITTED labels', () => {
       },
     });
     expect(payload.fields[0]?.label).toBe('Sent to …, …');
+  });
+});
+
+describe('a written record whose id fell off the list', () => {
+  it('is not taken for never written while the vault is locked', async () => {
+    const dropped = Array.from({ length: 500 }, (_, i) => `${i} https://other.example`);
+    await fakeBrowser.storage.session.set({ if_written_submissions_v1: dropped });
+    await clearCachedUnlockKey();
+    expect(await removeSubmission('https://example.com', 1)).toBe(false);
   });
 });

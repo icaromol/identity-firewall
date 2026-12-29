@@ -41,7 +41,7 @@ What you can do
 - Create identities: sets of made-up data for Germany, the United States, the United Kingdom, France or Brazil, with fixed values. Mark one as the default or choose "Always ask". A Brazilian identity's phone number is not reserved for fiction and may belong to someone.
 - Set a default answer for each kind of data.
 - Get asked about every field on a built-in list of government and financial domains, and on any site you choose. The list is not complete.
-- Save and fill logins per site, and generate random passwords.
+- Save and fill logins per site, and generate random passwords, also in the password field of a form.
 - See what each site received and which form fields you submitted. The record keeps field names, not what you typed.
 - Create one e-mail alias per site with your own addy.io or SimpleLogin account (optional).
 - Export an encrypted backup that restores into an empty vault, or merges into an existing one after a preview.
@@ -52,7 +52,7 @@ Your real data is written into a page only after you click, unless you turn on t
 
 Your data
 
-The extension reads the structure of forms on the pages you visit. When you submit a form it can record the field names and offer to save the login you typed (an option, off by default, saves it without asking). The vault is encrypted. Settings and the optional diagnostic log are not. The record of submitted fields is cleaned, but that is not a guarantee: a field label can still carry a name, an address or other short text.
+The extension reads the structure of forms on the pages you visit. When you submit a form it can record the field names and capture the login you typed: a notice on the page saves it after a few seconds unless you discard it. The vault is encrypted. Settings and the optional diagnostic log are not. The record of submitted fields is cleaned, but that is not a guarantee: a field label can still carry a name, an address or other short text.
 
 The project has no server and no accounts, and the extension has no analytics and no ads. The extension connects to app.addy.io or app.simplelogin.io only if you connect your own account there, and only to the service you connected. That service then receives your API key and the address of each site you create an alias for.
 

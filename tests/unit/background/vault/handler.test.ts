@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { setAppSettings } from '../../../../background/settings/storage';
 import { randomBytes } from '../../../../background/vault/crypto';
@@ -158,5 +158,25 @@ describe('vault handlers', () => {
     await expect(handleRestoreVaultBackup(restoreMessage)).rejects.toThrow(
       'VAULT_ALREADY_INITIALIZED',
     );
+  });
+});
+
+describe('a passphrase hint that cannot be written', () => {
+  it('does not report the created vault as failed', async () => {
+    fakeBrowser.reset();
+    await setAppSettings({ consentAccepted: true });
+    const set = fakeBrowser.storage.local.set.bind(fakeBrowser.storage.local);
+    const spy = vi.spyOn(fakeBrowser.storage.local, 'set').mockImplementation(async (items) => {
+      if ('if_passphrase_hint_v1' in items) throw new Error('quota');
+      return set(items);
+    });
+
+    await expect(
+      handleCreateRootIdentity({
+        type: 'CREATE_ROOT_IDENTITY',
+        payload: { passphrase: 'correct horse battery staple', hint: 'horses' },
+      }),
+    ).resolves.toEqual({});
+    spy.mockRestore();
   });
 });

@@ -11,6 +11,7 @@ import { useToastStore } from '../stores/shared/toast.store';
 import { FIELD_ICONS } from './ui/fieldIcons';
 import UiButton from './ui/UiButton.vue';
 import UiTextInput from './ui/UiTextInput.vue';
+import UiTooltip from './ui/UiTooltip.vue';
 
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 
@@ -226,15 +227,22 @@ function renamed(id: string, name: string): boolean {
             <dt class="flex items-center gap-1.5 text-xs text-if-muted">
               <component :is="iconFor(row.key)" class="h-3.5 w-3.5 text-if-blue" aria-hidden="true" />
               {{ row.label }}
+              <UiTooltip
+                v-if="row.key === 'phone' && phoneNotReserved(persona.country)"
+                v-slot="{ id }"
+                :text="`Not a reserved number: ${PERSONA_COUNTRY_LABELS[persona.country]} has no range set aside for fiction, so this one may belong to someone.`"
+              >
+                <button
+                  type="button"
+                  aria-label="About this phone number"
+                  :aria-describedby="id"
+                  class="h-4 w-4 cursor-help rounded-full border border-if-line text-[10px] leading-none text-if-muted"
+                >
+                  ?
+                </button>
+              </UiTooltip>
             </dt>
             <dd class="break-words text-if-navy">{{ row.value }}</dd>
-            <p
-              v-if="row.key === 'phone' && phoneNotReserved(persona.country)"
-              class="text-xs text-if-faint"
-            >
-              Not a reserved number: {{ PERSONA_COUNTRY_LABELS[persona.country] }} has no range set
-              aside for fiction, so this one may belong to someone.
-            </p>
           </div>
         </dl>
       </li>

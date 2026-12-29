@@ -13,6 +13,7 @@
 import { z } from 'zod';
 import { CONNECTABLE_PROVIDERS, type ConnectableProvider } from './aliasProviders';
 import { sanitizeLabel } from './label';
+import { hintHoldsPassphrase, MAX_HINT_LENGTH } from './passphraseHint';
 import type { AppSettings } from './settings';
 import { AppSettingsSchema } from './settings';
 import type {
@@ -59,7 +60,7 @@ export const DetectedFieldSchema = z.object({
   // attribute, same category as type/name/id. Phase 3's Field Classifier
   // (background/firewall/classifier.ts) is what actually interprets it.
   autocomplete: z.string().nullable(),
-  // What the page calls the field -- only reported at detection.
+  // What the page calls the field -- at detection, and for a submitted password.
   label: LabelSchema.optional(),
   // A <select>'s choices, only reported at detection: a fill picks one of them.
   options: z.array(SelectOptionSchema).max(MAX_SELECT_OPTIONS).optional(),
@@ -140,6 +141,7 @@ export const FormSubmittedMessageSchema = z.object({
     origin: z.string(),
     formIndex: z.number(),
     fields: z.array(SubmittedFieldSchema),
+    at: z.number().optional(),
   }),
 });
 export type FormSubmittedMessage = z.infer<typeof FormSubmittedMessageSchema>;
@@ -150,6 +152,7 @@ export const FieldsSubmittedMessageSchema = z.object({
   type: z.literal('FIELDS_SUBMITTED'),
   payload: z.object({
     origin: z.string(),
+    at: z.number().optional(),
     fields: z
       .array(
         z.object({
@@ -439,7 +442,15 @@ export type VaultStatusMessage = z.infer<typeof VaultStatusMessageSchema>;
 export const CreateRootIdentityMessageSchema = z.object({
   type: z.literal('CREATE_ROOT_IDENTITY'),
   // A vault is always created with a passphrase; a passkey is added after (ADR-022).
-  payload: z.object({ passphrase: NewPassphraseSchema }),
+  payload: z
+    .object({
+      passphrase: NewPassphraseSchema,
+      // Stored unencrypted, to be read while the vault is locked.
+      hint: z.string().max(MAX_HINT_LENGTH).optional(),
+    })
+    .refine(({ hint, passphrase }) => !hint || !hintHoldsPassphrase(hint, passphrase), {
+      message: 'The hint must not contain the passphrase.',
+    }),
 });
 export type CreateRootIdentityMessage = z.infer<typeof CreateRootIdentityMessageSchema>;
 
@@ -719,22 +730,49 @@ export type PreviewCredentialFillResponse = string[];
 
 export const DiscardPendingCredentialMessageSchema = z.object({
   type: z.literal('DISCARD_PENDING_CREDENTIAL'),
-  payload: z.object({ origin: z.string(), tabId: z.number() }),
+  // capturedAt names the capture the popup was showing.
+  payload: z.object({ origin: z.string(), tabId: z.number(), capturedAt: z.number() }),
 });
 export type DiscardPendingCredentialMessage = z.infer<typeof DiscardPendingCredentialMessageSchema>;
 
-// Phase 7 Part A M4 -- credentialSaveMode: 'auto' skips the pending-
-// credential prompt entirely and writes straight to the vault, so there's
-// no PendingCredential left for the popup to show a "Save this login?"
-// prompt for. This is the closest thing to a confirmation the popup can
-// still surface: a one-time, get-and-clear flag (background/vault/
-// credentials/autoSaveNotice.ts) set when an auto-save actually happens,
-// consumed (and never shown again) the first time the popup asks for it.
-export const TakeAutoSaveNoticeMessageSchema = z.object({
-  type: z.literal('TAKE_AUTO_SAVE_NOTICE'),
-  payload: z.object({ origin: z.string() }),
+// The save notice on the page (top right). The content script is told the site
+// and what would happen, never a value.
+export const GetSaveNoticeMessageSchema = z.object({
+  type: z.literal('GET_SAVE_NOTICE'),
+  // The notice already on screen: asking about it again has no time limit.
+  payload: z.object({ id: z.number() }).optional(),
 });
-export type TakeAutoSaveNoticeMessage = z.infer<typeof TakeAutoSaveNoticeMessageSchema>;
+export type GetSaveNoticeMessage = z.infer<typeof GetSaveNoticeMessageSchema>;
+export interface SaveNotice {
+  id: number;
+  host: string;
+  action: 'save' | 'update' | 'locked';
+  // Discarding also turns off the e-mail alias made for this sign-up.
+  alias: boolean;
+  // A Discard that could not finish: the notice no longer saves by itself.
+  held?: boolean;
+}
+export type GetSaveNoticeResponse = SaveNotice | null;
+
+export const ResolveSaveNoticeMessageSchema = z.object({
+  type: z.literal('RESOLVE_SAVE_NOTICE'),
+  payload: z.object({
+    id: z.number(),
+    decision: z.enum(['save', 'discard']),
+    // The countdown saved, not a press on Save.
+    auto: z.boolean().optional(),
+  }),
+});
+export type ResolveSaveNoticeMessage = z.infer<typeof ResolveSaveNoticeMessageSchema>;
+export interface ResolveSaveNoticeResponse {
+  // False when the notice was already resolved elsewhere.
+  done: boolean;
+  aliasKept?: boolean;
+  // The vault locked after the submit: nothing was discarded, ask again once unlocked.
+  locked?: boolean;
+  // A Discard is waiting, so the countdown saved nothing.
+  held?: boolean;
+}
 
 // --- Popup -> Background: secure export / local backup ---
 // Argon2ParamsSchema itself lives in vault-schema.ts (M2) -- also read/
@@ -898,7 +936,8 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   GetPendingCredentialMessageSchema,
   ConfirmPendingCredentialMessageSchema,
   DiscardPendingCredentialMessageSchema,
-  TakeAutoSaveNoticeMessageSchema,
+  GetSaveNoticeMessageSchema,
+  ResolveSaveNoticeMessageSchema,
   ExportVaultBackupMessageSchema,
   RestoreVaultBackupMessageSchema,
 ]);
@@ -1091,6 +1130,13 @@ export interface PendingCredential {
   identifier: string | null;
   password: string;
   capturedAt: number;
+  // What a discard has to take back.
+  tabId?: number;
+  submittedAt?: number;
+  alias?: boolean;
+  // Sent with the vault already locked, so the vault holds nothing of it.
+  sentLocked?: boolean;
+  discardAsked?: boolean;
 }
 export type GetPendingCredentialResponse = PendingCredential | null;
 
@@ -1102,8 +1148,12 @@ export interface FillCredentialResponse {
   filled: boolean;
 }
 export type ConfirmPendingCredentialResponse = CredentialRecord;
-export type DiscardPendingCredentialResponse = undefined;
-export type TakeAutoSaveNoticeResponse = boolean;
+export interface DiscardPendingCredentialResponse {
+  aliasKept?: boolean;
+  locked?: boolean;
+  // A newer capture replaced the one named: nothing was discarded.
+  stale?: boolean;
+}
 
 // EXPORT_VAULT_BACKUP/RESTORE_VAULT_BACKUP's response payload shapes
 // (background/vault/handler.ts), same direct-alias convention as above (M7).

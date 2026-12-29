@@ -11,6 +11,7 @@
 import { browser } from 'wxt/browser';
 import type { PendingCredential } from '../../../shared/messages';
 import type { CanonicalOrigin } from '../../../shared/origin';
+import { createSerialQueue } from '../serialQueue';
 
 const PENDING_CREDENTIAL_STORAGE_KEY = 'if_pending_credentials_v1';
 
@@ -42,6 +43,20 @@ function enqueueWrite(
   });
   writeQueue = result.catch(() => {});
   return result;
+}
+
+// Captures and the page's questions about them, in the order they arrived.
+export const inCaptureOrder = createSerialQueue();
+
+// The newest login captured in this tab, whatever page the tab shows now.
+export async function findPendingByTab(
+  tabId: number,
+): Promise<[CanonicalOrigin, PendingCredential] | null> {
+  const state = await readState();
+  const found = Object.entries(state.byOrigin)
+    .filter(([, pending]) => pending.tabId === tabId)
+    .sort(([, a], [, b]) => b.capturedAt - a.capturedAt)[0];
+  return (found as [CanonicalOrigin, PendingCredential] | undefined) ?? null;
 }
 
 export async function getPendingCredential(

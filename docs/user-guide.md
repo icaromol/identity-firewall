@@ -15,8 +15,10 @@ Open the popup. Until a vault exists, it only shows the Vault card. The first ti
 shows a short privacy statement in plain words: what the extension stores, that it stays on
 your device, and what goes to an alias service if you connect an account. Press **I understand
 and accept** to continue; there is no vault, and no restore from a backup, until you do. It is
-asked once. Then type a **passphrase** of **at least 12 characters** and press
-**Set up with Passphrase**. It is mandatory.
+asked once. Then type a **passphrase** of **at least 12 characters**, type it again, and press
+**Set up with Passphrase**. It is mandatory. A meter estimates how hard it is to guess. You may
+also write a **hint**, shown on request while the vault is locked. **The hint is not encrypted**:
+anyone using this browser can read it. A hint that contains the passphrase is refused.
 
 Right after that, the popup offers **Turn on Windows Hello / passkey**. The browser asks you
 to create a passkey (Windows Hello, Touch ID or a security key) that opens the same vault.
@@ -73,8 +75,8 @@ name. **Delete** asks first; a site that already received the values keeps them.
 site got none yet. With **Always ask** there is no default: a rule's identity comes first, then
 the one the site already got, and you are asked only when there is neither. If you delete the default, the setting goes back to Always ask. The e-mail of an identity is on `example.com`, so it
 reaches nobody. Phone numbers come from ranges reserved for fiction, except in Brazil, which
-has none: a Brazilian identity says so beside its phone number, because that number may belong
-to someone. Identities are stored encrypted, are part of the backup and are merged like the
+has none: a Brazilian identity has a **?** beside its phone number (point at it or focus it) that
+says so, because that number may belong to someone. Identities are stored encrypted, are part of the backup and are merged like the
 rest of the profile. To fill a form from one, answer its fields with **ID** (section 3).
 
 ## 3. Answer per field
@@ -212,6 +214,13 @@ read the menu, but it can see that the button is there, and a page written for i
 click it without seeing it; that never writes real data. See
 [Limitations](limitations.md#the-buttons-beside-the-fields).
 
+### Generate a password in the page
+
+A password field in a form also has the button, unless it asks for your current password. Its menu
+has **Generate password**: 20 random characters (fewer when the field allows less), written into
+that field and into a visible confirmation field. The extension does not know the site's password
+rules; if it refuses the password, change it by hand.
+
 ### The button above a form
 
 Above each form with recognized fields (in its top right corner when the form starts at the top
@@ -313,12 +322,16 @@ accounts. Saving a different username adds an account; saving the same username 
 replaces its password. A site has at most one passkey.
 
 - **Capture:** when you submit a form that has a password field and the extension
-  recognizes the login, the popup shows **Save this login?** with Save and Discard. The
-  captured password is held in the browser's session storage, not saved, until you press
-  Save.
-- **Auto-save:** Settings, **Auto-save without asking**. When on, the login is saved
-  to the vault immediately and the popup tells you the next time you open it. If the
-  vault is locked at that moment, the login is held and you are asked once you unlock.
+  recognizes the login, nothing is saved yet. A notice in the top right corner of the page offers
+  **Save** and **Discard**, and a new login **saves by itself after 8 seconds** on screen. When
+  that username is already saved with another password, the button is **Update** and the saved
+  password **changes only if you press it** (or Save in the toolbar popup). The notice follows you to the next page. Press
+  Discard if the site refused the login: it also removes that submit from the record of submitted fields and disables the
+  e-mail alias made for that sign-up. The popup offers the same Save and Discard. With the vault
+  locked nothing is saved: unlock it from the toolbar button and the notice offers **Save** again.
+  The captured password is held in the browser's session storage until then. On a form that changes
+  a password, the new one is captured. If the vault locked after you sent the login, Discard says it
+  has not finished: unlock and press it again.
 - **Generate password:** the popup's **More options**, **Password generator**, creates a random
   20-character password. You can copy it, or enter a site (prefilled with the current
   one) and a username and press **Save credential**.
@@ -350,7 +363,7 @@ session storage, which the browser clears when it closes.
   data". One card per site, with the day it last
   got something and each kind of data listed once under Real, Alias, each identity it got
   (`ID "Shopping"`), Generated or Nothing.
-  **Details** on a card shows the answers given, whether the data was typed or filled, the first
+  **Details** on a card shows the answers given (for the e-mail, the latest one only), whether the data was typed or filled, the first
   and last date, the site's saved logins and alias, and the delete buttons. The search matches a
   site address or a kind of data. **Filters and totals** shows how many sites have your real
   data, have generated data, or got nothing (one site can count in more than one), filters by data

@@ -53,6 +53,7 @@ const lockButton = (page: Page) => page.getByRole('button', { name: 'Lock vault'
 async function createVault(page: Page, extensionId: string): Promise<void> {
   await page.goto(popupUrl(extensionId));
   await page.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
+  await page.getByPlaceholder('Repeat the passphrase').fill(PASSPHRASE);
   await page.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(lockButton(page)).toBeVisible();
 }

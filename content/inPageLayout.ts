@@ -1,7 +1,9 @@
 // Where the button beside a field and its menu go, in viewport pixels. Pure, so
 // the browser tests can aim their clicks at the closed shadow root's contents.
 
-export const BUTTON_SIZE = 22;
+export const BUTTON_SIZE = 28;
+// Beside a low field, or the buttons of two rows would cover each other.
+export const SMALL_BUTTON_SIZE = 22;
 export const GAP = 4;
 export const MENU_WIDTH = 240;
 export const MENU_PADDING = 6;
@@ -21,15 +23,16 @@ export interface Box {
  * below it when the window has no room above.
  */
 export function buttonBox(field: Box, viewportWidth: number): Box {
+  const size = Math.min(BUTTON_SIZE, Math.max(SMALL_BUTTON_SIZE, field.height));
   const right = field.left + field.width;
-  const fitsRight = right + GAP + BUTTON_SIZE <= viewportWidth;
-  const above = field.top - BUTTON_SIZE - GAP;
+  const fitsRight = right + GAP + size <= viewportWidth;
+  const above = field.top - size - GAP;
   const offRight = above >= 0 ? above : field.top + field.height + GAP;
   return {
-    left: fitsRight ? right + GAP : right - BUTTON_SIZE,
-    top: fitsRight ? field.top + (field.height - BUTTON_SIZE) / 2 : offRight,
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
+    left: fitsRight ? right + GAP : right - size,
+    top: fitsRight ? field.top + (field.height - size) / 2 : offRight,
+    width: size,
+    height: size,
   };
 }
 
@@ -82,5 +85,30 @@ export function itemBox(menu: { left: number; top: number }, index: number): Box
     top: menu.top + MENU_PADDING + HEADING_HEIGHT + index * ITEM_HEIGHT,
     width: MENU_WIDTH - 2 * MENU_PADDING,
     height: ITEM_HEIGHT,
+  };
+}
+
+export const NOTICE_WIDTH = 288;
+export const NOTICE_HEIGHT = 156;
+const NOTICE_BUTTON_HEIGHT = 34;
+
+/** The save notice, in the window's top right corner. */
+export function noticeBox(viewportWidth: number): Box {
+  return {
+    left: Math.max(0, viewportWidth - NOTICE_WIDTH - 12),
+    top: 12,
+    width: NOTICE_WIDTH,
+    height: NOTICE_HEIGHT,
+  };
+}
+
+/** Its two buttons: Save or Update on the left (0), Discard on the right (1). */
+export function noticeButtonBox(notice: Box, index: number): Box {
+  const width = (notice.width - 36) / 2;
+  return {
+    left: notice.left + 12 + index * (width + 12),
+    top: notice.top + notice.height - NOTICE_BUTTON_HEIGHT - 12,
+    width,
+    height: NOTICE_BUTTON_HEIGHT,
   };
 }

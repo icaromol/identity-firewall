@@ -20,18 +20,23 @@ import type {
   PreviewCredentialFillResponse,
   SaveCredentialMessage,
   SaveCredentialResponse,
-  TakeAutoSaveNoticeMessage,
-  TakeAutoSaveNoticeResponse,
 } from '../../../shared/messages';
-import { normalizeOrigin } from '../../../shared/origin';
+import { type CanonicalOrigin, normalizeOrigin } from '../../../shared/origin';
 import { type CredentialRecord, isAccount } from '../../../shared/vault-schema';
+import { forgetNewAlias } from '../../alias/newAliases';
 import { updateBadgeForTab } from '../../badge';
 import { assertExtensionPage } from '../../extensionPageGuard';
 import { detectLoginForm } from '../../firewall/loginDetector';
+import { log } from '../../logging/handler';
 import { getSessionState } from '../../session/state';
 import { assertTabShowsOrigin } from '../../tabOriginGuard';
-import { takeAutoSaveNotice } from './autoSaveNotice';
-import { clearPendingCredential, getPendingCredential } from './pendingCapture';
+import { discardPending } from './discardPending';
+import {
+  clearPendingCredential,
+  getPendingCredential,
+  inCaptureOrder,
+  setPendingCredential,
+} from './pendingCapture';
 import { deleteCredential, getCredentials, listSavedLogins, saveCredential } from './storage';
 
 export async function handleGetCredential(
@@ -43,7 +48,23 @@ export async function handleGetCredential(
 export async function handleSaveCredential(
   message: SaveCredentialMessage,
 ): Promise<SaveCredentialResponse> {
-  return saveCredential(normalizeOrigin(message.payload.origin), message.payload.credential);
+  const origin = normalizeOrigin(message.payload.origin);
+  return inCaptureOrder(async () => {
+    const saved = await saveCredential(origin, message.payload.credential);
+    // Saved already: a failure here must not report the save as failed.
+    await keepSiteAlias(origin).catch((err) => {
+      log('error', 'FormMask: could not forget a saved alias', err);
+    });
+    return saved;
+  });
+}
+
+// A site with a saved account keeps its alias: a Discard, of a capture already waiting or of a
+// later one, must not turn it off.
+async function keepSiteAlias(origin: CanonicalOrigin): Promise<void> {
+  await forgetNewAlias(origin);
+  const pending = await getPendingCredential(origin);
+  if (pending?.alias) await setPendingCredential(origin, { ...pending, alias: false });
 }
 
 export async function handleGetSavedLogins(
@@ -78,36 +99,46 @@ export async function handleConfirmPendingCredential(
   const { origin, tabId } = message.payload;
   const normalizedOrigin = normalizeOrigin(origin);
 
-  await assertTabShowsOrigin(tabId, origin, 'save credential');
+  // Queued with the notice's answers: the capture is saved or discarded, never both.
+  return inCaptureOrder(async () => {
+    await assertTabShowsOrigin(tabId, origin, 'save credential');
 
-  const pending = await getPendingCredential(normalizedOrigin);
-  if (!pending) {
-    throw new Error(`No pending credential to confirm for origin "${origin}"`);
-  }
+    const pending = await getPendingCredential(normalizedOrigin);
+    if (!pending) {
+      throw new Error(`No pending credential to confirm for origin "${origin}"`);
+    }
 
-  const saved = await saveCredential(normalizedOrigin, {
-    kind: 'password',
-    username: pending.identifier,
-    password: pending.password,
+    const saved = await saveCredential(normalizedOrigin, {
+      kind: 'password',
+      username: pending.identifier,
+      password: pending.password,
+    });
+    await clearPendingCredential(normalizedOrigin);
+    // Saved already: a failure here must not report the save as failed.
+    if (pending.alias) {
+      await forgetNewAlias(normalizedOrigin).catch((err) => {
+        log('error', 'FormMask: could not forget a saved alias', err);
+      });
+    }
+    await updateBadgeForTab(tabId, origin);
+
+    return saved;
   });
-  await clearPendingCredential(normalizedOrigin);
-  await updateBadgeForTab(tabId, origin);
-
-  return saved;
 }
 
 export async function handleDiscardPendingCredential(
   message: DiscardPendingCredentialMessage,
 ): Promise<DiscardPendingCredentialResponse> {
-  const { origin, tabId } = message.payload;
-  await clearPendingCredential(normalizeOrigin(origin));
-  await updateBadgeForTab(tabId, origin);
-}
-
-export async function handleTakeAutoSaveNotice(
-  message: TakeAutoSaveNoticeMessage,
-): Promise<TakeAutoSaveNoticeResponse> {
-  return takeAutoSaveNotice(normalizeOrigin(message.payload.origin));
+  const { origin, tabId, capturedAt } = message.payload;
+  const normalizedOrigin = normalizeOrigin(origin);
+  return inCaptureOrder(async () => {
+    const pending = await getPendingCredential(normalizedOrigin);
+    // A newer capture than the one the popup shows is not the one refused.
+    if (pending && pending.capturedAt !== capturedAt) return { stale: true };
+    const result = pending ? await discardPending(normalizedOrigin, pending) : {};
+    await updateBadgeForTab(tabId, origin);
+    return result;
+  });
 }
 
 // The form and fields a saved login goes into -- the one choice behind both

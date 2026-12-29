@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/backup-and-recovery.md this translates; the site test fails when it changes.
-source: 047ebb5280f1217a47d2c3cdf4c48a82e2d844b674a09cc5b9ef29530d6ac75f
+source: 73994b49bc22ca9432abd6a30b6ed16261adb3cea9c339ad6e6b6d0d1446eca2
 ---
 
 # Backup e recuperação
@@ -63,7 +63,8 @@ A extensão não faz backups por conta própria.
   restauração, elas ficam nos valores padrão.
 - O log de desenvolvimento local.
 - Seus métodos de desbloqueio. Passkeys e a frase-senha do cofre não são exportadas. Você escolhe uma nova
-  frase-senha ao restaurar e adiciona uma passkey de novo.
+  frase-senha ao restaurar e adiciona uma passkey de novo. A dica da frase-senha também não é
+  exportada, e uma restauração a remove.
 
 ## Restaurar
 

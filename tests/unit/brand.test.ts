@@ -51,6 +51,18 @@ it('draws every fixed text of the in-page menu in Gabarito, with its words still
   }
 });
 
+it('draws the menu descriptions in the regular weight, not the bold one', () => {
+  for (const { about } of Object.values(CHOICE_TEXT)) {
+    const [spoken, shown] = lettering(document, about, 11.5, '#4a5478', 'regular').children;
+    expect(spoken?.textContent).toBe(about);
+    expect(shown?.textContent?.trim(), about).toBe('');
+    const bold = lettering(document, about, 11.5, '#4a5478').children[1];
+    expect(shown?.querySelector('path')?.getAttribute('d')).not.toBe(
+      bold?.querySelector('path')?.getAttribute('d'),
+    );
+  }
+});
+
 it('leaves a word it has no outline for as text', () => {
   const shown = lettering(document, 'ação ok', 12, '#141f4d').children[1];
   expect(shown?.textContent).toBe('ação ');

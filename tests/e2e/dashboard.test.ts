@@ -56,6 +56,7 @@ test('an unlocked vault with no recorded disclosures shows the ledger tab’s em
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
@@ -73,6 +74,7 @@ test('the Backup & Recovery tab exports a real backup file once unlocked', async
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 
@@ -122,9 +124,6 @@ test('the Configuration tab shows and persists app-settings changes', async ({
   const autoLockSelect = options.getByLabel('Auto-lock after');
   await expect(autoLockSelect).toHaveValue('30');
 
-  const autoSaveToggle = options.getByRole('checkbox', { name: 'Auto-save without asking' });
-  await expect(autoSaveToggle).not.toBeChecked();
-
   await expect(options.getByText('Manual (click Fill)')).toBeVisible();
   await expect(options.getByRole('radio', { name: 'Auto-fill' })).toBeDisabled();
 
@@ -140,20 +139,17 @@ test('the Configuration tab shows and persists app-settings changes', async ({
   // this is a known, already-accepted testing limitation of this exact
   // custom-toggle pattern, not a real bug in the component.
   await autoLockSelect.selectOption('never');
-  await autoSaveToggle.click({ force: true });
 
-  // autoLockSelectValue/the toggle's :model-value both read straight from
+  // autoLockSelectValue reads straight from
   // the store's own `data`, which only updates once SET_APP_SETTINGS's
-  // response actually resolves -- waiting for both here (rather than
+  // response actually resolves -- waiting for it here (rather than
   // reloading immediately) confirms the round trip settled before
   // asserting persistence, instead of racing it (/code-review, angle B).
   await expect(autoLockSelect).toHaveValue('never');
-  await expect(autoSaveToggle).toBeChecked();
 
   await options.reload();
   await options.getByRole('button', { name: 'Settings' }).click();
   await expect(options.getByLabel('Auto-lock after')).toHaveValue('never');
-  await expect(options.getByRole('checkbox', { name: 'Auto-save without asking' })).toBeChecked();
 });
 
 test('the header locks the vault, and there is no differences tab while nothing differs', async ({
@@ -163,6 +159,7 @@ test('the header locks the vault, and there is no differences tab while nothing 
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
   await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
 

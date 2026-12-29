@@ -58,7 +58,8 @@ The extension does not make backups on its own.
   restore they are at their defaults.
 - The local dev log.
 - Your unlock methods. Passkeys and the vault passphrase are not exported. You choose a new
-  passphrase when you restore, and add a passkey again.
+  passphrase when you restore, and add a passkey again. The passphrase hint is not exported
+  either, and a restore removes it.
 
 ## Restore
 

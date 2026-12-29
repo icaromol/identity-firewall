@@ -18,10 +18,11 @@
 //
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
 import { onMounted, ref, watch } from 'vue';
-import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 import { useVaultStore } from '../../stores/vault.store';
 import BrandMark from './BrandMark.vue';
 import ConsentGate from './ConsentGate.vue';
+import NewPassphraseForm from './NewPassphraseForm.vue';
+import PassphraseHint from './PassphraseHint.vue';
 import UiButton from './UiButton.vue';
 import UiSpinner from './UiSpinner.vue';
 import UiTextInput from './UiTextInput.vue';
@@ -63,13 +64,11 @@ watch(
   },
 );
 
-const setupPassphrase = ref('');
 const unlockPassphrase = ref('');
 
-// biome-ignore lint/correctness/noUnusedVariables: called from @submit.prevent in <template> -- Biome only lints the <script> block, it can't see template usage.
-async function submitSetupPassphrase(): Promise<void> {
-  await vault.setupWithPassphrase(setupPassphrase.value);
-  setupPassphrase.value = '';
+// biome-ignore lint/correctness/noUnusedVariables: called from <template> -- Biome only lints the <script> block.
+async function submitSetupPassphrase(passphrase: string, hint: string): Promise<void> {
+  await vault.setupWithPassphrase(passphrase, hint);
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -103,21 +102,7 @@ async function submitUnlockPassphrase(): Promise<void> {
 
     <div v-else-if="!vault.initialized" class="mt-4 space-y-3 text-left">
       <ConsentGate>
-        <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
-          <UiTextInput
-            v-model="setupPassphrase"
-            type="password"
-            placeholder="Choose a passphrase"
-          />
-          <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
-          <UiButton
-            type="submit"
-            :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
-            :loading="vault.status === 'loading'"
-          >
-            Set up with Passphrase
-          </UiButton>
-        </form>
+        <NewPassphraseForm :loading="vault.status === 'loading'" @create="submitSetupPassphrase" />
         <p v-if="!isFirefox" class="mt-3 text-xs text-if-faint">
           You can add Windows Hello / a passkey afterwards in Dashboard → Settings.
         </p>
@@ -136,6 +121,7 @@ async function submitUnlockPassphrase(): Promise<void> {
       </UiButton>
       <form class="space-y-2" @submit.prevent="submitUnlockPassphrase">
         <UiTextInput v-model="unlockPassphrase" type="password" placeholder="Passphrase" />
+        <PassphraseHint />
         <UiButton
           type="submit"
           variant="secondary"

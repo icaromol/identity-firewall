@@ -226,13 +226,13 @@ export const useVaultStore = defineStore('vault', {
       }
     },
 
-    async setupWithPassphrase(passphrase: string): Promise<void> {
+    async setupWithPassphrase(passphrase: string, hint?: string): Promise<void> {
       this.status = 'loading';
       this.error = null;
 
       const message: CreateRootIdentityMessage = {
         type: 'CREATE_ROOT_IDENTITY',
-        payload: { passphrase },
+        payload: { passphrase, ...(hint && { hint }) },
       };
 
       try {

@@ -54,7 +54,9 @@ import AliasConnect from '../../components/AliasConnect.vue';
 import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
 import { CUSTOM_FIELD_ICON, FIELD_ICONS } from '../../components/ui/fieldIcons';
+import NewPassphraseForm from '../../components/ui/NewPassphraseForm.vue';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
+import PassphraseHint from '../../components/ui/PassphraseHint.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSection from '../../components/ui/UiSection.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
@@ -67,8 +69,6 @@ import VaultOutdatedNotice from '../../components/ui/VaultOutdatedNotice.vue';
 import { getAutoSafeModeReason } from '../../shared/autoSafeMode';
 import { getFieldKey } from '../../shared/fieldKey';
 import type { ClassifiedField, ClassifiedForm } from '../../shared/messages';
-// biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
-import { MIN_PASSPHRASE_LENGTH } from '../../shared/messages';
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block.
 import { answerLabel, fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabels';
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
@@ -161,7 +161,6 @@ function clickOpenOptions(): void {
   browser.runtime.openOptionsPage();
 }
 
-const setupPassphrase = ref('');
 const unlockPassphrase = ref('');
 // Set right after setup, to offer the passkey without asking for it again.
 const offerPassphrase = ref('');
@@ -185,14 +184,6 @@ function refreshVaultScopedSections(): void {
   pendingCredential.fetchPendingCredential();
   savedCredentials.fetchCredentials();
   alias.fetchStatus();
-
-  // credentialSaveMode: 'auto' never stages a PendingCredential, so
-  // there's nothing for pendingCredential.fetchPendingCredential() above
-  // to surface -- this is the only remaining confirmation an auto-save
-  // gets (docs/plans/autolock-and-configuration.md decision 5).
-  pendingCredential.checkAutoSaveNotice().then((wasAutoSaved) => {
-    if (wasAutoSaved) toast.push('Login saved automatically.', 'success');
-  });
 }
 
 onMounted(() => {
@@ -358,10 +349,11 @@ async function clickConfirmCredential(): Promise<void> {
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function clickDiscardCredential(): Promise<void> {
   if (pendingCredential.discarding) return;
-  await pendingCredential.discard();
-  if (!pendingCredential.actionError) {
-    toast.push('Discarded.', 'info');
+  if (!(await pendingCredential.discard())) return;
+  if (pendingCredential.aliasKept) {
+    toast.push('The e-mail alias could not be turned off. Do it on the Dashboard.', 'error');
   }
+  toast.push('Discarded.', 'info');
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
@@ -374,10 +366,8 @@ async function clickFillCredential(credential: CredentialRecord) {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @submit.prevent in <template> -- Biome only lints the <script> block, it can't see template usage.
-async function submitSetupPassphrase() {
-  const passphrase = setupPassphrase.value;
-  await vault.setupWithPassphrase(passphrase);
-  setupPassphrase.value = '';
+async function submitSetupPassphrase(passphrase: string, hint: string) {
+  await vault.setupWithPassphrase(passphrase, hint);
   if (vault.locked) return;
   if (!isFirefox) offerPassphrase.value = passphrase;
   refreshVaultScopedSections();
@@ -503,21 +493,7 @@ async function submitUnlockPassphrase() {
         <p class="text-if-muted">Set up your vault to get started.</p>
 
         <ConsentGate>
-          <form class="space-y-2" @submit.prevent="submitSetupPassphrase">
-            <UiTextInput
-              v-model="setupPassphrase"
-              type="password"
-              placeholder="Choose a passphrase"
-            />
-            <p class="text-xs text-if-faint">At least {{ MIN_PASSPHRASE_LENGTH }} characters.</p>
-            <UiButton
-              type="submit"
-              :disabled="setupPassphrase.length < MIN_PASSPHRASE_LENGTH"
-              :loading="vault.status === 'loading'"
-            >
-              Set up with Passphrase
-            </UiButton>
-          </form>
+          <NewPassphraseForm :loading="vault.status === 'loading'" @create="submitSetupPassphrase" />
         </ConsentGate>
       </div>
 
@@ -538,6 +514,7 @@ async function submitUnlockPassphrase() {
 
         <form class="space-y-2" @submit.prevent="submitUnlockPassphrase">
           <UiTextInput v-model="unlockPassphrase" type="password" placeholder="Passphrase" />
+          <PassphraseHint />
           <UiButton
             type="submit"
             variant="secondary"

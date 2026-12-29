@@ -24,14 +24,13 @@ describe('app settings storage', () => {
 
   it('a second patch preserves fields not included in it', async () => {
     await setAppSettings({ autoLockSeconds: 60 });
-    const result = await setAppSettings({ credentialSaveMode: 'auto' });
+    const result = await setAppSettings({ recordSubmissions: false });
 
     expect(result).toEqual({
       autoLockSeconds: 60,
-      credentialSaveMode: 'auto',
       logLevel: 'off',
       autoFillReal: false,
-      recordSubmissions: true,
+      recordSubmissions: false,
       consentAccepted: false,
     });
   });
@@ -44,12 +43,11 @@ describe('app settings storage', () => {
   });
 
   it('an explicit undefined-valued key in the patch does not clear an existing field', async () => {
-    await setAppSettings({ autoLockSeconds: 60, credentialSaveMode: 'auto' });
-    const result = await setAppSettings({ autoLockSeconds: undefined, credentialSaveMode: 'ask' });
+    await setAppSettings({ autoLockSeconds: 60, autoFillReal: true });
+    const result = await setAppSettings({ autoLockSeconds: undefined, autoFillReal: false });
 
     expect(result).toEqual({
       autoLockSeconds: 60,
-      credentialSaveMode: 'ask',
       logLevel: 'off',
       autoFillReal: false,
       recordSubmissions: true,

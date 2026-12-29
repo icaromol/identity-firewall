@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { detectLoginForm } from '../../../../background/firewall/loginDetector';
+import {
+  detectLoginForm,
+  newPasswordFieldIndexes,
+} from '../../../../background/firewall/loginDetector';
 import type { DetectedField, DetectedForm } from '../../../../shared/messages';
+import { isCodeOrCard } from '../../../../shared/passwordFields';
 
 function field(overrides: Partial<DetectedField> = {}): DetectedField {
   return {
@@ -208,5 +212,96 @@ describe('detectLoginForm', () => {
     // "esigning" must not match "signin" -- falls through to the (lean,
     // 2-field) field-count fallback instead, which correctly reads login.
     expect(result?.kind).toBe('login');
+  });
+});
+
+describe('the password a saved login goes into', () => {
+  const password = (name: string, autocomplete: string | null = null) => ({
+    tagName: 'input' as const,
+    type: 'password',
+    name,
+    id: null,
+    required: true,
+    autocomplete,
+  });
+  const inUse = (...fields: ReturnType<typeof password>[]) =>
+    detectLoginForm({ formIndex: 0, action: null, method: null, fields })?.passwordFieldIndex;
+
+  it('is the current one, wherever it stands, never the new one', () => {
+    expect(inUse(password('new_password'), password('current_password'))).toBe(1);
+    expect(inUse(password('a', 'new-password'), password('b', 'current-password'))).toBe(1);
+    expect(inUse(password('nova_senha'), password('senha'))).toBe(1);
+    expect(inUse(password('password'), password('confirm'))).toBe(0);
+  });
+
+  it('takes a name that says current over autocomplete="new-password"', () => {
+    const fields = ['current_password', 'new_password', 'confirm'].map((name) =>
+      password(name, 'new-password'),
+    );
+    expect(inUse(...fields)).toBe(0);
+    expect(newPasswordFieldIndexes(fields)).toEqual([1, 2]);
+  });
+});
+
+describe('the password a saved login goes into, with no current one told', () => {
+  const password = (name: string, autocomplete: string | null = null) =>
+    field({ type: 'password', name, id: null, autocomplete });
+  const chosen = (...fields: DetectedField[]) => detectLoginForm(form(fields))?.passwordFieldIndex;
+
+  it('is never the card code or the confirmation: the first password then', () => {
+    expect(chosen(password('p', 'new-password'), password('cvv'))).toBe(0);
+    expect(chosen(password('new_password'), password('confirm_password'))).toBe(0);
+  });
+});
+
+describe('a secret that is not the password', () => {
+  const password = (name: string, autocomplete: string | null = null) =>
+    field({ type: 'password', name, id: null, autocomplete });
+  const chosen = (...fields: DetectedField[]) => detectLoginForm(form(fields))?.passwordFieldIndex;
+
+  it.each([
+    ['otp', null],
+    ['user_otp', null],
+    ['totpCode', null],
+    ['loginOtpCode', null],
+    ['token', null],
+    ['2fa', null],
+    ['mfa', null],
+    ['cvv', null],
+    ['cvc', null],
+    ['card_secret', null],
+    ['p', 'one-time-code'],
+    ['p', 'cc-csc'],
+    ['p', 'section-pay cc-csc'],
+  ])('"%s" (autocomplete %s) alone is no login', (name, autocomplete) => {
+    expect(detectLoginForm(form([password(name, autocomplete)]))).toBeNull();
+  });
+
+  it.each(['pin', 'passcode'])('a lone "%s" is still the password of a login', (name) => {
+    expect(chosen(password(name))).toBe(0);
+    expect(chosen(password(name, 'new-password'))).toBe(0);
+  });
+
+  it('a PIN marked new-password does not replace the password beside it', () => {
+    const fields = [password('password'), password('pin', 'new-password')];
+    expect(chosen(...fields)).toBe(0);
+    expect(newPasswordFieldIndexes(fields)).toEqual([]);
+  });
+
+  it('a change of passcode still keeps the new one', () => {
+    const fields = [password('current_passcode'), password('new_passcode', 'new-password')];
+    expect(chosen(...fields)).toBe(0);
+    expect(newPasswordFieldIndexes(fields)).toEqual([1]);
+  });
+});
+
+describe('a password field with "card" in its name', () => {
+  it('is the password when marked current-password', () => {
+    expect(isCodeOrCard('current-password', 'login-card-password')).toBe(false);
+  });
+
+  it('is still a card secret without that mark, or with a card autocomplete', () => {
+    expect(isCodeOrCard(null, 'card-password')).toBe(true);
+    expect(isCodeOrCard('cc-csc current-password', 'password')).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: ea62916ad8993f0e710788768a61fd1f632c821e13120e9726e529099c2bac1e
+source: 97464221057eae45486f8d581622976d75cd0f2a8fe68e2146cc3bc85e17ec07
 ---
 
 # Guia do usuário
@@ -20,8 +20,11 @@ Abra o popup. Enquanto não existe um cofre, ele mostra apenas o cartão Vault. 
 mostra uma breve declaração de privacidade em palavras simples: o que a extensão armazena, que isso fica no
 seu dispositivo e o que vai para um serviço de alias se você conectar uma conta. Pressione **I understand
 and accept** para continuar; não há cofre, nem restauração a partir de um backup, até que você faça isso. Isso é
-perguntado uma única vez. Depois, digite uma **frase-senha** de **pelo menos 12 caracteres** e pressione
-**Set up with Passphrase**. Ela é obrigatória.
+perguntado uma única vez. Depois, digite uma **frase-senha** de **pelo menos 12 caracteres**, repita-a e pressione
+**Set up with Passphrase**. Ela é obrigatória. Um medidor estima a dificuldade de adivinhá-la. Você
+também pode escrever uma **dica**, mostrada quando pedida enquanto o cofre está bloqueado. **A dica
+não é criptografada**: qualquer pessoa que use este navegador pode lê-la. Uma dica que contenha a
+frase-senha é recusada.
 
 Logo em seguida, o popup oferece **Turn on Windows Hello / passkey**. O navegador pede que você
 crie uma passkey (Windows Hello, Touch ID ou uma chave de segurança) que abre o mesmo cofre.
@@ -79,8 +82,8 @@ e o site ainda não recebeu nenhuma. Com **Always ask** não há padrão: vale p
 uma regra, depois a que o site já recebeu, e a pergunta só aparece quando não há nenhuma das duas.
 Se você excluir a padrão, a configuração volta para Always ask. O e-mail de uma identidade é em `example.com`, então
 não chega a ninguém. Os telefones vêm de faixas reservadas para ficção, exceto no Brasil, que
-não tem nenhuma: uma identidade brasileira avisa isso ao lado do telefone, porque o número pode ser
-de alguém. As identidades são armazenadas criptografadas, fazem parte do backup e são mescladas como
+não tem nenhuma: uma identidade brasileira tem um **?** ao lado do telefone (passe o mouse ou foque
+nele) que avisa isso, porque o número pode ser de alguém. As identidades são armazenadas criptografadas, fazem parte do backup e são mescladas como
 o restante do perfil. Para preencher um formulário com uma, responda os campos com **ID** (seção 3).
 
 ## 3. Responda campo a campo
@@ -218,6 +221,13 @@ ler o menu, mas consegue ver que o botão está ali, e uma página escrita para 
 clicar nele sem vê-lo; isso nunca escreve dados reais. Veja
 [Limitações](limitations.md#the-buttons-beside-the-fields).
 
+### Gerar uma senha na página
+
+Um campo de senha em um formulário também tem o botão, a não ser que peça a sua senha atual. O menu
+tem **Generate password**: 20 caracteres aleatórios (menos quando o campo aceita menos), escritos
+nesse campo e em um campo de confirmação visível. A extensão não conhece as regras de senha do site;
+se ele recusar a senha, mude-a à mão.
+
 ### O botão acima de um formulário
 
 Acima de cada formulário com campos reconhecidos (no canto superior direito dele, quando o formulário começa no topo
@@ -319,13 +329,16 @@ A extensão guarda uma senha por nome de usuário em cada site, então um site p
 contas. Salvar um nome de usuário diferente adiciona uma conta; salvar o mesmo nome de usuário de novo
 substitui a senha dele. Um site tem no máximo uma passkey.
 
-- **Captura:** quando você envia um formulário com um campo de senha e a extensão
-  reconhece o login, o popup mostra **Save this login?** com Save e Discard. A
-  senha capturada fica no armazenamento de sessão do navegador, não salva, até você pressionar
-  Save.
-- **Salvamento automático:** Settings, **Auto-save without asking**. Quando ativado, o login é salvo
-  no cofre imediatamente e o popup avisa você na próxima vez que você o abrir. Se o
-  cofre estiver bloqueado naquele momento, o login fica retido e você é consultado quando desbloquear.
+- **Captura:** quando você envia um formulário com um campo de senha e a extensão reconhece o
+  login, nada é salvo ainda. Um aviso no canto superior direito da página oferece **Save** e **Discard**, e um login novo **se salva sozinho depois de 8 segundos** na tela. Quando
+  esse usuário já está salvo com outra senha, o botão é **Update** e a senha salva **só muda se
+  você apertar** (ou Save no popup). O aviso acompanha você até a página seguinte. Aperte Discard se o site recusou o
+  login: isso também remove aquele envio do registro de campos enviados e desativa o alias de e-mail
+  criado naquele cadastro. O popup oferece os mesmos Save e Discard. Com o cofre bloqueado nada é
+  salvo: desbloqueie pelo botão da barra de ferramentas e o aviso volta a oferecer **Save**.
+  Até lá, a senha capturada fica no armazenamento de sessão do navegador. Num formulário de troca
+  de senha, a senha nova é a capturada. Se o cofre travou depois de você enviar o login, o Discard
+  avisa que não terminou: desbloqueie e aperte de novo.
 - **Gerar senha:** em **More options** do popup, **Password generator** cria uma senha aleatória
   de 20 caracteres. Você pode copiá-la, ou informar um site (já preenchido com o
   atual) e um nome de usuário e pressionar **Save credential**.
@@ -357,7 +370,7 @@ do navegador, que o navegador apaga quando é fechado.
   dados". Um cartão por site, com o dia em que ele recebeu
   algo pela última vez e cada tipo de dado listado uma vez em Real, Alias, cada identidade que ele recebeu
   (`ID "Shopping"`), Generated ou Nothing.
-  **Details** em um cartão mostra as respostas dadas, se o dado foi digitado ou preenchido, a primeira
+  **Details** em um cartão mostra as respostas dadas (para o e-mail, só a última), se o dado foi digitado ou preenchido, a primeira
   e a última data, os logins salvos e o alias do site, e os botões de exclusão. A busca encontra um
   endereço de site ou um tipo de dado. **Filters and totals** mostra quantos sites têm seus dados
   reais, têm dados gerados ou não receberam nada (um site pode contar em mais de um), filtra por tipo

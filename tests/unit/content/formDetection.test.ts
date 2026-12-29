@@ -230,6 +230,7 @@ describe('extractSubmittedFields (Phase 5 M4)', () => {
         id: null,
         required: false,
         autocomplete: 'current-password',
+        label: 'password',
         value: 'hunter2',
       },
     ]);

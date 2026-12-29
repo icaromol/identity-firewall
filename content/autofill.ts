@@ -83,3 +83,23 @@ export function applyAutofill(doc: Document, message: AutofillFieldsMessage): st
   }
   return approved.map(({ key }) => key);
 }
+
+/**
+ * Writes a generated password into the clicked field and its confirmation,
+ * after the user's click. A hidden, disabled or read-only field is left alone,
+ * and nothing is written unless the clicked one can be.
+ */
+export function fillNewPassword(
+  clicked: HTMLInputElement,
+  targets: HTMLInputElement[],
+  value: string,
+): boolean {
+  // All checked before the first write, as in applyAutofill.
+  const approved = targets.filter((el) => !el.disabled && !el.readOnly && scrollToVisible(el));
+  if (!approved.includes(clicked)) return false;
+  for (const el of approved) {
+    setNativeValue(el, value);
+    written.set(el, el.value);
+  }
+  return true;
+}

@@ -114,44 +114,40 @@ describe('usePendingCredentialStore', () => {
 
     expect(sendMessageSpy).toHaveBeenCalledWith({
       type: 'DISCARD_PENDING_CREDENTIAL',
-      payload: { origin: 'https://example.com', tabId: 1 },
+      payload: { origin: 'https://example.com', tabId: 1, capturedAt: 1000 },
     });
     expect(store.pending).toBeNull();
   });
 
-  describe('checkAutoSaveNotice (Phase 7 Part A M4)', () => {
-    it('sends TAKE_AUTO_SAVE_NOTICE for the active tab origin and returns the result', async () => {
-      mockActiveTab();
-      const sendMessageSpy = vi
-        .spyOn(fakeBrowser.runtime, 'sendMessage')
-        .mockResolvedValueOnce({ ok: true, data: true } as never);
+  it('discard() says when the alias could not be turned off', async () => {
+    mockActiveTab();
+    const store = usePendingCredentialStore();
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { identifier: 'alice@example.com', password: 'hunter2', capturedAt: 1000 },
+      } as never)
+      .mockResolvedValueOnce({ ok: true, data: { aliasKept: true } } as never);
+    await store.fetchPendingCredential();
+    await store.discard();
 
-      const store = usePendingCredentialStore();
-      const result = await store.checkAutoSaveNotice();
+    expect(store.aliasKept).toBe(true);
+  });
 
-      expect(sendMessageSpy).toHaveBeenCalledWith({
-        type: 'TAKE_AUTO_SAVE_NOTICE',
-        payload: { origin: 'https://example.com' },
-      });
-      expect(result).toBe(true);
-    });
+  it('discard() shows the newer capture instead of claiming it was discarded', async () => {
+    mockActiveTab();
+    mockActiveTab();
+    const older = { identifier: 'alice@example.com', password: 'old', capturedAt: 1000 };
+    const newer = { ...older, password: 'new', capturedAt: 2000 };
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValueOnce({ ok: true, data: older } as never)
+      .mockResolvedValueOnce({ ok: true, data: { stale: true } } as never)
+      .mockResolvedValueOnce({ ok: true, data: newer } as never);
+    const store = usePendingCredentialStore();
+    await store.fetchPendingCredential();
 
-    it('returns false, not a thrown error, when there is no active tab', async () => {
-      vi.spyOn(fakeBrowser.tabs, 'query').mockResolvedValueOnce([] as never);
-
-      const store = usePendingCredentialStore();
-      expect(await store.checkAutoSaveNotice()).toBe(false);
-    });
-
-    it('returns false on a handler-level failure', async () => {
-      mockActiveTab();
-      vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValueOnce({
-        ok: false,
-        error: 'boom',
-      } as never);
-
-      const store = usePendingCredentialStore();
-      expect(await store.checkAutoSaveNotice()).toBe(false);
-    });
+    // False keeps the popup from saying "Discarded."
+    expect(await store.discard()).toBe(false);
+    expect(store.pending).toEqual(newer);
   });
 });

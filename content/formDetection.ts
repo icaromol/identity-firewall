@@ -195,7 +195,14 @@ export function buildFormDetectedMessage(
  * so a field's position here matches FORM_DETECTED's own indexing.
  */
 export function extractSubmittedFields(form: HTMLFormElement): SubmittedField[] {
-  return getDetectableFields(form).map((el) => ({ ...extractField(el), value: el.value }));
+  const all = getDetectableFields(form);
+  const typed = typedValues(all);
+  // A password field's label can be all that says it takes the new one.
+  return all.map((el) => ({
+    ...extractField(el),
+    ...(el.type === 'password' && { label: fieldLabel(el, typed) }),
+    value: el.value,
+  }));
 }
 
 /**
