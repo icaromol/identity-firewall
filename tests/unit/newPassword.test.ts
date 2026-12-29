@@ -74,6 +74,16 @@ describe('which fields a generated password goes into', () => {
     expect(takesNewPassword(otp as HTMLInputElement)).toBe(false);
   });
 
+  it.each(['otp', 'user_otp', 'token', '2fa', 'mfa_value'])('offers nothing on "%s"', (name) => {
+    const [code] = passwords(`<input type="password" name="${name}">`);
+    expect(takesNewPassword(code as HTMLInputElement)).toBe(false);
+  });
+
+  it('offers nothing on a card secret told by autocomplete alone', () => {
+    const [cvv] = passwords('<input type="password" name="p" autocomplete="cc-csc">');
+    expect(takesNewPassword(cvv as HTMLInputElement)).toBe(false);
+  });
+
   it('knows a numbered pair from its second field, and leaves an unmarked old one', () => {
     for (const [first, second] of [
       ['password', 'password2'],

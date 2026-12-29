@@ -116,7 +116,12 @@ button, the choice and the field pass the visibility check
   the login once the vault is unlocked, however late.
 - **The generator** is offered only on password fields inside a form. It does not know the site's
   password rules, and it may appear on a login field that does not say it asks for the current one. A field whose name or label
-  reads like another secret (CVV, PIN, code, security answer) gets none, a "passcode" included.
+  reads like another secret (CVV, PIN, code, one-time code, token, security answer) gets none, a
+  "passcode" included.
+- **One-time codes and card codes are not saved.** A field marked `one-time-code` or as card data,
+  or named like one (OTP, token, 2FA, MFA, CVV, CVC, card), is never taken as the password, so a
+  password that lives in a field named that way is not offered for saving. A field that only says
+  "code" or "PIN" is saved when it is the only password field on the form.
 - **A password change that does not say which field is which** (no `autocomplete`, name, id or
   label telling the current or the new one) is captured with its first password.
 - **The passphrase hint is not encrypted.** Anyone using this browser can read it.

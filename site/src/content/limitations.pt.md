@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: e0de5e7d15d51cb94981f6bdfa4f999024a617882223dd4a93de5ab84d475193
+source: 6e8ee1839924cd6a361e3710c9199dbba7f53f3b1062bcf156d35e33c6d25c66
 ---
 
 # Limitações
@@ -125,8 +125,13 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   salvar o login depois que o cofre for desbloqueado, por mais tarde que seja.
 - **O gerador** só é oferecido em campos de senha dentro de um formulário. Ele não conhece as regras
   de senha do site e pode aparecer em um campo de login que não diz pedir a senha atual. Um campo cujo nome
-  ou rótulo parece outro segredo (CVV, PIN, código, resposta de segurança) não ganha o botão,
-  inclusive um "passcode".
+  ou rótulo parece outro segredo (CVV, PIN, código, código de uso único, token, resposta de
+  segurança) não ganha o botão, inclusive um "passcode".
+- **Códigos de uso único e códigos de cartão não são salvos.** Um campo marcado como `one-time-code`
+  ou como dado de cartão, ou com nome desse tipo (OTP, token, 2FA, MFA, CVV, CVC, card), nunca é
+  tomado como a senha, então uma senha que fica em um campo com um desses nomes não é oferecida para
+  salvar. Um campo que só diz "code" ou "PIN" é salvo quando é o único campo de senha do
+  formulário.
 - **Uma troca de senha que não diz qual campo é qual** (sem `autocomplete`, nome, id ou rótulo que
   indique a atual ou a nova) é capturada com a primeira senha.
 - **A dica da frase-senha não é criptografada.** Qualquer pessoa que use este navegador pode lê-la.

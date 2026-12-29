@@ -98,8 +98,11 @@ export const usePendingCredentialStore = defineStore('pendingCredential', {
       }
     },
 
-    async discard(): Promise<void> {
-      if (this.origin === null || this.tabId === null || this.discarding || !this.pending) return;
+    // True only when the capture on screen was discarded.
+    async discard(): Promise<boolean> {
+      if (this.origin === null || this.tabId === null || this.discarding || !this.pending) {
+        return false;
+      }
 
       this.discarding = true;
       this.actionError = null;
@@ -123,6 +126,7 @@ export const usePendingCredentialStore = defineStore('pendingCredential', {
         } else if (response.ok) {
           this.pending = null;
           this.aliasKept = response.data?.aliasKept === true;
+          return true;
         } else {
           this.actionError = response.error;
         }
@@ -131,6 +135,7 @@ export const usePendingCredentialStore = defineStore('pendingCredential', {
       } finally {
         this.discarding = false;
       }
+      return false;
     },
   },
 });

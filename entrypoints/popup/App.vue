@@ -349,13 +349,11 @@ async function clickConfirmCredential(): Promise<void> {
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.
 async function clickDiscardCredential(): Promise<void> {
   if (pendingCredential.discarding) return;
-  await pendingCredential.discard();
-  if (!pendingCredential.actionError) {
-    if (pendingCredential.aliasKept) {
-      toast.push('The e-mail alias could not be turned off. Do it on the Dashboard.', 'error');
-    }
-    toast.push('Discarded.', 'info');
+  if (!(await pendingCredential.discard())) return;
+  if (pendingCredential.aliasKept) {
+    toast.push('The e-mail alias could not be turned off. Do it on the Dashboard.', 'error');
   }
+  toast.push('Discarded.', 'info');
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called from @click in <template> -- Biome only lints the <script> block, it can't see template usage.

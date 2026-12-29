@@ -4,6 +4,7 @@
 import {
   CONFIRM_PASSWORD,
   CURRENT_PASSWORD,
+  isCodeOrCard,
   NEW_PASSWORD,
   OTHER_SECRET,
 } from '../shared/passwordFields';
@@ -30,8 +31,9 @@ export function asksCurrentPassword(el: HTMLInputElement): boolean {
 
 /** Neither the current password nor another secret, such as a card's or a one-time code. */
 export function takesNewPassword(el: HTMLInputElement): boolean {
-  if (el.autocomplete.includes('one-time-code')) return false;
-  return !asksCurrentPassword(el) && !OTHER_SECRET.test(describe(el));
+  const text = describe(el);
+  if (isCodeOrCard(el.getAttribute('autocomplete'), text)) return false;
+  return !asksCurrentPassword(el) && !OTHER_SECRET.test(text);
 }
 
 function saysNewPassword(el: HTMLInputElement): boolean {

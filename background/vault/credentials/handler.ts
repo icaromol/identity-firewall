@@ -21,7 +21,7 @@ import type {
   SaveCredentialMessage,
   SaveCredentialResponse,
 } from '../../../shared/messages';
-import { normalizeOrigin } from '../../../shared/origin';
+import { type CanonicalOrigin, normalizeOrigin } from '../../../shared/origin';
 import { type CredentialRecord, isAccount } from '../../../shared/vault-schema';
 import { forgetNewAlias } from '../../alias/newAliases';
 import { updateBadgeForTab } from '../../badge';
@@ -31,7 +31,12 @@ import { log } from '../../logging/handler';
 import { getSessionState } from '../../session/state';
 import { assertTabShowsOrigin } from '../../tabOriginGuard';
 import { discardPending } from './discardPending';
-import { clearPendingCredential, getPendingCredential, inCaptureOrder } from './pendingCapture';
+import {
+  clearPendingCredential,
+  getPendingCredential,
+  inCaptureOrder,
+  setPendingCredential,
+} from './pendingCapture';
 import { deleteCredential, getCredentials, listSavedLogins, saveCredential } from './storage';
 
 export async function handleGetCredential(
@@ -43,7 +48,23 @@ export async function handleGetCredential(
 export async function handleSaveCredential(
   message: SaveCredentialMessage,
 ): Promise<SaveCredentialResponse> {
-  return saveCredential(normalizeOrigin(message.payload.origin), message.payload.credential);
+  const origin = normalizeOrigin(message.payload.origin);
+  return inCaptureOrder(async () => {
+    const saved = await saveCredential(origin, message.payload.credential);
+    // Saved already: a failure here must not report the save as failed.
+    await keepSiteAlias(origin).catch((err) => {
+      log('error', 'Identity Firewall: could not forget a saved alias', err);
+    });
+    return saved;
+  });
+}
+
+// A site with a saved account keeps its alias: a Discard, of a capture already waiting or of a
+// later one, must not turn it off.
+async function keepSiteAlias(origin: CanonicalOrigin): Promise<void> {
+  await forgetNewAlias(origin);
+  const pending = await getPendingCredential(origin);
+  if (pending?.alias) await setPendingCredential(origin, { ...pending, alias: false });
 }
 
 export async function handleGetSavedLogins(

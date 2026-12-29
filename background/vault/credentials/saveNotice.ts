@@ -8,14 +8,14 @@ import type {
   ResolveSaveNoticeMessage,
   ResolveSaveNoticeResponse,
 } from '../../../shared/messages';
-import { isAccount } from '../../../shared/vault-schema';
 import { forgetNewAlias } from '../../alias/newAliases';
 import { updateBadgeForTab } from '../../badge';
 import { log } from '../../logging/handler';
-import { getCachedUnlockKey } from '../storage';
+import { getCachedUnlockKey, vaultIndexExists } from '../storage';
 import { discardPending } from './discardPending';
+import { isSavedAccount } from './isSavedAccount';
 import { clearPendingCredential, findPendingByTab, inCaptureOrder } from './pendingCapture';
-import { getCredentials, saveCredential } from './storage';
+import { saveCredential } from './storage';
 
 // Past this, the capture waits for the popup only.
 export const NOTICE_TTL_MS = 2 * 60_000;
@@ -45,11 +45,14 @@ export async function handleGetSaveNotice(
       alias: pending.alias === true,
       ...(pending.discardAsked && { held: true }),
     };
-    if (!(await getCachedUnlockKey())) return { ...notice, action: 'locked' as const };
-    const saved = (await getCredentials(origin)).find((c) =>
-      isAccount(c, 'password', pending.identifier),
-    );
-    return { ...notice, action: saved ? ('update' as const) : ('save' as const) };
+    if (!(await getCachedUnlockKey())) {
+      // With no vault there is nothing to unlock, or to save into.
+      return (await vaultIndexExists()) ? { ...notice, action: 'locked' as const } : null;
+    }
+    // A saved account's alias is not this sign-up's to turn off, so it is not announced.
+    return (await isSavedAccount(origin, pending.identifier))
+      ? { ...notice, alias: false, action: 'update' as const }
+      : { ...notice, action: 'save' as const };
   });
 }
 

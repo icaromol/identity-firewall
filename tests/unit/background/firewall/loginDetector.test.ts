@@ -252,3 +252,44 @@ describe('the password a saved login goes into, with no current one told', () =>
     expect(chosen(password('new_password'), password('confirm_password'))).toBe(0);
   });
 });
+
+describe('a secret that is not the password', () => {
+  const password = (name: string, autocomplete: string | null = null) =>
+    field({ type: 'password', name, id: null, autocomplete });
+  const chosen = (...fields: DetectedField[]) => detectLoginForm(form(fields))?.passwordFieldIndex;
+
+  it.each([
+    ['otp', null],
+    ['user_otp', null],
+    ['totpCode', null],
+    ['loginOtpCode', null],
+    ['token', null],
+    ['2fa', null],
+    ['mfa', null],
+    ['cvv', null],
+    ['cvc', null],
+    ['card_secret', null],
+    ['p', 'one-time-code'],
+    ['p', 'cc-csc'],
+    ['p', 'section-pay cc-csc'],
+  ])('"%s" (autocomplete %s) alone is no login', (name, autocomplete) => {
+    expect(detectLoginForm(form([password(name, autocomplete)]))).toBeNull();
+  });
+
+  it.each(['pin', 'passcode'])('a lone "%s" is still the password of a login', (name) => {
+    expect(chosen(password(name))).toBe(0);
+    expect(chosen(password(name, 'new-password'))).toBe(0);
+  });
+
+  it('a PIN marked new-password does not replace the password beside it', () => {
+    const fields = [password('password'), password('pin', 'new-password')];
+    expect(chosen(...fields)).toBe(0);
+    expect(newPasswordFieldIndexes(fields)).toEqual([]);
+  });
+
+  it('a change of passcode still keeps the new one', () => {
+    const fields = [password('current_passcode'), password('new_passcode', 'new-password')];
+    expect(chosen(...fields)).toBe(0);
+    expect(newPasswordFieldIndexes(fields)).toEqual([1]);
+  });
+});

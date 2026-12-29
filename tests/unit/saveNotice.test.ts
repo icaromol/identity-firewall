@@ -16,6 +16,7 @@ import { setAppSettings } from '../../background/settings/storage';
 import {
   handleConfirmPendingCredential,
   handleDiscardPendingCredential,
+  handleSaveCredential,
 } from '../../background/vault/credentials/handler';
 import { getPendingCredential } from '../../background/vault/credentials/pendingCapture';
 import {
@@ -467,5 +468,128 @@ describe('the record of new aliases', () => {
 
     expect(await resolve(id, 'save')).toEqual({ done: true });
     expect(await getPendingCredential(ORIGIN)).toBeNull();
+  });
+});
+
+describe('a one-time code or a card secret', () => {
+  const secret = (name: string, value: string, autocomplete: string | null = null) => ({
+    ...field(name, 'password', value),
+    autocomplete,
+  });
+  const email = field('email', 'email', 'a@b.co');
+  const send = (...fields: SubmittedField[]) =>
+    handleFormSubmitted(
+      { type: 'FORM_SUBMITTED', payload: { origin: ORIGIN, formIndex: 0, at: 1000, fields } },
+      ctx,
+    );
+  const save = (username: string | null) =>
+    saveCredential(ORIGIN, { kind: 'password', username, password: 'GOOD' });
+  // What the countdown on the page does once it runs out.
+  const autoSave = async () => {
+    const notice = await handleGetSaveNotice(GET, ctx);
+    if (!notice) return;
+    await handleResolveSaveNotice(
+      { type: 'RESOLVE_SAVE_NOTICE', payload: { id: notice.id, decision: 'save', auto: true } },
+      ctx,
+    );
+  };
+
+  it.each([
+    [
+      'one-time-code after current-password',
+      'current-password',
+      secret('otp', '1', 'one-time-code'),
+    ],
+    ['an "otp" with no autocomplete', 'current-password', secret('otp', '1')],
+    ['a "token" with no autocomplete', 'current-password', secret('token', '1')],
+    ['a CVV marked new-password', 'current-password', secret('cvv', '1', 'new-password')],
+    ['a PIN marked new-password', null, secret('pin', '1', 'new-password')],
+    ['a one-time code, password unmarked', null, secret('otp', '1', 'one-time-code')],
+    ['a CVV with no autocomplete', 'current-password', secret('cvv', '1')],
+  ])('beside the password, %s: the password is the one kept', async (_name, mark, other) => {
+    await save('a@b.co');
+
+    await send(email, secret('password', 'CHANGED', mark), other);
+    await autoSave();
+
+    expect(await getCredentials(ORIGIN)).toMatchObject([{ password: 'CHANGED' }]);
+  });
+
+  it.each([
+    [
+      'a login with a one-time code',
+      'a@b.co',
+      [email, secret('password', 'GOOD', 'current-password'), secret('otp', '1', 'one-time-code')],
+    ],
+    ['a checkout with only the CVV', 'a@b.co', [email, secret('cvv', '987', 'cc-csc')]],
+    ['the code screen of a two-step login', null, [secret('otp', '123456', 'one-time-code')]],
+  ])('leaves the vault alone after the countdown: %s', async (_name, username, fields) => {
+    await save(username);
+
+    expect(await send(...fields)).toEqual({ captured: false });
+    expect(await handleGetSaveNotice(GET, ctx)).toBeNull();
+    await autoSave();
+
+    expect(await getCredentials(ORIGIN)).toMatchObject([{ password: 'GOOD' }]);
+  });
+});
+
+describe('the alias of an account saved by hand', () => {
+  const saveByHand = () =>
+    handleSaveCredential({
+      type: 'SAVE_CREDENTIAL',
+      payload: {
+        origin: ORIGIN,
+        credential: { kind: 'password', username: ALIAS, password: 'GOOD' },
+      },
+    });
+
+  it.each([
+    [
+      'a typo sent locked after the save',
+      async () => {
+        await saveByHand();
+        await clearCachedUnlockKey();
+        await submit('typo', ALIAS);
+        await unlockVault({ unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+      },
+    ],
+    [
+      'a typo sent locked, the account saved some other way',
+      async () => {
+        await saveCredential(ORIGIN, { kind: 'password', username: ALIAS, password: 'GOOD' });
+        await clearCachedUnlockKey();
+        await submit('typo', ALIAS);
+        await unlockVault({ unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+      },
+    ],
+    [
+      'a capture already waiting when it is saved',
+      async () => {
+        await submit('typo', ALIAS);
+        await saveByHand();
+      },
+    ],
+  ])('is neither announced nor turned off by Discard: %s', async (_name, arrange) => {
+    const disable = vi.spyOn(aliases, 'disableSiteAlias').mockResolvedValue();
+    await rememberNewAlias(ORIGIN, ALIAS);
+    await arrange();
+
+    const notice = await handleGetSaveNotice(GET, ctx);
+    expect(notice).toMatchObject({ action: 'update', alias: false });
+    await resolve(notice?.id as number, 'discard');
+
+    expect(disable).not.toHaveBeenCalled();
+  });
+});
+
+describe('with no vault yet', () => {
+  it('draws no notice: there is nothing to unlock', async () => {
+    fakeBrowser.reset();
+    await setAppSettings({ consentAccepted: true });
+
+    await submit();
+
+    expect(await handleGetSaveNotice(GET, ctx)).toBeNull();
   });
 });

@@ -145,8 +145,9 @@ describe('usePendingCredentialStore', () => {
       .mockResolvedValueOnce({ ok: true, data: newer } as never);
     const store = usePendingCredentialStore();
     await store.fetchPendingCredential();
-    await store.discard();
 
+    // False keeps the popup from saying "Discarded."
+    expect(await store.discard()).toBe(false);
     expect(store.pending).toEqual(newer);
   });
 });
