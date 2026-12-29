@@ -46,14 +46,14 @@ export function handleRuntimeMessage(
     // 'debug', not 'info' -- a broken/hostile page sending malformed
     // messages could make this noisy, and it's not part of the "happy
     // path" trace the 'info' tier is for.
-    log('debug', 'Identity Firewall: dispatch rejected a malformed message', {});
+    log('debug', 'FormMask: dispatch rejected a malformed message', {});
     // Reply path #1: validation failure. Always synchronous, always fires.
     sendResponse({ ok: false, error: 'INVALID_MESSAGE' });
     return false; // no async response coming
   }
 
   const message = parsed.data;
-  log('info', 'Identity Firewall: dispatch received a message', { type: message.type });
+  log('info', 'FormMask: dispatch received a message', { type: message.type });
   const entry = registry[message.type];
 
   if (!entry) {
@@ -68,7 +68,7 @@ export function handleRuntimeMessage(
   entry
     .handle(message as never, { sender })
     .then((data) => {
-      log('info', 'Identity Firewall: dispatch handler resolved', { type: message.type });
+      log('info', 'FormMask: dispatch handler resolved', { type: message.type });
       // Reply path #2: handler resolved.
       sendResponse({ ok: true, data });
     })
@@ -76,7 +76,7 @@ export function handleRuntimeMessage(
       // Reply path #3: handler threw or its promise rejected. This is
       // the exact branch Attestto's own bug was missing.
       const errorMessage = describeError(err);
-      log('error', 'Identity Firewall: dispatch handler threw', {
+      log('error', 'FormMask: dispatch handler threw', {
         type: message.type,
         error: errorMessage,
       });

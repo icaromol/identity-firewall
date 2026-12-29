@@ -1,33 +1,51 @@
 /* Colours from assets/theme.css of the extension. */
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --band: #f5f8ff;
-  --surface: #ffffff;
-  --text: #141f4d;
-  --muted: #47507a;
-  --link: #2450b5;
-  --line: #141f4d1f;
+  --bg: light-dark(#ffffff, #0d1120);
+  --band: light-dark(#f5f8ff, #121831);
+  --surface: light-dark(#ffffff, #172042);
+  --text: light-dark(#141f4d, #f4f6ff);
+  --muted: light-dark(#47507a, #bcc2de);
+  --link: light-dark(#2450b5, #a3b9f5);
+  --line: light-dark(#141f4d1f, #ffffff24);
+  --blob: light-dark(#eaf0ff, #1c2756);
+  --sky: light-dark(#c9d8fb, #3a4f94);
+  --ink: light-dark(#141f4d, #e8edff);
+  --mark: light-dark(#2e5dc9, #6f94ea);
+  --shadow: 0 10px 30px light-dark(#141f4d12, #00000000);
   --accent: #2e5dc9;
-  --blob: #eaf0ff;
-  --sky: #c9d8fb;
-  --ink: #141f4d;
-  --shadow: 0 10px 30px #141f4d12;
+  --pattern: url("/pattern-light.svg");
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --pattern: url("/pattern-dark.svg");
+}
+
+.on-dark,
+:root[data-theme="dark"] .brand .on-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand .on-dark {
+  display: block;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0c1230;
-    --band: #111840;
-    --surface: #182150;
-    --text: #f4f6ff;
-    --muted: #bcc2de;
-    --link: #a3b9f5;
-    --line: #ffffff24;
-    --blob: #222d66;
-    --sky: #5268b0;
-    --ink: #e8edff;
-    --shadow: none;
+  :root:not([data-theme="light"]) {
+    --pattern: url("/pattern-dark.svg");
+  }
+
+  :root:not([data-theme="light"]) .brand .on-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .brand .on-dark {
+    display: block;
   }
 }
 
@@ -106,9 +124,12 @@ a {
 }
 
 .brand img {
-  display: block;
   width: 13rem;
   height: auto;
+}
+
+.brand .on-light {
+  display: block;
 }
 
 nav ul {
@@ -274,9 +295,48 @@ section {
   height: 3rem;
 }
 
-.divider {
-  width: min(100% - 2.5rem, 20rem);
-  margin: 1.5rem auto 2.5rem;
+.pattern {
+  height: 80px;
+  margin-top: 1.5rem;
+  background: var(--pattern) center top / 360px 360px repeat-x;
+}
+
+.theme {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.theme[hidden] {
+  display: none;
+}
+
+.theme svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme .half,
+.theme .i-dark {
+  fill: currentcolor;
+}
+
+.theme:not([data-mode="auto"]) .i-auto,
+.theme:not([data-mode="light"]) .i-light,
+.theme:not([data-mode="dark"]) .i-dark {
+  display: none;
 }
 
 .blue {
@@ -349,23 +409,24 @@ section {
   stroke-width: 9;
 }
 
-.mask-edge {
+.mark {
+  fill: var(--mark);
+}
+
+.soft {
+  fill: var(--sky);
+}
+
+.backing {
+  fill: var(--surface);
+}
+
+.eyes {
   fill: none;
-  stroke: #141f4d;
-  stroke-width: 56;
-  stroke-linejoin: round;
-}
-
-.wink {
+  stroke: var(--mark);
   stroke-width: 34;
-}
-
-.wink-navy {
-  stroke: #141f4d;
-}
-
-.wink-white {
-  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .shots {

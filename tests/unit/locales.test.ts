@@ -39,7 +39,7 @@ it.each([
   const shownName = text[key(name)]?.message ?? '';
   const summary = text[key(description)]?.message ?? '';
   // 50 is the AMO limit for a name (Chrome allows 75); 132 is Chrome's for the description.
-  expect(shownName).toBe('Identity Firewall');
+  expect(shownName).toBe('FormMask');
   expect(shownName.length).toBeLessThanOrEqual(50);
   expect(summary.length).toBeGreaterThan(0);
   expect(summary.length).toBeLessThanOrEqual(132);

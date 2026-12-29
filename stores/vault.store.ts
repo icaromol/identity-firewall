@@ -71,7 +71,7 @@ import { onVaultLock } from '../shared/vaultLock';
 // header comment for the full explanation of this TS 5.7+ BufferSource
 // strictness. Both values here are genuinely ArrayBuffer-backed.
 const PRF_EVAL_INPUT: Uint8Array<ArrayBuffer> = new TextEncoder().encode(
-  'identity-firewall:vault-unlock:prf-eval:v1',
+  'formmask:vault-unlock:prf-eval:v1',
 );
 
 function randomChallenge(): Uint8Array<ArrayBuffer> {
@@ -91,7 +91,7 @@ async function createPasskey(
   const credential = (await navigator.credentials.create({
     publicKey: {
       challenge: randomChallenge(),
-      rp: { name: 'Identity Firewall' },
+      rp: { name: 'FormMask' },
       user: { id: randomChallenge(), name: 'vault-unlock', displayName: 'Vault Unlock' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
       excludeCredentials: toCredentialDescriptors(excludeCredentialIds),
@@ -129,9 +129,14 @@ export async function parseAndValidateBundleFile(file: File): Promise<VaultBacku
   } catch {
     throw new Error('That file is not valid JSON -- is it really a backup file?');
   }
+  if ((parsed as { formatVersion?: unknown } | null)?.formatVersion === 1) {
+    throw new Error(
+      'That backup was made by an earlier version of FormMask and is not compatible with this one.',
+    );
+  }
   const result = VaultBackupBundleSchema.safeParse(parsed);
   if (!result.success) {
-    throw new Error("That file doesn't look like an Identity Firewall backup.");
+    throw new Error("That file doesn't look like a FormMask backup.");
   }
   return result.data;
 }
@@ -143,7 +148,7 @@ function downloadBackupBundle(bundle: VaultBackupBundle): void {
   try {
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `identity-firewall-backup-${Date.now()}.json`;
+    anchor.download = `formmask-backup-${Date.now()}.json`;
     anchor.click();
   } finally {
     URL.revokeObjectURL(url);

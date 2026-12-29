@@ -82,7 +82,7 @@ export async function handleResolveSaveNotice(
       // The account is kept, so its alias is no longer this sign-up's to turn off.
       if (pending.alias) {
         await forgetNewAlias(origin).catch((err) => {
-          log('error', 'Identity Firewall: could not forget a saved alias', err);
+          log('error', 'FormMask: could not forget a saved alias', err);
         });
       }
     }

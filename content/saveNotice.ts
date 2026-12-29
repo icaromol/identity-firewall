@@ -3,7 +3,7 @@
 // in a closed shadow root like the field buttons, it never holds a value, and a
 // click counts only when real, on a button that has stayed where it was put.
 import { browser } from 'wxt/browser';
-import MARK from '../brand/identity-firewall-icon-inpage.svg?raw';
+import MARK from '../brand/formmask-icon-inpage.svg?raw';
 import type {
   ExtensionMessage,
   MessageResponse,
@@ -102,7 +102,7 @@ export function installSaveNotice(
 
     const card = doc.createElement('div');
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', 'Identity Firewall');
+    card.setAttribute('aria-label', 'FormMask');
     place(card, at);
     css(card, {
       display: 'flex',

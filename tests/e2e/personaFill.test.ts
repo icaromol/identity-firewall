@@ -1,5 +1,5 @@
 // Filling with an identity (ADR-035): "ID" next to Real and Generated in the
-// popup, in the menu beside a field and behind "Fill with ID Firewall". The
+// popup, in the menu beside a field and behind "Fill with FormMask". The
 // default identity is used at once and named; with "Always ask" the user picks.
 // A field the identity has not got is generated, the site keeps the identity it
 // was given, and the page never sees the names of the identities.
@@ -45,7 +45,7 @@ const SETTLE_MS = 700;
 test.use({
   // biome-ignore lint/correctness/noEmptyPattern: required by Playwright
   extensionPath: async ({}, use) => {
-    const copy = await mkdtemp(path.join(tmpdir(), 'idfw-e2e-'));
+    const copy = await mkdtemp(path.join(tmpdir(), 'formmask-e2e-'));
     await cp(path.join(import.meta.dirname, '../../.output/chrome-mv3'), copy, { recursive: true });
     const manifestPath = path.join(copy, 'manifest.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
@@ -275,7 +275,7 @@ test('beside a field, ID fills from the default identity and names it only in th
   const shopping = await createPersona(setup, 'Shopping');
   await send(setup, 'SET_DEFAULT_PERSONA', { id: shopping.id });
   const page = await openSite(context, setup);
-  await expect.poll(() => accessibleNames(page)).toContain('Fill with ID Firewall');
+  await expect.poll(() => accessibleNames(page)).toContain('Fill with FormMask');
   await page.waitForTimeout(SETTLE_MS);
 
   const { button, item } = await fieldMenu(page, 'first-name');
@@ -305,7 +305,7 @@ test('beside a field with Always ask, ID shows one identity at a time to pick fr
   await createPersona(setup, 'Shopping');
   const travel = await createPersona(setup, 'Travel', 'FR');
   const page = await openSite(context, setup);
-  await expect.poll(() => accessibleNames(page)).toContain('Fill with ID Firewall');
+  await expect.poll(() => accessibleNames(page)).toContain('Fill with FormMask');
   await page.waitForTimeout(SETTLE_MS);
 
   const { button, item } = await fieldMenu(page, 'first-name');
@@ -325,7 +325,7 @@ test('beside a field with Always ask, ID shows one identity at a time to pick fr
   await expectNamesHidden(page, setup, ['Shopping', 'Travel']);
 });
 
-test('Fill with ID Firewall asks which identity under Always ask, then fills the form from it', async ({
+test('Fill with FormMask asks which identity under Always ask, then fills the form from it', async ({
   context,
   extensionId,
 }) => {
@@ -333,7 +333,7 @@ test('Fill with ID Firewall asks which identity under Always ask, then fills the
   const shopping = await createPersona(setup, 'Shopping', 'DE');
   await send(setup, 'SET_DEFAULT_BEHAVIOUR', { defaultBehaviour: 'persona' });
   const page = await openSite(context, setup);
-  await expect.poll(() => accessibleNames(page)).toContain('Fill with ID Firewall');
+  await expect.poll(() => accessibleNames(page)).toContain('Fill with FormMask');
   await page.waitForTimeout(SETTLE_MS);
 
   const { button, item } = await formMenu(page);
@@ -358,7 +358,7 @@ test('with no identity yet, ID writes nothing and says to create one', async ({
 }) => {
   const setup = await setUp(context, extensionId);
   const page = await openSite(context, setup);
-  await expect.poll(() => accessibleNames(page)).toContain('Fill with ID Firewall');
+  await expect.poll(() => accessibleNames(page)).toContain('Fill with FormMask');
   await page.waitForTimeout(SETTLE_MS);
 
   const { button, item } = await fieldMenu(page, 'first-name');
@@ -437,7 +437,7 @@ test('a long identity name is cut to one line in the menu, and kept whole for re
   const long = await createPersona(setup, name);
   await send(setup, 'SET_DEFAULT_PERSONA', { id: long.id });
   const page = await openSite(context, setup);
-  await expect.poll(() => accessibleNames(page)).toContain('Fill with ID Firewall');
+  await expect.poll(() => accessibleNames(page)).toContain('Fill with FormMask');
   await page.waitForTimeout(SETTLE_MS);
 
   const { button } = await fieldMenu(page, 'first-name');

@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: 6e8ee1839924cd6a361e3710c9199dbba7f53f3b1062bcf156d35e33c6d25c66
+source: 4b701b925bfd6cc64092db756515de7ecda65948e64d26c10d5428fa337df1cb
 ---
 
 # Limitações
@@ -138,7 +138,7 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
 
 ## O botão acima de um formulário
 
-"Fill with ID Firewall" ([ADR-030](adr/ADR-030-fill-all-button.md)) tem as proteções dos botões ao
+"Fill with FormMask" ([ADR-030](adr/ADR-030-fill-all-button.md)) tem as proteções dos botões ao
 lado dos campos, com estas diferenças:
 
 - **Um clique, sem menu.** Uma página que consegue que o botão seja pressionado sem que você tenha
@@ -295,8 +295,6 @@ são respondidos; não afeta a captura nem o preenchimento de um login salvo.
   chave), ou use **Open the Dashboard to connect**.
 - Um backup restaurado contém a chave, mas não a permissão: conecte de novo.
 - Não há botão para excluir um alias nem para substituir um desativado.
-- Abrir e salvar o cofre com uma versão anterior da extensão descarta o estado "desativado" de um
-  alias.
 
 ## Passkeys
 
@@ -310,8 +308,9 @@ são respondidos; não afeta a captura nem o preenchimento de um login salvo.
 - **A frase-senha é sempre uma via de entrada.** Adicionar uma passkey não torna o cofre mais difícil
   de atacar offline: a cópia da chave protegida pela frase-senha continua no disco
   ([ADR-022](adr/ADR-022-wrapped-data-key.md)).
-- **Cofres antigos.** Um cofre anterior ao ADR-022 não abre; veja
-  [Backup e recuperação](backup-and-recovery.md#updating-from-a-version-before-the-data-key).
+- **Cofres e backups antigos.** Um cofre de antes do ADR-022 ou de antes da mudança de nome para
+  FormMask não abre, e um arquivo de backup de antes da mudança de nome é recusado; veja
+  [Backup e recuperação](backup-and-recovery.md#updating-from-an-earlier-version).
 - **Passkeys para sites.** A extensão não cria, não armazena nem usa passkeys para os sites que você
   visita. A única passkey dela é a que desbloqueia o próprio cofre.
 

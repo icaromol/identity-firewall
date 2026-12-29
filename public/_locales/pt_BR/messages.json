@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Identity Firewall"
+    "message": "FormMask"
   },
   "extensionDescription": {
     "message": "Escolha o que cada site fica sabendo de você: dado real, gerado ou nada, campo por campo. Cofre cifrado no seu navegador."

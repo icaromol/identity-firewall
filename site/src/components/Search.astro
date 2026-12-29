@@ -6,7 +6,7 @@ const { lang } = Astro.props as { lang: Lang };
 const t = {
   en: {
     title: 'Search',
-    description: 'Search the Identity Firewall guide, limitations and pages.',
+    description: 'Search the FormMask guide, limitations and pages.',
     label: 'What are you looking for?',
     found: 'results',
     none: 'Nothing found.',
@@ -15,7 +15,7 @@ const t = {
   },
   pt: {
     title: 'Buscar',
-    description: 'Busque no guia, nas limitações e nas páginas do Identity Firewall.',
+    description: 'Busque no guia, nas limitações e nas páginas do FormMask.',
     label: 'O que você procura?',
     found: 'resultados',
     none: 'Nada encontrado.',
@@ -25,7 +25,7 @@ const t = {
 }[lang];
 ---
 
-<Base lang={lang} page="search/" ptPage="busca/" noindex title={`${t.title} · Identity Firewall`} description={t.description}>
+<Base lang={lang} page="search/" ptPage="busca/" noindex title={`${t.title} · FormMask`} description={t.description}>
   <div class="wrap prose">
     <h1>{t.title}</h1>
     <label for="search">{t.label}</label>

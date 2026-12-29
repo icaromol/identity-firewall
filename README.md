@@ -1,7 +1,7 @@
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/icaromol/identity-firewall/main/brand/horizontal-2lines/identity-firewall-horizontal-2lines-color-dark.svg">
-    <img alt="Identity Firewall" src="https://raw.githubusercontent.com/icaromol/identity-firewall/main/brand/horizontal-2lines/identity-firewall-horizontal-2lines-color-light.svg" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/icaromol/formmask/main/brand/horizontal-1line/formmask-horizontal-1line-white.svg">
+    <img alt="FormMask" src="https://raw.githubusercontent.com/icaromol/formmask/main/brand/horizontal-1line/formmask-horizontal-1line-blue.svg" width="360">
   </picture>
 </h1>
 

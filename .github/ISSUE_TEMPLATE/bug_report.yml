@@ -8,7 +8,7 @@ body:
       value: |
         Thanks for reporting. Do not attach files that contain private data or personal information, and do not paste vault contents, passwords or passphrases. Reproduce the problem with public or synthetic data, or describe it.
 
-        Security problems go through the [private advisory form](https://github.com/icaromol/identity-firewall/security/advisories/new), not here.
+        Security problems go through the [private advisory form](https://github.com/icaromol/formmask/security/advisories/new), not here.
   - type: textarea
     id: what-happened
     attributes:

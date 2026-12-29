@@ -1,4 +1,4 @@
-# Requisitos das lojas: Identity Firewall 0.1.0
+# Requisitos das lojas: FormMask 0.1.0
 
 Links consultados em 28/12/2026. Base do código: o branch do SimpleLogin (PR #34, `77ec7a7`), com as pastas `_locales` e os ícones novos. Nada foi enviado nem publicado.
 
@@ -52,9 +52,9 @@ Legenda: **Pronto**, **Falta**, **Só o Ícaro**.
 | 2FA | Obrigatório para desenvolvedor desde 15/03/2021 (anúncio oficial no fórum da Mozilla) | [aviso](https://discourse.mozilla.org/t/blog-post-two-factor-authentication-required-for-extension-developers/76835) | **Só o Ícaro** (guardar os códigos de recuperação) |
 | Contrato e políticas | Aceitar o Distribution Agreement e seguir as políticas | [agreement](https://extensionworkshop.com/documentation/publish/firefox-add-on-distribution-agreement/), [policies](https://extensionworkshop.com/documentation/publish/add-on-policies/) | **Só o Ícaro** |
 | Pacote | zip/xpi até 200 MB, passa no validador | [submitting](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/) | **Falta** gerar no commit final (`pnpm zip:firefox`). `web-ext lint` deste branch: 0 erros e 5 avisos (os mesmos cinco de [`pending.md`](pending.md)) |
-| ID do add-on | Fixo depois da primeira assinatura | [ID](https://extensionworkshop.com/documentation/develop/extensions-and-the-add-on-id/) | **Pronto** `identity-firewall@icaromol.github.io`; **Só o Ícaro** confirma |
+| ID do add-on | Fixo depois da primeira assinatura | [ID](https://extensionworkshop.com/documentation/develop/extensions-and-the-add-on-id/) | **Pronto** `formmask@icaromol.github.io`; **Só o Ícaro** confirma |
 | Nome | Até 50 caracteres (código do servidor do AMO) | [models.py](https://github.com/mozilla/addons-server/blob/master/src/olympia/addons/models.py) | **Pronto** |
-| Slug | Único, até 30 | mesmo arquivo | **Pronto** `identity-firewall` estava livre na [API do AMO](https://addons.mozilla.org/api/v5/addons/addon/identity-firewall/) (404). Não fica reservado |
+| Slug | Único, até 30 | mesmo arquivo | **Conferir** `formmask` na [API do AMO](https://addons.mozilla.org/api/v5/addons/addon/formmask/) (404 em 2026-12-29). Não fica reservado |
 | Resumo | Até 250, sem link | [appealing listing](https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/), [models.py](https://github.com/mozilla/addons-server/blob/master/src/olympia/addons/models.py) | **Pronto** (EN 223, PT 230) |
 | Descrição | Até 15.000 (código do servidor); dizer o que faz e o que transmite | [policies](https://extensionworkshop.com/documentation/publish/add-on-policies/) | **Pronto** EN e PT-BR |
 | Categorias e licença | Até 2 categorias; escolher licença | [submitting](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/) | **Pronto** proposta: Privacy & Security, AGPL-3.0-only |

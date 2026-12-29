@@ -13,10 +13,10 @@ Ship both. WebAuthn PRF stays the primary, recommended path (Attestto's producti
 
 ```text
 Passkey path:     HKDF-SHA256(ikm=prfOutput, salt=FixedAppSalt,
-                    info='identity-firewall:vault-unlock:passkey:v1') -> AES-256-GCM key
+                    info='formmask:vault-unlock:passkey:v1') -> AES-256-GCM key
 
 Passphrase path:  Argon2id(password=passphrase, salt=FixedAppSalt,
-                    personalization='identity-firewall:vault-unlock:passphrase:v1',
+                    personalization='formmask:vault-unlock:passphrase:v1',
                     params=t/m/p recorded per-vault) -> AES-256-GCM key
 ```
 

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Decisions follow the order in [Contributing](https://github.com/icaromol/identity-firewall/blob/main/CONTRIBUTING.md#how-decisions-are-made).
+        Decisions follow the order in [Contributing](https://github.com/icaromol/formmask/blob/main/CONTRIBUTING.md#how-decisions-are-made).
 
         Please open this issue before writing code. A pull request for a feature without an accepted issue is likely to be closed.
   - type: textarea
@@ -20,7 +20,7 @@ body:
     id: proposal
     attributes:
       label: Proposed behavior
-      description: What should Identity Firewall do?
+      description: What should FormMask do?
     validations:
       required: true
   - type: textarea
@@ -33,5 +33,5 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I searched existing issues and the [roadmap](https://github.com/icaromol/identity-firewall/blob/main/docs/roadmap.md).
+        - label: I searched existing issues and the [roadmap](https://github.com/icaromol/formmask/blob/main/docs/roadmap.md).
           required: true

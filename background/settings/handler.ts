@@ -45,7 +45,7 @@ export async function handleSetAppSettings(
     try {
       await applyDetectionInterval(next.autoLockSeconds);
     } catch (err) {
-      log('error', 'Identity Firewall: failed to apply the new auto-lock interval', err);
+      log('error', 'FormMask: failed to apply the new auto-lock interval', err);
     }
   });
 }

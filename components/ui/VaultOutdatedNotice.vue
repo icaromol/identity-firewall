@@ -4,15 +4,15 @@
       This vault cannot be opened by this version
     </p>
     <p class="text-if-muted">
-      It was created by an earlier version of Identity Firewall, and there is no migration. Nothing
+      It was created by an earlier version of this extension, and there is no migration. Nothing
       was deleted.
     </p>
     <p class="text-if-muted">
-      No backup yet? Do not remove the extension: go back to the previous version and export one.
+      Its data opens only in that version, and a backup made there cannot be restored here.
     </p>
     <p class="text-if-muted">
-      With a backup, remove the extension, install this version again and restore it in Dashboard →
-      Backup.
+      Do not remove the extension yet: go back to the previous version and copy what you need by
+      hand. Then remove it, install this version again and create a new vault.
     </p>
   </div>
 </template>

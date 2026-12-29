@@ -128,7 +128,7 @@ button, the choice and the field pass the visibility check
 
 ## The button above a form
 
-"Fill with ID Firewall" ([ADR-030](adr/ADR-030-fill-all-button.md)) has the protections of the
+"Fill with FormMask" ([ADR-030](adr/ADR-030-fill-all-button.md)) has the protections of the
 buttons beside the fields, with these differences:
 
 - **One click, no menu.** A page that gets the button pressed without you meaning it receives
@@ -279,8 +279,6 @@ profile fields are answered; it does not affect capturing or filling a saved log
   Dashboard to connect**.
 - A restored backup holds the key but not the permission: connect again.
 - There is no button to delete an alias or to replace a disabled one.
-- Opening and saving the vault with an earlier version of the extension drops an alias's
-  "disabled" state.
 
 ## Passkeys
 
@@ -293,8 +291,9 @@ profile fields are answered; it does not affect capturing or filling a saved log
 - **The passphrase is always a way in.** Adding a passkey does not make the vault harder to
   attack offline: the passphrase copy of the key is still on disk
   ([ADR-022](adr/ADR-022-wrapped-data-key.md)).
-- **Older vaults.** A vault from before ADR-022 does not open; see
-  [Backup and recovery](backup-and-recovery.md#updating-from-a-version-before-the-data-key).
+- **Older vaults and backups.** A vault from before ADR-022 or before the rename to FormMask
+  does not open, and a backup file from before the rename is refused; see
+  [Backup and recovery](backup-and-recovery.md#updating-from-an-earlier-version).
 - **Passkeys for websites.** The extension does not create, store or use passkeys for
   the sites you visit. Its only passkey is the one that unlocks its own vault.
 

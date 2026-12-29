@@ -15,5 +15,8 @@ export const OTHER_SECRET = new RegExp(
 );
 
 export function isCodeOrCard(autocomplete: string | null, description: string): boolean {
-  return CODE_OR_CARD_AUTOCOMPLETE.test(autocomplete ?? '') || CODE_OR_CARD.test(description);
+  const tokens = autocomplete ?? '';
+  if (CODE_OR_CARD_AUTOCOMPLETE.test(tokens)) return true;
+  // "login-card-password" marked current-password is the password.
+  return !/(^|\s)current-password(\s|$)/i.test(tokens) && CODE_OR_CARD.test(description);
 }

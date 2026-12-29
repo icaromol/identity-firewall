@@ -105,7 +105,7 @@ async function serviceWorkerOf(context) {
 // A copy of the build that already holds the addy.io host permission, which a script cannot
 // click to grant. The page-side network stays local: see fakeAddy.
 async function extensionWithAddyHost() {
-  const copy = await mkdtemp(join(tmpdir(), 'idfw-shots-'));
+  const copy = await mkdtemp(join(tmpdir(), 'formmask-shots-'));
   await cp(builtPath, copy, { recursive: true });
   const manifestPath = join(copy, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));

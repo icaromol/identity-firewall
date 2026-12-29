@@ -39,7 +39,7 @@ export default defineContentScript({
 
     const message = buildFormDetectedMessage(document, location.href, Date.now());
     if (message) {
-      reportLog('info', 'Identity Firewall: content script reported a form detection', {
+      reportLog('info', 'FormMask: content script reported a form detection', {
         origin: location.origin,
         formCount: message.payload.forms.length,
       });
@@ -65,7 +65,7 @@ export default defineContentScript({
             // for a user here, and M7's acceptance checklist requires no
             // console *errors* on a page with a form. This is purely so a
             // developer debugging locally can see the failure at all.
-            console.debug('Identity Firewall: FORM_DETECTED was not recorded', response.error);
+            console.debug('FormMask: FORM_DETECTED was not recorded', response.error);
           }
         })
         .catch(() => {});
@@ -104,7 +104,7 @@ export default defineContentScript({
 
         // Builds its OWN detail object -- never passes submittedMessage.payload
         // through, which carries the real typed password/identifier values.
-        reportLog('info', 'Identity Firewall: content script reported a form submission', {
+        reportLog('info', 'FormMask: content script reported a form submission', {
           formIndex,
         });
         submittedMessage.payload.at = at;

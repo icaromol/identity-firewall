@@ -67,7 +67,9 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Changed
 
-- **Breaking:** the vault now has a random data key wrapped by each unlock method ([ADR-022](docs/adr/ADR-022-wrapped-data-key.md)). Vaults created earlier do not open and are not migrated: export a backup first, reinstall, restore. Backup files stay compatible.
+- The extension is now called FormMask.
+- **Breaking:** the key derivation labels changed with the rename. Vaults and backup files made before it do not open and are not migrated: the vault is reported as outdated and left untouched, and the backup is refused as incompatible. Their data opens only in the earlier version and has to be copied by hand.
+- **Breaking:** the vault now has a random data key wrapped by each unlock method ([ADR-022](docs/adr/ADR-022-wrapped-data-key.md)). Vaults created earlier do not open and are not migrated: export a backup first, reinstall, restore.
 - The vault passphrase is mandatory at setup and restore.
 - New vault passphrases must have at least 12 characters.
 - Autofill skips hidden fields and requires a click before filling real data.

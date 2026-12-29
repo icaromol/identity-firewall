@@ -1,5 +1,5 @@
 {
-  "name": "identity-firewall",
+  "name": "formmask",
   "description": "A local-first, open-source, privacy-first browser extension for per-service digital identity.",
   "private": true,
   "version": "0.1.0",

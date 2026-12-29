@@ -25,7 +25,7 @@ test('the Options page opens with the tab strip and defaults to "Who knows what 
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
 
-  await expect(options.getByRole('heading', { name: 'Identity Firewall' })).toBeVisible();
+  await expect(options.getByRole('heading', { name: 'FormMask' })).toBeVisible();
   await expect(options.getByRole('heading', { name: 'Vault not set up' })).toBeVisible();
 });
 
@@ -98,7 +98,7 @@ test('the Backup & Recovery tab exports a real backup file once unlocked', async
   expect(path).toBeTruthy();
   const content = await readFile(path as string, 'utf-8');
   const bundle = JSON.parse(content);
-  expect(bundle).toMatchObject({ formatVersion: 1, kdf: 'argon2id' });
+  expect(bundle).toMatchObject({ formatVersion: 2, kdf: 'argon2id' });
   expect(bundle.ciphertextB64).toBeTruthy();
 
   // Before the UI-quality pass, a successful export gave literally no

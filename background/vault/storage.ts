@@ -48,7 +48,7 @@ import { decryptBlob, encryptBlob, generateAesGcmKeyFromBits } from './crypto';
 import type { VaultSnapshot } from './merge';
 import { createSerialQueue } from './serialQueue';
 
-const KEYRING_STORAGE_KEY = 'if_vault_keyring_v1';
+const KEYRING_STORAGE_KEY = 'if_vault_keyring_v2';
 
 export class VaultLockedError extends Error {
   constructor() {
@@ -68,8 +68,8 @@ export class VaultAlreadyInitializedError extends Error {
   }
 }
 
-// An index with no keyring: written by a version before ADR-022. There is no
-// migration (the old key was derived directly from one unlock method).
+// An index with no keyring under the current key: written by a version before
+// ADR-022 or before the key labels changed. There is no migration.
 export class VaultFormatOutdatedError extends Error {
   constructor() {
     super('VAULT_FORMAT_OUTDATED');

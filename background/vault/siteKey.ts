@@ -18,7 +18,7 @@ import { getOrCreateFixedAppSalt } from './salt';
 // one: whoever holds a site's payload key would trivially hold its Service
 // Identity private key too. Distinct from keys.ts's own personalization
 // strings for the same reason.
-const SITE_PAYLOAD_INFO_PREFIX = 'identity-firewall:site-payload:v1:';
+const SITE_PAYLOAD_INFO_PREFIX = 'formmask:site-payload:v1:';
 
 export async function deriveSitePayloadKey(
   rootSecret: Uint8Array,

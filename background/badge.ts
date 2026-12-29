@@ -78,6 +78,6 @@ export async function updateBadgeForTab(tabId: number, origin: string): Promise<
     const total = askCount + (pending ? 1 : 0);
     await browser.action.setBadgeText({ tabId, text: total > 0 ? String(total) : '' });
   } catch (err) {
-    log('debug', 'Identity Firewall: failed to update the toolbar badge', err);
+    log('debug', 'FormMask: failed to update the toolbar badge', err);
   }
 }

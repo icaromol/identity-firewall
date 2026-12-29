@@ -5,9 +5,9 @@ addy.io e SimpleLogin. A ficha tem tradução; a interface da extensão continua
 
 ## Nome
 
-Identity Firewall
+FormMask
 
-17 caracteres. Limite: 75 (Chrome), 50 (AMO). Vem de `public/_locales/pt_BR/messages.json`.
+8 caracteres. Limite: 75 (Chrome), 50 (AMO). Vem de `public/_locales/pt_BR/messages.json`.
 
 ## Resumo
 
@@ -32,7 +32,7 @@ Escolha o que cada site recebe de você: seu dado real, um valor gerado, uma ide
 A interface da extensão está em inglês.
 
 ```text
-Muitos cadastros pedem mais do que precisam. Com o Identity Firewall você responde campo por campo: manda o seu dado de verdade, manda um valor gerado que é sempre o mesmo naquele site, manda os dados inventados de uma identidade que você criou, ou não manda nada.
+Muitos cadastros pedem mais do que precisam. Com o FormMask você responde campo por campo: manda o seu dado de verdade, manda um valor gerado que é sempre o mesmo naquele site, manda os dados inventados de uma identidade que você criou, ou não manda nada.
 
 O que dá para fazer
 
@@ -62,7 +62,7 @@ Não deixa você anônimo. Não esconde IP, impressão digital do navegador, con
 
 A interface está em inglês.
 
-Software livre (AGPL-3.0): https://github.com/icaromol/identity-firewall
+Software livre (AGPL-3.0): https://github.com/icaromol/formmask
 ```
 
 ## Descrição: Firefox (AMO)

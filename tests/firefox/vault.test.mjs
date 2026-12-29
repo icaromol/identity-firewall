@@ -43,7 +43,7 @@ let origin;
 before(async () => {
   server = await startSite({}, LOGIN_PAGE);
   origin = new URL(server.url).origin;
-  downloads = await mkdtemp(path.join(tmpdir(), 'idfw-downloads-'));
+  downloads = await mkdtemp(path.join(tmpdir(), 'formmask-downloads-'));
 
   browser = await startBrowser();
   useBrowser(browser);

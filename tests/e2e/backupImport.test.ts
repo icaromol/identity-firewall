@@ -90,7 +90,7 @@ async function exportFile(context: BrowserContext, extensionId: string): Promise
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Download backup' }).click(),
   ]);
-  const file = path.join(await mkdtemp(path.join(tmpdir(), 'idfw-backup-')), 'backup.json');
+  const file = path.join(await mkdtemp(path.join(tmpdir(), 'formmask-backup-')), 'backup.json');
   await download.saveAs(file);
   await page.close();
   return file;
@@ -153,7 +153,9 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     const sharedFromSecond = await visit(second, shared);
     expect(sharedFromSecond).not.toBe(sharedFromFirst);
     const bad = path.join(path.dirname(file), 'bad.json');
-    await writeFile(bad, '{"formatVersion":1}');
+    await writeFile(bad, '{"formatVersion":2}');
+    const earlier = path.join(path.dirname(file), 'earlier.json');
+    await writeFile(earlier, '{"formatVersion":1}');
 
     const page = await second.newPage();
     await page.goto(shared.origin);
@@ -171,7 +173,9 @@ test('joins two separate vaults, resolves what differs and follows a deletion', 
     const list = options.getByTestId('import-preview');
 
     await preview(options, bad);
-    await expect(options.getByText("doesn't look like an Identity Firewall backup")).toBeVisible();
+    await expect(options.getByText("doesn't look like a FormMask backup")).toBeVisible();
+    await preview(options, earlier);
+    await expect(options.getByText('made by an earlier version of FormMask')).toBeVisible();
     await preview(options, file, 'not the passphrase');
     await expect(options.getByText('Could not decrypt')).toBeVisible();
     await preview(options, file);

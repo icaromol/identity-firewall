@@ -18,8 +18,8 @@ The copy is in [listing-en.md](listing-en.md) (English) and [listing-pt-BR.md](l
 | --- | --- |
 | Category | Privacy & Security (pick from the dashboard list) |
 | Language | English; Portuguese (Brazil) for the listing only, the interface is in English |
-| Homepage URL | <https://github.com/icaromol/identity-firewall> |
-| Support URL | <https://github.com/icaromol/identity-firewall/issues> |
+| Homepage URL | <https://github.com/icaromol/formmask> |
+| Support URL | <https://github.com/icaromol/formmask/issues> |
 | Mature content | No |
 | Store icon | [`images/icon-128.png`](images/icon-128.png): 128x128 PNG, artwork 96 wide, transparent padding. The package icon [`public/icon/128.png`](../../public/icon/128.png) has the same measure |
 
@@ -42,7 +42,7 @@ Source: [`wxt.config.ts`](../../wxt.config.ts), [`entrypoints/content.ts`](../..
 | `idle` | Learns when the computer is idle or the screen is locked, to lock the vault automatically. |
 | Host permission `https://app.addy.io/*` (optional) | Requested only when the user chooses addy.io and presses "Authorise access to app.addy.io", before pasting the API key. The background calls the addy.io API with the user's own API key to create, find and disable e-mail aliases. "Disconnect addy.io" removes the permission. |
 | Host permission `https://app.simplelogin.io/*` (optional) | Requested only when the user chooses SimpleLogin and presses "Authorise access to app.simplelogin.io", before pasting the API key. The background calls the SimpleLogin API with the user's own API key to create, find and disable e-mail aliases. "Disconnect SimpleLogin" removes the permission. Only one of the two services is connected at a time, and connecting one gives up the other's permission. |
-| Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), reads it again when the page changes so that forms added later get buttons, writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: a notice on the page offers Save and Discard and saves it after a few seconds. A button on password fields generates a random password. Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with ID Firewall" button above the form; these buttons only write an alias, a generated value or an identity's made-up values, never real data. It makes no network requests. |
+| Content script on `http://*/*` and `https://*/*` | Forms can be on any website and the addresses are not known in advance. The script reads form structure (types, names, ids, labels), reads it again when the page changes so that forms added later get buttons, writes the values the user approved or allowed by rule, and on submit records field labels and captures the login typed: a notice on the page offers Save and Discard and saves it after a few seconds. A button on password fields generates a random password. Once a vault exists, it draws a small button beside each field it recognizes and a "Fill with FormMask" button above the form; these buttons only write an alias, a generated value or an identity's made-up values, never real data. It makes no network requests. |
 
 ### Remote code
 
@@ -72,7 +72,7 @@ Certifications, all three true for the code in this repository:
 
 ### Privacy policy URL
 
-<https://github.com/icaromol/identity-firewall/blob/main/PRIVACY.md>
+<https://github.com/icaromol/formmask/blob/main/PRIVACY.md>
 
 The policy rules require an affirmative Limited Use statement on a page of the project (<https://developer.chrome.com/docs/webstore/program-policies/policies>). `PRIVACY.md` has it under "Limited Use".
 

@@ -1,4 +1,4 @@
-// Popup-side Pinia store for Phase 3 M4/M5 -- the Identity Firewall's
+// Popup-side Pinia store for Phase 3 M4/M5 -- FormMask's
 // approval UI. Mirrors session.store.ts/vault.store.ts's established
 // conventions: Options-API defineStore, explicit message construction,
 // MessageResponse<T> handling, refetch-on-mount rather than persisting

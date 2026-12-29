@@ -23,7 +23,7 @@ produce different fake values and site keys for the same site.
 - **A username is remembered only as a code.** A login's key (see "An account is a username"
   below) holds `HMAC-SHA256(code key, [site, kind, username])`, never the username, so `stamps`,
   `dismissed` and backups do not keep the name of a deleted account. The code key is
-  `HMAC-SHA256(root secret, "identity-firewall:login-code:v1")`; it does not give the root
+  `HMAC-SHA256(root secret, "formmask:login-code:v1")`; it does not give the root
   secret away.
 - **Codes stay comparable between vaults.** Vaults created separately have different code keys.
   A merge keeps, in `codeKeys`, the code keys of everything merged in; backups carry them. When a

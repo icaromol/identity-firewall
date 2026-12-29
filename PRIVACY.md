@@ -1,6 +1,6 @@
 # Privacy
 
-Identity Firewall runs entirely inside your browser. The extension uses no server of the project, needs no
+FormMask runs entirely inside your browser. The extension uses no server of the project, needs no
 account with it, and sends it nothing. This page says what the extension stores, where, and what
 leaves your device. It describes the code in this repository; if you change the code, check
 it yourself.
@@ -55,7 +55,7 @@ Data leaves your device only in these ways, all started by you or by the page yo
   [addy.io](https://addy.io/privacy/) or [SimpleLogin](https://simplelogin.io/privacy/), that
   service receives your API key with each request, and the address of a site when you create
   an alias for it: it is saved as the alias's description or note
-  (`Identity Firewall: https://site.example`). It never sends your vault, your real e-mail or
+  (`FormMask: https://site.example`). It never sends your vault, your real e-mail or
   any other personal data. The service forwards the mail, so it handles those messages under
   its own policy.
   - **addy.io:** the extension also reads your account's username, plan and domains,
@@ -175,7 +175,7 @@ A password field in a form gets a button too, which only generates a random pass
 there and into the confirmation. After a login is sent, a notice in the corner of the page, also in
 a closed shadow root, names the site and offers Save and Discard; it holds no username or password.
 
-It also draws a "Fill with ID Firewall" button above each such form. One click on it writes, into
+It also draws a "Fill with FormMask" button above each such form. One click on it writes, into
 the form's visible fields, the generated values, aliases and identity values your rules and your default behaviour would
 preselect in the popup. A field whose answer is real data is left empty. With "Always ask" and no
 identity known for the site, it first asks which identity, with a picker whose size does not

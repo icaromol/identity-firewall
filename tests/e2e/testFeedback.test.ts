@@ -133,9 +133,7 @@ test('a password is generated into the password and its visible confirmation', a
 }) => {
   await setUpVault(context, extensionId);
   const page = await openSite(context);
-  await expect
-    .poll(() => accessibleNames(page))
-    .toContain('Identity Firewall: choose what to fill');
+  await expect.poll(() => accessibleNames(page)).toContain('FormMask: choose what to fill');
 
   await choose(page, 'input[name=password]', 0, 'generate-menu.png');
 
@@ -217,9 +215,7 @@ test('the e-mail shows its latest answer only, and the phone warning is a toolti
   const popup = await setUpVault(context, extensionId);
   await send(popup, 'CREATE_PERSONA', { name: 'Loja', country: 'BR' });
   const page = await openSite(context);
-  await expect
-    .poll(() => accessibleNames(page))
-    .toContain('Identity Firewall: choose what to fill');
+  await expect.poll(() => accessibleNames(page)).toContain('FormMask: choose what to fill');
   const email = page.getByLabel('E-mail');
 
   await choose(page, 'input[name=email]', 0);
@@ -265,7 +261,7 @@ test('a secret that is not a password gets no generator', async ({ context, exte
     const page = await context.newPage();
     await page.goto(checkout.origin);
     await page.waitForTimeout(SETTLE_MS * 2);
-    expect(await accessibleNames(page)).not.toContain('Identity Firewall: choose what to fill');
+    expect(await accessibleNames(page)).not.toContain('FormMask: choose what to fill');
   } finally {
     await checkout.close();
   }
@@ -349,9 +345,7 @@ test('a field that now asks the current password is not filled', async ({
 }) => {
   await setUpVault(context, extensionId);
   const page = await openSite(context);
-  await expect
-    .poll(() => accessibleNames(page))
-    .toContain('Identity Firewall: choose what to fill');
+  await expect.poll(() => accessibleNames(page)).toContain('FormMask: choose what to fill');
   const password = page.locator('input[name=password]');
   await password.evaluate((el) => el.setAttribute('autocomplete', 'current-password'));
   await choose(page, 'input[name=password]', 0);

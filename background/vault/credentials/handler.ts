@@ -53,7 +53,7 @@ export async function handleSaveCredential(
     const saved = await saveCredential(origin, message.payload.credential);
     // Saved already: a failure here must not report the save as failed.
     await keepSiteAlias(origin).catch((err) => {
-      log('error', 'Identity Firewall: could not forget a saved alias', err);
+      log('error', 'FormMask: could not forget a saved alias', err);
     });
     return saved;
   });
@@ -117,7 +117,7 @@ export async function handleConfirmPendingCredential(
     // Saved already: a failure here must not report the save as failed.
     if (pending.alias) {
       await forgetNewAlias(normalizedOrigin).catch((err) => {
-        log('error', 'Identity Firewall: could not forget a saved alias', err);
+        log('error', 'FormMask: could not forget a saved alias', err);
       });
     }
     await updateBadgeForTab(tabId, origin);

@@ -224,7 +224,7 @@ rules; if it refuses the password, change it by hand.
 ### The button above a form
 
 Above each form with recognized fields (in its top right corner when the form starts at the top
-of the page) there is a **Fill with ID Firewall** button. One click fills every recognized
+of the page) there is a **Fill with FormMask** button. One click fills every recognized
 field with what the popup would have preselected for it: your rule for that field if there is
 one, otherwise your default behaviour (section 4). That means a field set to Ask or Nothing is
 left empty, an optional field stays blocked, and on a site in

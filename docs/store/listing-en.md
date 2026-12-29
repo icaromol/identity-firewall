@@ -5,9 +5,9 @@ SimpleLogin.
 
 ## Name
 
-Identity Firewall
+FormMask
 
-17 characters. Limit: 75 (Chrome), 50 (AMO). Comes from `public/_locales/en/messages.json`.
+8 characters. Limit: 75 (Chrome), 50 (AMO). Comes from `public/_locales/en/messages.json`.
 
 ## Summary
 
@@ -32,7 +32,7 @@ Choose what each website gets from you: your real data, a generated value, an id
 ## Description: Chrome Web Store (plain text)
 
 ```text
-Many signup forms ask for more than they need. Identity Firewall lets you answer each field on your own terms: send your real value, send a generated one that stays the same for that site, send the made-up data of an identity you created, or send nothing.
+Many signup forms ask for more than they need. FormMask lets you answer each field on your own terms: send your real value, send a generated one that stays the same for that site, send the made-up data of an identity you created, or send nothing.
 
 What you can do
 
@@ -62,7 +62,7 @@ It does not make you anonymous. It does not hide your IP address, browser finger
 
 The interface is in English.
 
-Free and open source (AGPL-3.0): https://github.com/icaromol/identity-firewall
+Free and open source (AGPL-3.0): https://github.com/icaromol/formmask
 ```
 
 ## Description: Firefox (AMO)
@@ -89,9 +89,9 @@ The images in [images/](images/) carry an English title. AMO takes a caption per
 | --- | --- |
 | Category | Privacy & Security |
 | Language | English |
-| Homepage | https://github.com/icaromol/identity-firewall |
-| Support | https://github.com/icaromol/identity-firewall/issues |
-| Privacy policy | https://github.com/icaromol/identity-firewall/blob/main/PRIVACY.md (AMO asks for the text pasted in) |
+| Homepage | https://github.com/icaromol/formmask |
+| Support | https://github.com/icaromol/formmask/issues |
+| Privacy policy | https://github.com/icaromol/formmask/blob/main/PRIVACY.md (AMO asks for the text pasted in) |
 | License (AMO) | AGPL-3.0-only |
 | Mature content | No |
 

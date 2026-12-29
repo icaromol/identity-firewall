@@ -37,7 +37,7 @@ onMounted(() => {
     <h2 class="flex items-center gap-2 font-heading text-base font-bold text-if-navy">
       <BrandMark class="h-8 w-8" /> Before you start
     </h2>
-    <p class="text-if-muted">In plain words, this is what Identity Firewall does with your data:</p>
+    <p class="text-if-muted">In plain words, this is what FormMask does with your data:</p>
     <ul class="list-disc space-y-1 pl-4 text-xs text-if-muted">
       <li>
         It stores what you give it, in this browser only: your personal data, saved logins and

@@ -1,12 +1,12 @@
 // Every claim here comes from README.md, PRIVACY.md or docs/limitations.md.
 // A change in the extension's behaviour has to be carried over to this file.
 
-export const REPO = 'https://github.com/icaromol/identity-firewall';
+export const REPO = 'https://github.com/icaromol/formmask';
 
 export type Lang = 'en' | 'pt';
 
 export const installCommands = `git clone ${REPO}.git
-cd identity-firewall
+cd formmask
 pnpm install
 pnpm build`;
 
@@ -31,6 +31,7 @@ export const ui = {
     ogLocale: 'en_US',
     skip: 'Skip to content',
     navLabel: 'Main',
+    theme: ['Theme', 'automatic', 'light', 'dark'],
     nav: [
       ['how', 'How it works'],
       ['install', 'Install'],
@@ -53,6 +54,7 @@ export const ui = {
     ogLocale: 'pt_BR',
     skip: 'Pular para o conteúdo',
     navLabel: 'Principal',
+    theme: ['Tema', 'automático', 'claro', 'escuro'],
     nav: [
       ['how', 'Como funciona'],
       ['install', 'Instalar'],
@@ -74,7 +76,7 @@ export const ui = {
 
 export const landing = {
   en: {
-    title: 'Identity Firewall: decide what each website gets to know about you',
+    title: 'FormMask: decide what each website gets to know about you',
     description:
       'Open-source browser extension that answers forms field by field: real, generated, an identity, e-mail alias or nothing. Local encrypted vault.',
     headline: 'Control of your digital life should belong to you.',
@@ -194,7 +196,7 @@ export const landing = {
     limitsFull: 'Read the full list of limitations',
   },
   pt: {
-    title: 'Identity Firewall: decida o que cada site fica sabendo sobre você',
+    title: 'FormMask: decida o que cada site fica sabendo sobre você',
     description:
       'Extensão de navegador de código aberto que responde formulários campo a campo: real, gerado, uma identidade, alias de e-mail ou nada. Cofre local criptografado.',
     headline: 'O controle da sua vida digital deveria pertencer a você.',

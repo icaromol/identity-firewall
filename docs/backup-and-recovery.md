@@ -146,16 +146,22 @@ undoing never brings back what you deleted or turned off. It also disappears whe
 extension. A value that undo brought back, if it differs from the one in a file you import later,
 is listed under **Resolve differences** instead of being replaced.
 
-## Updating from a version before the data key
+## Updating from an earlier version
 
-The vault format changed in [ADR-022](adr/ADR-022-wrapped-data-key.md) and there is no
-migration. A vault created before that change does not open in the new version: the popup
-and the Dashboard say so, and nothing is deleted.
+The vault and backup formats have changed, first with the
+[data key](adr/ADR-022-wrapped-data-key.md) and then with the rename to FormMask, which changed
+the labels the keys are derived from. There is no migration. A vault created before these changes
+does not open in this version: the popup and the Dashboard say so, and nothing is deleted. A
+backup file made before the rename is refused by restore and import as incompatible.
 
-1. **Before updating**, export a backup with the version you have (see above).
-2. Remove the extension, then install the new version. Removing it deletes the old vault,
-   your settings and the log.
-3. Restore the backup as above.
+That data opens only in the version that wrote it, so what you want to keep has to be copied by
+hand:
 
-If you already updated and have no backup, **do not remove the extension**. Go back to the
-previous version in the same folder, export the backup, and then follow the steps.
+1. **Do not remove the extension.** If you already updated, go back to the previous version in the
+   same folder.
+2. Copy what you need: your personal data from the Dashboard, and each saved login from the popup,
+   on its site.
+3. Remove the extension, then install the new version and create a new vault. Removing it deletes
+   the old vault, your settings and the log.
+
+The new vault has a new root secret, so sites get different generated values than before.

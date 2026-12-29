@@ -74,7 +74,7 @@ export async function handleVaultStatus(
 // The vault is written by now: a hint that fails must not report it as failed.
 async function saveHint(hint: string | undefined): Promise<void> {
   await writePassphraseHint(hint).catch((err) => {
-    log('error', 'Identity Firewall: failed to write the passphrase hint', err);
+    log('error', 'FormMask: failed to write the passphrase hint', err);
   });
 }
 
@@ -93,7 +93,7 @@ export async function handleVaultUnlock(
   await unlockVault(message.payload);
   // A failed flush keeps the entries for the next unlock.
   await flushPendingSubmissions().catch((err) => {
-    log('error', 'Identity Firewall: failed to write pending submissions', err);
+    log('error', 'FormMask: failed to write pending submissions', err);
   });
   return {};
 }

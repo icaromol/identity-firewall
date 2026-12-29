@@ -4,6 +4,7 @@ import {
   newPasswordFieldIndexes,
 } from '../../../../background/firewall/loginDetector';
 import type { DetectedField, DetectedForm } from '../../../../shared/messages';
+import { isCodeOrCard } from '../../../../shared/passwordFields';
 
 function field(overrides: Partial<DetectedField> = {}): DetectedField {
   return {
@@ -291,5 +292,16 @@ describe('a secret that is not the password', () => {
     const fields = [password('current_passcode'), password('new_passcode', 'new-password')];
     expect(chosen(...fields)).toBe(0);
     expect(newPasswordFieldIndexes(fields)).toEqual([1]);
+  });
+});
+
+describe('a password field with "card" in its name', () => {
+  it('is the password when marked current-password', () => {
+    expect(isCodeOrCard('current-password', 'login-card-password')).toBe(false);
+  });
+
+  it('is still a card secret without that mark, or with a card autocomplete', () => {
+    expect(isCodeOrCard(null, 'card-password')).toBe(true);
+    expect(isCodeOrCard('cc-csc current-password', 'password')).toBe(true);
   });
 });

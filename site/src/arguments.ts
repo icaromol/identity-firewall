@@ -42,7 +42,7 @@ interface Argument {
 export const argumentPages = {
   "en": {
     "yourData": {
-      "title": "Do you use the internet, or does it use you? · Identity Firewall",
+      "title": "Do you use the internet, or does it use you? · FormMask",
       "description": "Choose what goes into each form: real, generated, ID, e-mail alias or nothing. It does not block ads or trackers.",
       "headline": "Do you use the internet, or does it use you?",
       "lead": "Every sign-up asks for a piece of you. You can start saying no.",
@@ -86,7 +86,7 @@ export const argumentPages = {
       "limits": "Cookies, IP address, browser fingerprint and what you type by hand stay out of reach. The alias service sees the sites you use aliases on and the mail it forwards. Aliases can be linked to each other by their domain. Sites given the same identity can link it."
     },
     "security": {
-      "title": "A site can't leak what it never got · Identity Firewall",
+      "title": "A site can't leak what it never got · FormMask",
       "description": "Hand out less real data: generated values, made-up identities, e-mail aliases, one password per site and a vault that stays in your browser.",
       "headline": "A site can't leak what it never got.",
       "lead": "Every place that holds your real data is one more place it can escape from.",
@@ -110,7 +110,7 @@ export const argumentPages = {
       "limits": "The vault concentrates valuable things on your device. A compromised device is outside what the extension protects. A malicious page can capture a filled value. Without a backup, losing the browser profile loses the vault. There has been no external audit. There are no breach alerts."
     },
     "concentration": {
-      "title": "How much of your digital life is in other companies' hands? · Identity Firewall",
+      "title": "How much of your digital life is in other companies' hands? · FormMask",
       "description": "Keep your vault in your own browser and hand each site less of your real data.",
       "headline": "How much of your digital life is concentrated in other companies' hands?",
       "lead": "Your vault can stay in your own browser, and each site can get less.",
@@ -134,7 +134,7 @@ export const argumentPages = {
       "limits": "The vault concentrates valuable things on your device. A compromised device is outside what the extension protects. A malicious page can capture a filled value. Without a backup, losing the browser profile loses the vault. There has been no external audit. There are no breach alerts."
     },
     "passwords": {
-      "title": "One leaked password shouldn't open everything · Identity Firewall",
+      "title": "One leaked password shouldn't open everything · FormMask",
       "description": "A random password and, if you like, a different e-mail alias for each site.",
       "headline": "One leaked password shouldn't open everything.",
       "lead": "When each site has its own password, a leak at one does not hand over the others.",
@@ -160,7 +160,7 @@ export const argumentPages = {
   },
   "pt": {
     "yourData": {
-      "title": "Você usa a internet. Ou a internet usa você? · Identity Firewall",
+      "title": "Você usa a internet. Ou a internet usa você? · FormMask",
       "description": "Escolha o que vai em cada formulário: real, gerado, ID, alias de e-mail ou nada. Não bloqueia anúncios nem rastreadores.",
       "headline": "Você usa a internet. Ou a internet usa você?",
       "lead": "Cada cadastro pede um pedaço seu. Você pode começar a dizer não.",
@@ -204,7 +204,7 @@ export const argumentPages = {
       "limits": "Cookies, IP, impressão digital do navegador e o que você digita à mão continuam fora do alcance. O serviço de alias vê os sites em que você usa alias e os e-mails que repassa. Aliases podem ser ligados entre si pelo domínio. Sites que recebem a mesma identidade podem ligá-la."
     },
     "security": {
-      "title": "Um site não vaza o que nunca recebeu · Identity Firewall",
+      "title": "Um site não vaza o que nunca recebeu · FormMask",
       "description": "Entregue menos dado real: valores gerados, identidades inventadas, aliases de e-mail, uma senha por site e um cofre que fica no seu navegador.",
       "headline": "Um site não vaza o que nunca recebeu.",
       "lead": "Cada lugar que guarda seu dado verdadeiro é mais um lugar de onde ele pode escapar.",
@@ -228,7 +228,7 @@ export const argumentPages = {
       "limits": "O cofre concentra coisas valiosas no seu aparelho. Um aparelho comprometido está fora do que a extensão protege. Uma página maliciosa pode capturar um valor preenchido. Sem backup, perder o perfil do navegador é perder o cofre. Não houve auditoria externa. Não há alerta de vazamento."
     },
     "concentration": {
-      "title": "Quanto da sua vida digital está nas mãos de outras empresas? · Identity Firewall",
+      "title": "Quanto da sua vida digital está nas mãos de outras empresas? · FormMask",
       "description": "Deixe o cofre no seu próprio navegador e entregue menos dado real a cada site.",
       "headline": "Quanto da sua vida digital está concentrada nas mãos de outras empresas?",
       "lead": "Seu cofre pode ficar no seu navegador, e cada site pode receber menos.",
@@ -252,7 +252,7 @@ export const argumentPages = {
       "limits": "O cofre concentra coisas valiosas no seu aparelho. Um aparelho comprometido está fora do que a extensão protege. Uma página maliciosa pode capturar um valor preenchido. Sem backup, perder o perfil do navegador é perder o cofre. Não houve auditoria externa. Não há alerta de vazamento."
     },
     "passwords": {
-      "title": "Uma senha vazada não deveria abrir tudo · Identity Firewall",
+      "title": "Uma senha vazada não deveria abrir tudo · FormMask",
       "description": "Uma senha aleatória e, se quiser, um alias de e-mail diferente para cada site.",
       "headline": "Uma senha vazada não deveria abrir tudo.",
       "lead": "Quando cada site tem a própria senha, o vazamento de um não entrega os outros.",

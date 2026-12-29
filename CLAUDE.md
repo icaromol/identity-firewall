@@ -4,7 +4,7 @@ Standing instructions for any Claude Code session working on this repository. Cu
 
 ## What this project is
 
-Identity Vault / Identity Firewall is a **local-first, open-source, privacy-first browser extension**. It is a personal project belonging to one person — it is **not a company, not a startup, has no cloud backend, and is not seeking funding or users to acquire**. Its core idea is an "Identity Firewall": a layer that isolates the user's identity per website (a distinct identity, credential, and/or alias per service instead of one identity reused everywhere) and puts the user in explicit control of exactly what data each site receives. See `docs/product-vision.md` for the full rationale.
+FormMask is a **local-first, open-source, privacy-first browser extension**. It is a personal project belonging to one person — it is **not a company, not a startup, has no cloud backend, and is not seeking funding or users to acquire**. Its core idea is a "form mask": a layer that isolates the user's identity per website (a distinct identity, credential, and/or alias per service instead of one identity reused everywhere) and puts the user in explicit control of exactly what data each site receives. See `docs/product-vision.md` for the full rationale.
 
 ## The 7 non-negotiable principles
 

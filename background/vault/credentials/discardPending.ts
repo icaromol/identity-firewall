@@ -31,7 +31,7 @@ export async function discardPending(
     await disableSiteAlias(origin);
     return {};
   } catch (err) {
-    log('debug', 'Identity Firewall: could not disable a discarded alias', err);
+    log('debug', 'FormMask: could not disable a discarded alias', err);
     return { aliasKept: true };
   }
 }
