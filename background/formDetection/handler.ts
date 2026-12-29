@@ -21,11 +21,12 @@ import { recordFormDetection } from '../session/state';
 import { getAppSettings } from '../settings/storage';
 import {
   clearPendingCredential,
+  getPendingCredential,
   inCaptureOrder,
   setPendingCredential,
 } from '../vault/credentials/pendingCapture';
 import { getCredentials } from '../vault/credentials/storage';
-import { getCachedUnlockKey, VaultLockedError } from '../vault/storage';
+import { VaultLockedError } from '../vault/storage';
 
 // Typed inline as the sender shape itself, not imported from
 // router/registry.ts's HandlerContext -- that would make this leaf
@@ -164,11 +165,23 @@ export function handleFormSubmitted(
     const normalizedOrigin = normalizeOrigin(origin);
     const tabId = ctx.sender.tab?.id;
 
-    const existing = await savedAccount(normalizedOrigin, identifier);
-    if (existing?.password === password) {
-      // Already saved as typed: nothing to ask.
-      await clearPendingCredential(normalizedOrigin);
-    } else {
+    const { locked, existing } = await savedAccount(normalizedOrigin, identifier);
+    const saved = existing?.password === password;
+    const waiting = await getPendingCredential(normalizedOrigin);
+    // Locked, a login cannot be told from the saved one, and a new password may have no other copy.
+    const keepWaiting = locked && waiting?.newPassword === true && chosen === undefined;
+
+    if (saved) {
+      // Already saved as typed: nothing to ask. It takes back only this account's wrong
+      // password, never a new one still waiting.
+      if (
+        waiting &&
+        (waiting.identifier ?? '') === (identifier ?? '') &&
+        (!waiting.newPassword || waiting.password === password)
+      ) {
+        await clearPendingCredential(normalizedOrigin);
+      }
+    } else if (!keepWaiting) {
       // Only a new account's alias is this sign-up's to turn off.
       const alias =
         !existing &&
@@ -176,6 +189,9 @@ export function handleFormSubmitted(
           normalizedOrigin,
           fields.map((field) => field.value),
         ));
+      // Logging in with the new password does not make it any less new.
+      const newPassword =
+        chosen !== undefined || (waiting?.newPassword && waiting.password === password);
       await setPendingCredential(normalizedOrigin, {
         identifier,
         password,
@@ -183,7 +199,8 @@ export function handleFormSubmitted(
         tabId,
         submittedAt: at,
         alias,
-        ...(!(await getCachedUnlockKey()) && { sentLocked: true }),
+        ...(newPassword && { newPassword: true }),
+        ...(locked && { sentLocked: true }),
       });
     }
 
@@ -191,17 +208,18 @@ export function handleFormSubmitted(
       await updateBadgeForTab(tabId, origin);
     }
 
-    return { captured: existing?.password !== password };
+    return { captured: !saved && !keepWaiting };
   });
 }
 
-// The login already saved under this username; none while the vault is locked.
+// The login already saved under this username. `locked` comes from the same read, so an unlock
+// right after it cannot pass "could not look" off as "not saved".
 async function savedAccount(origin: CanonicalOrigin, username: string | null) {
   try {
     const found = (await getCredentials(origin)).find((c) => isAccount(c, 'password', username));
-    return found?.kind === 'password' ? found : undefined;
+    return { locked: false, existing: found?.kind === 'password' ? found : undefined };
   } catch (err) {
-    if (err instanceof VaultLockedError) return undefined;
+    if (err instanceof VaultLockedError) return { locked: true, existing: undefined };
     throw err;
   }
 }

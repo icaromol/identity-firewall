@@ -29,6 +29,9 @@ function topFrameTab(sender: Browser.runtime.MessageSender): number {
   return tabId;
 }
 
+// The notice follows the tab, which may show another site than the captured one.
+const shownBy = (sender: Browser.runtime.MessageSender, captured: string) => sender.url ?? captured;
+
 export async function handleGetSaveNotice(
   message: GetSaveNoticeMessage,
   ctx: Context,
@@ -61,7 +64,7 @@ export async function handleGetSaveNotice(
     // A waiting Discard still needs the capture.
     if (same && !pending.discardAsked) {
       await clearPendingCredential(origin);
-      await updateBadgeForTab(tabId, origin);
+      await updateBadgeForTab(tabId, shownBy(ctx.sender, origin));
       return null;
     }
     // A saved account's alias is not this sign-up's to turn off, so it is not announced.
@@ -105,7 +108,7 @@ export async function handleResolveSaveNotice(
         });
       }
     }
-    await updateBadgeForTab(tabId, origin);
+    await updateBadgeForTab(tabId, shownBy(ctx.sender, origin));
     return result;
   });
 }

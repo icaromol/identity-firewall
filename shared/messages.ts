@@ -1137,6 +1137,8 @@ export interface PendingCredential {
   // Sent with the vault already locked, so the vault holds nothing of it.
   sentLocked?: boolean;
   discardAsked?: boolean;
+  // Chosen on a sign-up or change form: it may have no other copy.
+  newPassword?: boolean;
 }
 export type GetPendingCredentialResponse = PendingCredential | null;
 
