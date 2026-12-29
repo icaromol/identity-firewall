@@ -1,0 +1,22 @@
+---
+// `width` is the shield's; x and y are its top left corner. Without a face it is a plain shield.
+import { eyes, masked, shield, type Face } from './mark';
+
+interface Props {
+  x: number;
+  y: number;
+  width: number;
+  face?: Face;
+  tone?: 'mark' | 'soft';
+  /** Fills the cut-out when the shield sits over other shapes. */
+  backed?: boolean;
+}
+const { x, y, width, face, tone = 'mark', backed = false } = Astro.props;
+const s = width / 836;
+---
+
+<g transform={`translate(${x - 94 * s} ${y - 20 * s}) scale(${s})`}>
+  {backed && <path class="backing" d={shield} />}
+  <path class={tone} fill-rule="evenodd" d={face ? masked : shield} />
+  {face && <path class={`eyes eyes-${tone}`} d={eyes[face]} />}
+</g>

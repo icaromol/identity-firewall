@@ -31,6 +31,7 @@ export const ui = {
     ogLocale: 'en_US',
     skip: 'Skip to content',
     navLabel: 'Main',
+    theme: ['Theme', 'automatic', 'light', 'dark'],
     nav: [
       ['how', 'How it works'],
       ['install', 'Install'],
@@ -53,6 +54,7 @@ export const ui = {
     ogLocale: 'pt_BR',
     skip: 'Pular para o conteúdo',
     navLabel: 'Principal',
+    theme: ['Tema', 'automático', 'claro', 'escuro'],
     nav: [
       ['how', 'Como funciona'],
       ['install', 'Instalar'],
