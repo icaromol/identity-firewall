@@ -111,7 +111,9 @@ button, the choice and the field pass the visibility check
   password takes the place of the good one.
 - **A page can send its own form** from a script; what it sends is saved the same way.
 - **The notice may not appear**: a tab closed or moved to a page where extensions do not run saves
-  nothing, and after two minutes only the popup offers the login.
+  nothing, and two minutes after the submit no new notice appears: only the popup offers the login.
+- **A notice already on screen has no time limit.** One waiting for an unlock stays, and can save
+  the login once the vault is unlocked, however late.
 - **The generator** is offered only on password fields inside a form. It does not know the site's
   password rules, and it may appear on a login field that does not say it asks for the current one. A field whose name or label
   reads like another secret (CVV, PIN, code, security answer) gets none, a "passcode" included.

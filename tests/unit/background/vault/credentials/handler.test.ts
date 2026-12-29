@@ -209,7 +209,7 @@ describe('pending credential handlers (Phase 5 M4)', () => {
 
     const discardMessage: DiscardPendingCredentialMessage = {
       type: 'DISCARD_PENDING_CREDENTIAL',
-      payload: { origin: 'https://example.com', tabId: 1 },
+      payload: { origin: 'https://example.com', tabId: 1, capturedAt: 1000 },
     };
     await handleDiscardPendingCredential(discardMessage);
 

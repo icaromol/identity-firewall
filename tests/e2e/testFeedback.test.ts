@@ -289,9 +289,72 @@ test('the locked notice follows the unlock, and closes once the popup has answer
   await page.reload();
   await expect.poll(() => accessibleNames(page)).toContain('Login not saved yet');
   await send(popup, 'VAULT_UNLOCK', { unlockMethod: 'passphrase', passphrase: PASSPHRASE });
-  const { tabId } = (await pending(popup)) as { tabId: number };
+  const { tabId, capturedAt } = (await pending(popup)) as { tabId: number; capturedAt: number };
   // Discard, as Save from a popup opened as a tab may not read the site's tab.
-  await send(popup, 'DISCARD_PENDING_CREDENTIAL', { origin: site.origin, tabId });
+  await send(popup, 'DISCARD_PENDING_CREDENTIAL', { origin: site.origin, tabId, capturedAt });
   await page.bringToFront();
   await expect.poll(() => accessibleNames(page)).not.toContain('Discard');
+});
+
+test('a Discard waiting in the popup stops a countdown already running', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await setUpVault(context, extensionId);
+  const page = await openSite(context);
+  await signUp(page, 'eva@example.com', 'refused-in-popup');
+  await expect.poll(() => accessibleNames(page)).toContain('Save');
+
+  const { tabId, capturedAt } = (await pending(popup)) as { tabId: number; capturedAt: number };
+  await send(popup, 'VAULT_LOCK');
+  await send(popup, 'DISCARD_PENDING_CREDENTIAL', { origin: site.origin, tabId, capturedAt });
+  await send(popup, 'VAULT_UNLOCK', { unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+  await page.bringToFront();
+  await page.waitForTimeout(11_000);
+  expect(await saved(popup)).toEqual([]);
+  expect(await accessibleNames(page)).toContain('Discard');
+});
+
+test('the notice follows a resize, still counts and still answers', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await setUpVault(context, extensionId);
+  const page = await openSite(context);
+  await signUp(page, 'fabi@example.com', 'resized-password');
+  await expect.poll(() => accessibleNames(page)).toContain('Save');
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.waitForTimeout(SETTLE_MS);
+  await page.mouse.click(...center(noticeButtonBox(noticeBox(900), 0)));
+  await expect.poll(() => saved(popup), { timeout: 3000 }).toHaveLength(1);
+});
+
+test('resize events made by the page do not stop a Discard', async ({ context, extensionId }) => {
+  const popup = await setUpVault(context, extensionId);
+  const page = await openSite(context);
+  await signUp(page, 'gabi@example.com', 'refused-under-resize');
+  await expect.poll(() => accessibleNames(page)).toContain('Discard');
+  await page.evaluate(() => {
+    setInterval(() => window.dispatchEvent(new Event('resize')), 50);
+  });
+  await answer(page, 1);
+
+  await expect.poll(() => pending(popup), { timeout: 3000 }).toBeNull();
+  expect(await saved(popup)).toEqual([]);
+});
+
+test('a field that now asks the current password is not filled', async ({
+  context,
+  extensionId,
+}) => {
+  await setUpVault(context, extensionId);
+  const page = await openSite(context);
+  await expect
+    .poll(() => accessibleNames(page))
+    .toContain('Identity Firewall: choose what to fill');
+  const password = page.locator('input[name=password]');
+  await password.evaluate((el) => el.setAttribute('autocomplete', 'current-password'));
+  await choose(page, 'input[name=password]', 0);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(password).toHaveValue('');
 });

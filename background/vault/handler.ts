@@ -71,12 +71,19 @@ export async function handleVaultStatus(
   return { initialized, locked: cachedKey === null, outdated, passkeyCredentialIds };
 }
 
+// The vault is written by now: a hint that fails must not report it as failed.
+async function saveHint(hint: string | undefined): Promise<void> {
+  await writePassphraseHint(hint).catch((err) => {
+    log('error', 'Identity Firewall: failed to write the passphrase hint', err);
+  });
+}
+
 export async function handleCreateRootIdentity(
   message: CreateRootIdentityMessage,
 ): Promise<Record<string, never>> {
   await assertConsentAccepted();
   await createRootIdentity(message.payload.passphrase);
-  await writePassphraseHint(message.payload.hint);
+  await saveHint(message.payload.hint);
   return {};
 }
 
@@ -111,7 +118,7 @@ export async function handleRestoreVaultBackup(
     message.payload.backupPassphrase,
     message.payload.newPassphrase,
   );
-  await writePassphraseHint(undefined);
+  await saveHint(undefined);
   return {};
 }
 

@@ -114,7 +114,7 @@ describe('usePendingCredentialStore', () => {
 
     expect(sendMessageSpy).toHaveBeenCalledWith({
       type: 'DISCARD_PENDING_CREDENTIAL',
-      payload: { origin: 'https://example.com', tabId: 1 },
+      payload: { origin: 'https://example.com', tabId: 1, capturedAt: 1000 },
     });
     expect(store.pending).toBeNull();
   });
@@ -123,11 +123,30 @@ describe('usePendingCredentialStore', () => {
     mockActiveTab();
     const store = usePendingCredentialStore();
     vi.spyOn(fakeBrowser.runtime, 'sendMessage')
-      .mockResolvedValueOnce({ ok: true, data: null } as never)
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { identifier: 'alice@example.com', password: 'hunter2', capturedAt: 1000 },
+      } as never)
       .mockResolvedValueOnce({ ok: true, data: { aliasKept: true } } as never);
     await store.fetchPendingCredential();
     await store.discard();
 
     expect(store.aliasKept).toBe(true);
+  });
+
+  it('discard() shows the newer capture instead of claiming it was discarded', async () => {
+    mockActiveTab();
+    mockActiveTab();
+    const older = { identifier: 'alice@example.com', password: 'old', capturedAt: 1000 };
+    const newer = { ...older, password: 'new', capturedAt: 2000 };
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValueOnce({ ok: true, data: older } as never)
+      .mockResolvedValueOnce({ ok: true, data: { stale: true } } as never)
+      .mockResolvedValueOnce({ ok: true, data: newer } as never);
+    const store = usePendingCredentialStore();
+    await store.fetchPendingCredential();
+    await store.discard();
+
+    expect(store.pending).toEqual(newer);
   });
 });

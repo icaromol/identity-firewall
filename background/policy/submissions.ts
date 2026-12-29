@@ -136,7 +136,9 @@ export function removeSubmission(origin: string, at: number): Promise<boolean> {
       return true;
     } catch (err) {
       if (!(err instanceof VaultLockedError)) throw err;
-      return !(await readWritten()).includes(idOf({ origin, at }));
+      // A full list may have dropped this id, so it cannot say the vault lacks it.
+      const written = await readWritten();
+      return written.length < MAX_WRITTEN && !written.includes(idOf({ origin, at }));
     }
   });
 }

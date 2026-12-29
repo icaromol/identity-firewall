@@ -45,3 +45,9 @@ describe('the passphrase hint', () => {
     expect(await passphraseScore('vK9#qz!Lm2$wTr8&xPa')).toBe(4);
   });
 });
+
+describe('a passphrase followed by a combining mark', () => {
+  it('is still found in the hint', () => {
+    expect(hintHoldsPassphrase('abcdefghijke\u0301', 'abcdefghijke')).toBe(true);
+  });
+});

@@ -9,7 +9,8 @@ export const MAX_HINT_LENGTH = 100;
 const flat = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 
 export function hintHoldsPassphrase(hint: string, passphrase: string): boolean {
-  return flat(hint).includes(flat(passphrase));
+  // Literal too: NFKC joins a last letter with a combining mark typed after it.
+  return hint.includes(passphrase) || flat(hint).includes(flat(passphrase));
 }
 
 export async function writePassphraseHint(hint: string | undefined): Promise<void> {

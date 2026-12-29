@@ -730,7 +730,8 @@ export type PreviewCredentialFillResponse = string[];
 
 export const DiscardPendingCredentialMessageSchema = z.object({
   type: z.literal('DISCARD_PENDING_CREDENTIAL'),
-  payload: z.object({ origin: z.string(), tabId: z.number() }),
+  // capturedAt names the capture the popup was showing.
+  payload: z.object({ origin: z.string(), tabId: z.number(), capturedAt: z.number() }),
 });
 export type DiscardPendingCredentialMessage = z.infer<typeof DiscardPendingCredentialMessageSchema>;
 
@@ -755,7 +756,12 @@ export type GetSaveNoticeResponse = SaveNotice | null;
 
 export const ResolveSaveNoticeMessageSchema = z.object({
   type: z.literal('RESOLVE_SAVE_NOTICE'),
-  payload: z.object({ id: z.number(), decision: z.enum(['save', 'discard']) }),
+  payload: z.object({
+    id: z.number(),
+    decision: z.enum(['save', 'discard']),
+    // The countdown saved, not a press on Save.
+    auto: z.boolean().optional(),
+  }),
 });
 export type ResolveSaveNoticeMessage = z.infer<typeof ResolveSaveNoticeMessageSchema>;
 export interface ResolveSaveNoticeResponse {
@@ -764,6 +770,8 @@ export interface ResolveSaveNoticeResponse {
   aliasKept?: boolean;
   // The vault locked after the submit: nothing was discarded, ask again once unlocked.
   locked?: boolean;
+  // A Discard is waiting, so the countdown saved nothing.
+  held?: boolean;
 }
 
 // --- Popup -> Background: secure export / local backup ---
@@ -1143,6 +1151,8 @@ export type ConfirmPendingCredentialResponse = CredentialRecord;
 export interface DiscardPendingCredentialResponse {
   aliasKept?: boolean;
   locked?: boolean;
+  // A newer capture replaced the one named: nothing was discarded.
+  stale?: boolean;
 }
 
 // EXPORT_VAULT_BACKUP/RESTORE_VAULT_BACKUP's response payload shapes

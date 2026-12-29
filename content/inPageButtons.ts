@@ -627,7 +627,9 @@ export function installInPageButtons(
     closeMenu();
     const clicked = t.anchor as HTMLInputElement;
     const form = clicked.form;
-    const targets = form ? newPasswordTargets(clicked, passwordFields(form)) : [];
+    // The page may have changed the field since its button was drawn.
+    const targets =
+      form && takesNewPassword(clicked) ? newPasswordTargets(clicked, passwordFields(form)) : [];
     // A field with a shorter limit gets a password that fits every target.
     const limits = targets.map((el) => el.maxLength).filter((max) => max > 0);
     const value = generatePassword(Math.min(PASSWORD_LENGTH, ...limits));

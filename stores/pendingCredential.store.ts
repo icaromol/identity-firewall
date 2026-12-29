@@ -99,7 +99,7 @@ export const usePendingCredentialStore = defineStore('pendingCredential', {
     },
 
     async discard(): Promise<void> {
-      if (this.origin === null || this.tabId === null || this.discarding) return;
+      if (this.origin === null || this.tabId === null || this.discarding || !this.pending) return;
 
       this.discarding = true;
       this.actionError = null;
@@ -107,13 +107,19 @@ export const usePendingCredentialStore = defineStore('pendingCredential', {
       try {
         const message: DiscardPendingCredentialMessage = {
           type: 'DISCARD_PENDING_CREDENTIAL',
-          payload: { origin: this.origin, tabId: this.tabId },
+          payload: {
+            origin: this.origin,
+            tabId: this.tabId,
+            capturedAt: this.pending.capturedAt,
+          },
         };
         const response: MessageResponse<DiscardPendingCredentialResponse> =
           await browser.runtime.sendMessage(message);
 
         if (response.ok && response.data?.locked) {
           this.actionError = 'Not discarded yet. Unlock the vault, then press Discard again.';
+        } else if (response.ok && response.data?.stale) {
+          await this.fetchPendingCredential();
         } else if (response.ok) {
           this.pending = null;
           this.aliasKept = response.data?.aliasKept === true;

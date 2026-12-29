@@ -16,7 +16,12 @@
 // ClassifiedField/ClassifiedForm made that same move in Phase 3.
 
 import type { DetectedField, DetectedForm } from '../../shared/messages';
-import { CURRENT_PASSWORD, NEW_PASSWORD, OTHER_SECRET } from '../../shared/passwordFields';
+import {
+  CONFIRM_PASSWORD,
+  CURRENT_PASSWORD,
+  NEW_PASSWORD,
+  OTHER_SECRET,
+} from '../../shared/passwordFields';
 import { NON_SIGNAL_FIELD_TYPES, tokenize } from './classifier';
 
 export type LoginFormKind = 'login' | 'signup';
@@ -102,7 +107,12 @@ function passwordInUseIndex(fields: DetectedField[]): number {
   );
   const found =
     passwords.find(({ field }) => asksCurrentPassword(field)) ??
-    passwords.find(({ field }) => !asksNewPassword(field)) ??
+    passwords.find(
+      ({ field }) =>
+        !asksNewPassword(field) &&
+        !OTHER_SECRET.test(describe(field)) &&
+        !CONFIRM_PASSWORD.test(describe(field)),
+    ) ??
     passwords[0];
   return found?.index ?? -1;
 }

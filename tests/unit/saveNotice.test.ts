@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { isNewAlias, NEW_ALIAS_TTL_MS, rememberNewAlias } from '../../background/alias/newAliases';
+import {
+  forgetNewAlias,
+  isNewAlias,
+  NEW_ALIAS_TTL_MS,
+  rememberNewAlias,
+} from '../../background/alias/newAliases';
 import * as aliases from '../../background/alias/storage';
 import { handleFormSubmitted } from '../../background/formDetection/handler';
 import {
@@ -183,7 +188,7 @@ describe('Discard', () => {
     expect(
       await handleDiscardPendingCredential({
         type: 'DISCARD_PENDING_CREDENTIAL',
-        payload: { origin: ORIGIN, tabId: 7 },
+        payload: { origin: ORIGIN, tabId: 7, capturedAt: await noticeId() },
       }),
     ).toEqual({ aliasKept: true });
     expect(await history()).toEqual([]);
@@ -315,8 +320,11 @@ describe('the popup and the notice answering at once', () => {
   const popup = {
     save: () =>
       handleConfirmPendingCredential({ type: 'CONFIRM_PENDING_CREDENTIAL', payload: inPopup }),
-    discard: () =>
-      handleDiscardPendingCredential({ type: 'DISCARD_PENDING_CREDENTIAL', payload: inPopup }),
+    discard: (capturedAt: number) =>
+      handleDiscardPendingCredential({
+        type: 'DISCARD_PENDING_CREDENTIAL',
+        payload: { ...inPopup, capturedAt },
+      }),
   };
 
   it.each([
@@ -331,7 +339,7 @@ describe('the popup and the notice answering at once', () => {
     await submit('p', ALIAS);
     const id = await noticeId();
 
-    const calls = [popup[mine], () => resolve(id, theirs)];
+    const calls = [() => popup[mine](id), () => resolve(id, theirs)];
     if (turn === 'second') calls.reverse();
     await Promise.allSettled(calls.map((call) => call()));
 
@@ -399,5 +407,65 @@ describe('the notice on screen', () => {
     const id = await noticeId();
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + NOTICE_TTL_MS + 1);
     expect(await handleGetSaveNotice({ ...GET, payload: { id } }, ctx)).toMatchObject({ id });
+  });
+});
+
+describe('a Discard that is waiting', () => {
+  it('is not overruled by the countdown, only by a press on Save', async () => {
+    await submit();
+    const id = await noticeId();
+    await clearCachedUnlockKey();
+    await resolve(id, 'discard');
+    await unlockVault({ unlockMethod: 'passphrase', passphrase: PASSPHRASE });
+
+    const auto = { id, decision: 'save' as const, auto: true };
+    expect(await handleResolveSaveNotice({ type: 'RESOLVE_SAVE_NOTICE', payload: auto }, ctx)) //
+      .toEqual({ done: false, held: true });
+    expect(await getCredentials(ORIGIN)).toEqual([]);
+    expect(await resolve(id, 'save')).toEqual({ done: true });
+  });
+});
+
+describe('the popup’s Discard', () => {
+  it('leaves a capture newer than the one it showed', async () => {
+    await submit('first', 'alice@example.com', 1000);
+    const shown = await noticeId();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5);
+    await submit('second', 'alice@example.com', 2000);
+
+    expect(
+      await handleDiscardPendingCredential({
+        type: 'DISCARD_PENDING_CREDENTIAL',
+        payload: { origin: ORIGIN, tabId: 7, capturedAt: shown },
+      }),
+    ).toEqual({ stale: true });
+    expect((await getPendingCredential(ORIGIN))?.password).toBe('second');
+  });
+});
+
+describe('the record of new aliases', () => {
+  it('keeps both of two writes made at once', async () => {
+    const other = normalizeOrigin('https://other.example');
+    await Promise.all([rememberNewAlias(ORIGIN, ALIAS), rememberNewAlias(other, ALIAS)]);
+    expect(await isNewAlias(ORIGIN, [ALIAS])).toBe(true);
+    expect(await isNewAlias(other, [ALIAS])).toBe(true);
+
+    await Promise.all([forgetNewAlias(ORIGIN), rememberNewAlias(other, 'b@you.anonaddy.me')]);
+    expect(await isNewAlias(ORIGIN, [ALIAS])).toBe(false);
+    expect(await isNewAlias(other, ['b@you.anonaddy.me'])).toBe(true);
+  });
+
+  it('leaves no capture behind a saved login when forgetting the alias fails', async () => {
+    await rememberNewAlias(ORIGIN, ALIAS);
+    await submit('p', ALIAS);
+    const id = await noticeId();
+    const set = fakeBrowser.storage.session.set.bind(fakeBrowser.storage.session);
+    vi.spyOn(fakeBrowser.storage.session, 'set').mockImplementation(async (items) => {
+      if ('if_new_aliases_v1' in items) throw new Error('quota');
+      return set(items);
+    });
+
+    expect(await resolve(id, 'save')).toEqual({ done: true });
+    expect(await getPendingCredential(ORIGIN)).toBeNull();
   });
 });

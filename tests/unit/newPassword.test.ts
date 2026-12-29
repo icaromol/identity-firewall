@@ -61,4 +61,65 @@ describe('which fields a generated password goes into', () => {
     const [old] = passwords('<input type="password" name="p" autocomplete="current-password">');
     expect(asksCurrentPassword(old as HTMLInputElement)).toBe(true);
   });
+
+  it('reads the label named by aria-labelledby', () => {
+    const [old] = passwords(
+      '<span id="l">Senha atual</span><input type="password" name="p" aria-labelledby="l">',
+    );
+    expect(takesNewPassword(old as HTMLInputElement)).toBe(false);
+  });
+
+  it('offers nothing on a one-time code', () => {
+    const [otp] = passwords('<input type="password" name="p" autocomplete="one-time-code">');
+    expect(takesNewPassword(otp as HTMLInputElement)).toBe(false);
+  });
+
+  it('knows a numbered pair from its second field, and leaves an unmarked old one', () => {
+    for (const [first, second] of [
+      ['password', 'password2'],
+      ['password1', 'password2'],
+      ['pwd', 'pwd_2'],
+    ]) {
+      const pair = passwords(
+        `<input type="password" name="${first}"><input type="password" name="${second}">`,
+      );
+      expect(names(newPasswordTargets(pair[1] as HTMLInputElement, pair))).toEqual([first, second]);
+    }
+    const change = passwords(
+      '<input type="password" name="password"><input type="password" name="new_password">',
+    );
+    expect(names(newPasswordTargets(change[1] as HTMLInputElement, change))).toEqual([
+      'new_password',
+    ]);
+  });
+
+  const password = (name: string, label = '', autocomplete = '') =>
+    `<label>${label}<input type="password" name="${name}" autocomplete="${autocomplete}"></label>`;
+  const filled = (html: string) => {
+    const fields = passwords(html);
+    return names(newPasswordTargets(fields[1] as HTMLInputElement, fields));
+  };
+
+  it.each([
+    [
+      'a label saying new',
+      password('password', 'Password') + password('password2', 'New password'),
+    ],
+    [
+      'a new password and its confirmation',
+      password('password', 'Senha') +
+        password('password2', 'Nova senha') +
+        password('password3', 'Confirmar'),
+    ],
+    ['a third field', password('password') + password('password2') + password('password3')],
+    ['an autocomplete of new', password('password') + password('password2', '', 'new-password')],
+  ])('leaves the numbered field before the new one, with %s', (_, html) => {
+    expect(filled(html)).not.toContain('password');
+    expect(filled(html)[0]).toBe('password2');
+  });
+
+  it('still pairs a sign-up that only says the second one is again', () => {
+    const html = password('password', 'Password') + password('password2', 'Password again');
+    expect(filled(html)).toEqual(['password', 'password2']);
+  });
 });

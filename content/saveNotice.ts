@@ -56,9 +56,12 @@ export function installSaveNotice(
   let host: HTMLElement | null = null;
   let shown: number | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
+  // Puts the notice on screen back in the corner.
+  let reposition: (() => void) | undefined;
 
   function close(): void {
     clearInterval(timer);
+    reposition = undefined;
     host?.remove();
     host = null;
     shown = null;
@@ -124,7 +127,7 @@ export function installSaveNotice(
     if (notice.alias) card.append(lettering(doc, ALIAS_NOTICE, 11, MUTED, 'regular'));
     root.append(card);
 
-    const buttons: { el: HTMLButtonElement; box: Box; since: number }[] = [];
+    const buttons: { el: HTMLButtonElement; index: number; box: Box; since: number }[] = [];
     const locked = notice.action === 'locked';
     // Nothing counts down on a login that cannot be saved, or was to be discarded.
     const waits = locked || notice.held === true;
@@ -132,20 +135,21 @@ export function installSaveNotice(
     const drawn = (b: { el: HTMLElement; box: Box }) =>
       !!host && drawnAsPut(doc, host, hostStyle, b.el, b.box);
 
-    async function resolve(decision: 'save' | 'discard'): Promise<void> {
+    async function resolve(decision: 'save' | 'discard', auto = false): Promise<void> {
       clearInterval(timer);
       resolving = true;
       for (const { el } of buttons) el.remove();
       const reply = await send({
         type: 'RESOLVE_SAVE_NOTICE',
-        payload: { id: notice.id, decision },
+        payload: { id: notice.id, decision, ...(auto && { auto }) },
       }).catch(() => null);
       if (shown !== notice.id) return;
       if (!reply?.ok) {
         say(DONE_TEXT.failed);
       } else {
-        const { done, aliasKept, locked } = reply.data as ResolveSaveNoticeResponse;
+        const { done, aliasKept, locked, held } = reply.data as ResolveSaveNoticeResponse;
         if (locked) return show({ ...notice, action: 'locked', held: true });
+        if (held) return show({ ...notice, held: true });
         // Already answered somewhere else: nothing to say.
         if (!done) return close();
         say(aliasKept ? DONE_TEXT.aliasKept : DONE_TEXT[decision]);
@@ -173,7 +177,7 @@ export function installSaveNotice(
       });
       const label = lettering(doc, text, 13, main ? WHITE : BLUE);
       el.append(label);
-      const entry = { el, box, since: performance.now() };
+      const entry = { el, index, box, since: performance.now() };
       el.addEventListener('click', (event) => {
         if (!event.isTrusted) return;
         if (performance.now() - entry.since >= STABLE_MS && drawn(entry)) void resolve(decision);
@@ -187,6 +191,15 @@ export function installSaveNotice(
     }
     button('discard', 'Discard', 1);
     doc.documentElement.append(host);
+    reposition = () => {
+      const next = noticeBox(doc.documentElement.clientWidth);
+      place(card, next);
+      for (const entry of buttons) {
+        entry.box = noticeButtonBox(next, entry.index);
+        place(entry.el, entry.box);
+        entry.since = performance.now();
+      }
+    };
 
     let left = AUTO_SAVE_MS;
     let said = 0;
@@ -199,7 +212,7 @@ export function installSaveNotice(
     else if (locked) say(LOCKED_NOTICE);
     else tell();
 
-    // Follows an unlock, and closes once the popup has answered.
+    // Follows an unlock or a Discard in the popup, and closes once the popup has answered.
     const mine = host;
     let asked = 0;
     async function follow(): Promise<void> {
@@ -214,14 +227,11 @@ export function installSaveNotice(
       // Hidden, covered or moved: the user cannot discard, so nothing counts.
       const seen = doc.visibilityState === 'visible' && buttons.every(drawn);
       for (const entry of buttons) if (!drawn(entry)) entry.since = performance.now();
-      if (waits) {
-        asked += TICK_MS;
-        if (asked % POLL_MS === 0 && doc.visibilityState === 'visible') void follow();
-        return;
-      }
-      if (!seen) return;
+      asked += TICK_MS;
+      if (asked % POLL_MS === 0 && doc.visibilityState === 'visible') void follow();
+      if (waits || !seen) return;
       left -= TICK_MS;
-      if (left <= 0) void resolve('save');
+      if (left <= 0) void resolve('save', true);
       else tell();
     }, TICK_MS);
   }
@@ -242,6 +252,8 @@ export function installSaveNotice(
   }
 
   void check();
+  // A resize made by the page would keep the buttons unsettled, and the countdown would save.
+  view?.addEventListener('resize', (event) => event.isTrusted && reposition?.());
   setTimeout(() => void check(), RECHECK_MS);
   view?.addEventListener('pageshow', (event) => {
     if (event.persisted) void check();

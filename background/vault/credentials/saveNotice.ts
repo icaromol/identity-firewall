@@ -11,6 +11,7 @@ import type {
 import { isAccount } from '../../../shared/vault-schema';
 import { forgetNewAlias } from '../../alias/newAliases';
 import { updateBadgeForTab } from '../../badge';
+import { log } from '../../logging/handler';
 import { getCachedUnlockKey } from '../storage';
 import { discardPending } from './discardPending';
 import { clearPendingCredential, findPendingByTab, inCaptureOrder } from './pendingCapture';
@@ -57,11 +58,13 @@ export async function handleResolveSaveNotice(
   ctx: Context,
 ): Promise<ResolveSaveNoticeResponse> {
   const tabId = topFrameTab(ctx.sender);
-  const { id, decision } = message.payload;
+  const { id, decision, auto } = message.payload;
   return inCaptureOrder(async () => {
     const found = await findPendingByTab(tabId);
     if (!found || found[1].capturedAt !== id) return { done: false };
     const [origin, pending] = found;
+    // A Discard is still waiting: only a press on Save may overrule it.
+    if (auto && pending.discardAsked) return { done: false, held: true };
     let result: ResolveSaveNoticeResponse = { done: true };
     if (decision === 'discard') {
       const discarded = await discardPending(origin, pending);
@@ -72,9 +75,13 @@ export async function handleResolveSaveNotice(
         username: pending.identifier,
         password: pending.password,
       });
-      // The account is kept, so its alias is no longer this sign-up's to turn off.
-      if (pending.alias) await forgetNewAlias(origin);
       await clearPendingCredential(origin);
+      // The account is kept, so its alias is no longer this sign-up's to turn off.
+      if (pending.alias) {
+        await forgetNewAlias(origin).catch((err) => {
+          log('error', 'Identity Firewall: could not forget a saved alias', err);
+        });
+      }
     }
     await updateBadgeForTab(tabId, origin);
     return result;

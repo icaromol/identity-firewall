@@ -241,3 +241,14 @@ describe('the password a saved login goes into', () => {
     expect(newPasswordFieldIndexes(fields)).toEqual([1, 2]);
   });
 });
+
+describe('the password a saved login goes into, with no current one told', () => {
+  const password = (name: string, autocomplete: string | null = null) =>
+    field({ type: 'password', name, id: null, autocomplete });
+  const chosen = (...fields: DetectedField[]) => detectLoginForm(form(fields))?.passwordFieldIndex;
+
+  it('is never the card code or the confirmation: the first password then', () => {
+    expect(chosen(password('p', 'new-password'), password('cvv'))).toBe(0);
+    expect(chosen(password('new_password'), password('confirm_password'))).toBe(0);
+  });
+});

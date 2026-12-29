@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: c5b9bb5d5a41f4ac7a37f9f830dfb00ff3ec02d895181d9c0d4713bf3cc48c78
+source: e0de5e7d15d51cb94981f6bdfa4f999024a617882223dd4a93de5ab84d475193
 ---
 
 # Limitações
@@ -120,7 +120,9 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   errada toma o lugar da boa.
 - **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
 - **O aviso pode não aparecer**: uma aba fechada ou levada a uma página onde extensões não rodam não
-  salva nada, e depois de dois minutos só o popup oferece o login.
+  salva nada, e dois minutos após o envio nenhum aviso novo aparece: só o popup oferece o login.
+- **Um aviso que já está na tela não tem prazo.** Um que espera o desbloqueio continua ali e pode
+  salvar o login depois que o cofre for desbloqueado, por mais tarde que seja.
 - **O gerador** só é oferecido em campos de senha dentro de um formulário. Ele não conhece as regras
   de senha do site e pode aparecer em um campo de login que não diz pedir a senha atual. Um campo cujo nome
   ou rótulo parece outro segredo (CVV, PIN, código, resposta de segurança) não ganha o botão,

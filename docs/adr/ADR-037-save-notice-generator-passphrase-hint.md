@@ -16,8 +16,10 @@ lock its owner out.
 1. **Nothing is saved on submit.** The captured login stays in session memory. A notice in the top
    right corner of the tab that sent it offers **Save** (or **Update**, when that username is
    already saved) and **Discard**, and saves by itself after 8 seconds on screen. It is shown on
-   the page that follows the submit, or on the same page when it does not navigate, for up to two
-   minutes; after that only the popup has it. The "Auto-save without asking" setting is removed.
+   the page that follows the submit, or on the same page when it does not navigate. It first
+   appears within two minutes of the submit; past that only the popup has the login. A notice
+   already on screen has no time limit: one waiting on a locked vault can still save after the
+   unlock. The "Auto-save without asking" setting is removed.
 2. **The notice is drawn like the field buttons**: closed shadow root, a click counts only when
    real (`isTrusted`) and on a button that has stayed where it was put. It is told the site's host
    and what would happen, never a username or a password, and background answers it only for the

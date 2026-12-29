@@ -27,6 +27,7 @@ import { forgetNewAlias } from '../../alias/newAliases';
 import { updateBadgeForTab } from '../../badge';
 import { assertExtensionPage } from '../../extensionPageGuard';
 import { detectLoginForm } from '../../firewall/loginDetector';
+import { log } from '../../logging/handler';
 import { getSessionState } from '../../session/state';
 import { assertTabShowsOrigin } from '../../tabOriginGuard';
 import { discardPending } from './discardPending';
@@ -91,8 +92,13 @@ export async function handleConfirmPendingCredential(
       username: pending.identifier,
       password: pending.password,
     });
-    if (pending.alias) await forgetNewAlias(normalizedOrigin);
     await clearPendingCredential(normalizedOrigin);
+    // Saved already: a failure here must not report the save as failed.
+    if (pending.alias) {
+      await forgetNewAlias(normalizedOrigin).catch((err) => {
+        log('error', 'Identity Firewall: could not forget a saved alias', err);
+      });
+    }
     await updateBadgeForTab(tabId, origin);
 
     return saved;
@@ -102,10 +108,12 @@ export async function handleConfirmPendingCredential(
 export async function handleDiscardPendingCredential(
   message: DiscardPendingCredentialMessage,
 ): Promise<DiscardPendingCredentialResponse> {
-  const { origin, tabId } = message.payload;
+  const { origin, tabId, capturedAt } = message.payload;
   const normalizedOrigin = normalizeOrigin(origin);
   return inCaptureOrder(async () => {
     const pending = await getPendingCredential(normalizedOrigin);
+    // A newer capture than the one the popup shows is not the one refused.
+    if (pending && pending.capturedAt !== capturedAt) return { stale: true };
     const result = pending ? await discardPending(normalizedOrigin, pending) : {};
     await updateBadgeForTab(tabId, origin);
     return result;
