@@ -1,6 +1,5 @@
 ---
-import Bricks from './Bricks.astro';
-import Mask from './Mask.astro';
+import Shield from './Shield.astro';
 ---
 
 <svg class="art hero-art" viewBox="0 0 560 470" aria-hidden="true" focusable="false">
@@ -17,8 +16,7 @@ import Mask from './Mask.astro';
     <rect class="field" x="76" y="244" width="244" height="36" rx="12" />
     <rect class="blue" x="76" y="308" width="130" height="38" rx="19" />
   </g>
-  <Bricks x={318} y={70} width={176} height={336} />
-  <Mask x={232} y={158} width={298} />
+  <Shield x={252} y={96} width={258} face="wink" backed />
 
   <g>
     <circle class="panel" cx="60" cy="394" r="38" />
@@ -33,7 +31,7 @@ import Mask from './Mask.astro';
     <circle class="panel" cx="210" cy="420" r="30" />
     <path class="line" d="M198 408l24 24M222 408l-24 24" />
   </g>
-  <rect class="sky" x="26" y="196" width="28" height="14" rx="5" />
-  <rect class="blue" x="514" y="330" width="28" height="14" rx="5" />
-  <rect class="sky" x="410" y="430" width="44" height="16" rx="6" />
+  <Shield x={16} y={188} width={44} tone="soft" />
+  <Shield x={500} y={352} width={48} tone="soft" />
+  <Shield x={404} y={414} width={36} tone="soft" />
 </svg>

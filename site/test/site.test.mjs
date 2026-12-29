@@ -42,7 +42,9 @@ test('every page has its language and nothing the CSP would block', () => {
     const visitCount = '<script defer src="/_vercel/insights/script.js"></script>';
     assert.equal(page.split(visitCount).length, 2, route);
     const searchScript = /<script type="module" src="\/_astro\/[^"]+\.js"><\/script>/;
-    const rest = page.replace(visitCount, '');
+    const themeScript = '<script src="/theme.js"></script>';
+    assert.equal(page.split(themeScript).length, 2, route);
+    const rest = page.replace(visitCount, '').replace(themeScript, '');
     assert.equal(searchScript.test(rest), /\/(search|busca)\//.test(route), route);
     assert.doesNotMatch(rest.replace(searchScript, ''), /<script|<style|<iframe|<form[\s>]|\sstyle=|\son[a-z]+=/i, route);
   }
@@ -102,7 +104,7 @@ test('vercel.json sends the security headers', () => {
 
 test('the background is white, and no beige is left', () => {
   const pageCss = [...html('/').matchAll(/href="(\/[^"]+\.css)"/g)].map(([, url]) => readFileSync(fileOf(url), 'utf8'));
-  assert.match(pageCss.join(''), /--bg:\s*#fff(fff)?\b/);
+  assert.match(pageCss.join(''), /--bg:\s*light-dark\(\s*#fff(fff)?\b|--bg:[^;}]*#fff(fff)?\b/);
   assert.doesNotMatch(pageCss.join(''), /#(fbf1e4|fbf2e5|f6f1e9)/i);
   // First pixel of og.png (RGB): whatever the row filter, it is stored as is.
   const png = readFileSync(join(root, 'public/og.png'));
@@ -189,4 +191,14 @@ test('the search covers the privacy policy and the landing page', () => {
 test('the MiniSearch license ships with the site', () => {
   assert.equal(read('dist/minisearch-license.txt'), read('node_modules/minisearch/LICENSE.txt'));
   assert.match(html('/search/'), /href="\/minisearch-license\.txt"/);
+});
+
+test('the theme follows the system until the visitor picks one', () => {
+  for (const [route, lang] of Object.entries(pages)) {
+    const [button] = html(route).match(/<button class="theme"[^>]*>/);
+    assert.match(button, /data-mode="auto"/, route);
+    assert.match(button, lang === 'en' ? /data-label="Theme"/ : /data-label="Tema"/, route);
+  }
+  for (const mode of ['light', 'dark'])
+    assert.equal(read(`public/pattern-${mode}.svg`), read(`../brand/pattern/formmask-pattern-${mode}.svg`), mode);
 });
