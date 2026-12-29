@@ -182,7 +182,7 @@ test('the log export asks again, by Hello or by passphrase; backup export still 
     page.getByRole('button', { name: 'Download backup' }).click(),
   ]);
   expect(JSON.parse(await readFile((await backup.path()) as string, 'utf-8'))).toMatchObject({
-    formatVersion: 1,
+    formatVersion: 2,
   });
 });
 
@@ -223,17 +223,38 @@ test('a backup without a keyring restores, then Hello can be turned on', async (
   ).toMatchObject({ data: { identifierB64: '0uYYAAn0skSH/PUe1PP+es0Ne3sZB+ssm51aoJLTDcQ=' } });
 });
 
-test('a vault from the previous version shows a clear message and is left untouched', async ({
-  context,
-  extensionId,
-}) => {
-  const page = await context.newPage();
-  await page.goto(popupUrl(extensionId));
-  const oldVault = {
-    if_vault_index_v1: { ivB64: 'aXY=', ciphertextB64: 'b2xk' },
+const INDEX = { ivB64: 'aXY=', ciphertextB64: 'b2xk' };
+const OLD_VAULTS = {
+  'from before the data key': {
+    if_vault_index_v1: INDEX,
     if_vault_unlock_method_v1: 'passkey',
     if_vault_passkey_credential_id_v1: 'b2xk',
-  };
+  },
+  'with the earlier keyring': {
+    if_vault_index_v1: INDEX,
+    if_vault_keyring_v1: {
+      passphrase: { ...INDEX, kdfParams: { t: 2, m: 19456, p: 1 } },
+      passkeys: [],
+    },
+  },
+};
+
+for (const [name, oldVault] of Object.entries(OLD_VAULTS)) {
+  test(`a vault ${name} shows a clear message and is left untouched`, async ({
+    context,
+    extensionId,
+  }) => {
+    await expectOutdated(context, extensionId, oldVault);
+  });
+}
+
+async function expectOutdated(
+  context: BrowserContext,
+  extensionId: string,
+  oldVault: Record<string, unknown>,
+): Promise<void> {
+  const page = await context.newPage();
+  await page.goto(popupUrl(extensionId));
   await page.evaluate((items) => chrome.storage.local.set(items), oldVault);
   const notice = page.getByText('This vault cannot be opened by this version');
 
@@ -255,8 +276,8 @@ test('a vault from the previous version shows a clear message and is left untouc
 
   const after = await page.evaluate(() => chrome.storage.local.get(null));
   expect(after).toMatchObject(oldVault);
-  expect(after).not.toHaveProperty('if_vault_keyring_v1');
-});
+  expect(after).not.toHaveProperty('if_vault_keyring_v2');
+}
 
 const WRONG = 'not the passphrase';
 const WRONG_MESSAGE = /wrong passphrase/i;

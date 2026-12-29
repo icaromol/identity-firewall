@@ -743,7 +743,7 @@ export type TakeAutoSaveNoticeMessage = z.infer<typeof TakeAutoSaveNoticeMessage
 // backup bundle.
 
 export const VaultBackupBundleSchema = z.object({
-  formatVersion: z.literal(1),
+  formatVersion: z.literal(2),
   kdf: z.literal('argon2id'),
   kdfParams: Argon2ParamsSchema,
   argon2SaltB64: z.string(),
@@ -1032,7 +1032,7 @@ export interface GetAllExposureResponse {
 }
 
 // VAULT_STATUS's response payload shape (background/vault/handler.ts's
-// handleVaultStatus). outdated: the stored vault predates ADR-022 and cannot
+// handleVaultStatus). outdated: the stored vault is from an earlier format and cannot
 // be opened.
 export interface VaultStatusResponse {
   initialized: boolean;

@@ -7,7 +7,7 @@ addy.io e SimpleLogin. A ficha tem tradução; a interface da extensão continua
 
 FormMask
 
-17 caracteres. Limite: 75 (Chrome), 50 (AMO). Vem de `public/_locales/pt_BR/messages.json`.
+8 caracteres. Limite: 75 (Chrome), 50 (AMO). Vem de `public/_locales/pt_BR/messages.json`.
 
 ## Resumo
 

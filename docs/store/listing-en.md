@@ -7,7 +7,7 @@ SimpleLogin.
 
 FormMask
 
-17 characters. Limit: 75 (Chrome), 50 (AMO). Comes from `public/_locales/en/messages.json`.
+8 characters. Limit: 75 (Chrome), 50 (AMO). Comes from `public/_locales/en/messages.json`.
 
 ## Summary
 

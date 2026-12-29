@@ -96,7 +96,7 @@ test('the Backup & Recovery tab exports a real backup file once unlocked', async
   expect(path).toBeTruthy();
   const content = await readFile(path as string, 'utf-8');
   const bundle = JSON.parse(content);
-  expect(bundle).toMatchObject({ formatVersion: 1, kdf: 'argon2id' });
+  expect(bundle).toMatchObject({ formatVersion: 2, kdf: 'argon2id' });
   expect(bundle.ciphertextB64).toBeTruthy();
 
   // Before the UI-quality pass, a successful export gave literally no

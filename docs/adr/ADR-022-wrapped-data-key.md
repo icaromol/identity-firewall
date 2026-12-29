@@ -8,7 +8,7 @@ Under ADR-012 the vault was encrypted with the key derived from the one method c
 
 ## Decision
 - The vault has a **data key**: 32 CSPRNG bytes, generated at setup and at restore. It encrypts the index and the personal data with AES-256-GCM. Site payload keys still derive from `RootSecret` ([ADR-015](ADR-015-three-tier-vault-storage.md)).
-- A **keyring** (`if_vault_keyring_v1` in `storage.local`) holds the data key encrypted once per method, each with AES-256-GCM and a fresh IV under the key that method derives:
+- A **keyring** (`if_vault_keyring_v2` in `storage.local`) holds the data key encrypted once per method, each with AES-256-GCM and a fresh IV under the key that method derives:
 
   ```text
   passphrase:  Argon2id(passphrase, FixedAppSalt)  -> wraps the data key   (exactly one, mandatory)
@@ -22,7 +22,7 @@ Under ADR-012 the vault was encrypted with the key derived from the one method c
 - After setup and restore, the page keeps the typed passphrase in memory to offer the passkey. Any lock (this page, another one, auto-lock), seen as the key leaving `storage.session`, discards it and withdraws the offer; a lock while the WebAuthn prompt is open drops the registration.
 - The popup offers the passkey first and always shows the passphrase form. Firefox is passphrase-only.
 - While unlocked, the data key is cached in `storage.session`, as the derived key was before.
-- **No migration.** A vault with an index and no keyring is reported as `VAULT_FORMAT_OUTDATED` and left untouched. The way across is a backup: export with the old version, reinstall, restore. The backup format does not change (`formatVersion: 1`), because it never carried the unlock method.
+- **No migration.** A vault with an index and no keyring is reported as `VAULT_FORMAT_OUTDATED` and left untouched. When the key derivation labels moved to `formmask:*`, the keyring moved to `if_vault_keyring_v2`, so vaults made with the earlier labels are reported the same way, and the backup file went to `formatVersion: 2`, so a `formatVersion: 1` file is refused as incompatible on restore and import. There is no way across: the data opens only in the version that wrote it and has to be copied by hand.
 
 ## Consequences
 - The vault is at most as strong as its passphrase: whoever can read the browser profile can attack that slot offline, passkey or not.

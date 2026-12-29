@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/backup-and-recovery.md this translates; the site test fails when it changes.
-source: 4a6836abe037d4932f09838f96e8925753a113bc6da30064a8f9a97473bb21a1
+source: 047ebb5280f1217a47d2c3cdf4c48a82e2d844b674a09cc5b9ef29530d6ac75f
 ---
 
 # Backup e recuperação
@@ -150,16 +150,21 @@ desfazer nunca traz de volta o que você excluiu ou desligou. Ele também desapa
 extensão. Um valor que o desfazer trouxe de volta, se for diferente do que está em um arquivo que você importar depois,
 é listado em **Resolve differences** em vez de ser substituído.
 
-## Atualizando de uma versão anterior à chave de dados
+## Atualizando de uma versão anterior
 
-O formato do cofre mudou no [ADR-022](adr/ADR-022-wrapped-data-key.md) e não há
-migração. Um cofre criado antes dessa mudança não abre na nova versão: o popup
-e o Dashboard avisam isso, e nada é excluído.
+Os formatos do cofre e do backup mudaram, primeiro com a
+[chave de dados](adr/ADR-022-wrapped-data-key.md) e depois com a mudança de nome para FormMask, que
+trocou os rótulos usados para derivar as chaves. Não há migração. Um cofre criado antes dessas
+mudanças não abre nesta versão: o popup e o Dashboard avisam isso, e nada é excluído. Um arquivo de
+backup feito antes da mudança de nome é recusado, como incompatível, na restauração e na importação.
 
-1. **Antes de atualizar**, exporte um backup com a versão que você tem (veja acima).
-2. Remova a extensão e depois instale a nova versão. Removê-la exclui o cofre antigo,
-   suas configurações e o log.
-3. Restaure o backup como descrito acima.
+Esses dados só abrem na versão que os gravou, então o que você quiser manter precisa ser copiado à
+mão:
 
-Se você já atualizou e não tem backup, **não remova a extensão**. Volte para a
-versão anterior na mesma pasta, exporte o backup e então siga os passos.
+1. **Não remova a extensão.** Se você já atualizou, volte para a versão anterior na mesma pasta.
+2. Copie o que precisar: seus dados pessoais, no Dashboard, e cada login salvo, no popup, estando no
+   site dele.
+3. Remova a extensão, depois instale a nova versão e crie um cofre novo. Removê-la exclui o cofre
+   antigo, suas configurações e o log.
+
+O cofre novo tem um novo segredo raiz, então os sites recebem valores gerados diferentes dos de antes.

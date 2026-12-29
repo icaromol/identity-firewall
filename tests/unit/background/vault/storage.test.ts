@@ -27,6 +27,7 @@ import {
   updateVaultIndex,
   updateVaultIndexWithResult,
   VaultAlreadyInitializedError,
+  VaultFormatOutdatedError,
   VaultLockedError,
   VaultNotInitializedError,
   vaultIndexExists,
@@ -112,8 +113,20 @@ describe('vault storage', () => {
     });
 
     it('rejects a stored value that fails validation', async () => {
-      await fakeBrowser.storage.local.set({ if_vault_keyring_v1: { passkeys: [] } });
+      await fakeBrowser.storage.local.set({ if_vault_keyring_v2: { passkeys: [] } });
       await expect(getKeyring()).rejects.toThrow(KeyringCorruptedError);
+    });
+
+    it('reports a vault with the earlier keyring as outdated and leaves it untouched', async () => {
+      const oldVault = {
+        if_vault_index_v1: { ivB64: 'aXY=', ciphertextB64: 'b2xk' },
+        if_vault_keyring_v1: KEYRING,
+      };
+      await fakeBrowser.storage.local.set(oldVault);
+
+      expect(await isVaultFormatOutdated()).toBe(true);
+      await expect(getKeyring()).rejects.toThrow(VaultFormatOutdatedError);
+      expect(await fakeBrowser.storage.local.get(null)).toEqual(oldVault);
     });
 
     it('never persists a keyring without a passphrase slot', async () => {
