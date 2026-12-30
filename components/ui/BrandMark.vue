@@ -4,7 +4,7 @@
 // biome-ignore lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block
 import icon from '../../brand/icon/formmask-icon-blue.svg?raw';
 // biome-ignore lint/correctness/noUnusedImports: used in <template>
-import { eyes, type Face, masked } from '../../site/src/components/art/mark';
+import { eyes, type Face, masked } from '../../brand/mark';
 
 defineProps<{ face?: Face }>();
 
