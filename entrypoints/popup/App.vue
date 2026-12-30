@@ -423,7 +423,7 @@ async function submitUnlockPassphrase() {
 </script>
 
 <template>
-  <main class="p-4 text-sm text-if-navy bg-if-white">
+  <main class="flex min-h-[600px] flex-col p-4 text-sm text-if-navy bg-if-white">
     <UiToastHost />
 
     <div class="flex items-center justify-between">
@@ -458,7 +458,6 @@ async function submitUnlockPassphrase() {
       </div>
     </div>
 
-    <div class="if-shields mt-2" aria-hidden="true" />
 
     <!-- Hidden once fully unlocked, per the user's own request -- once the
          header icon above is clickable (click it to Lock), there's
@@ -961,5 +960,7 @@ async function submitUnlockPassphrase() {
       </UiSection>
     </details>
     </template>
+
+    <footer class="if-shields -mb-4 mt-auto shrink-0" aria-hidden="true" />
   </main>
 </template>

@@ -523,10 +523,10 @@ async function submitRestoreWithPassphrase(): Promise<void> {
 </script>
 
 <template>
-  <main class="min-h-screen bg-if-white p-8 text-sm text-if-navy">
+  <main class="flex min-h-screen flex-col bg-if-white p-8 text-sm text-if-navy">
     <UiToastHost />
 
-    <div class="mx-auto max-w-4xl">
+    <div class="mx-auto w-full max-w-4xl">
     <div class="flex items-center justify-between gap-2">
       <h1 class="flex items-center gap-2 font-heading text-lg font-bold text-if-navy">
         <BrandMark class="h-7 w-7" />
@@ -545,7 +545,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       </div>
     </div>
 
-    <div class="if-shields mt-2" aria-hidden="true" />
 
     <nav class="mt-4 flex gap-5 border-b border-if-hairline">
       <button
@@ -1070,5 +1069,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       </div>
     </section>
     </div>
+    <footer class="if-shields -mb-8 mx-auto mt-auto w-full max-w-4xl shrink-0" aria-hidden="true" />
   </main>
 </template>
