@@ -1,6 +1,6 @@
 # Shield pattern
 
-Plain shields with one masked one, its eyes drawn as lines. Use the light or dark file to match the theme.
+A 9 by 9 grid of shields: 27 wear a mask, with eyes drawn as dots, lines, arcs or arrows, and the rest are plain. Use the light or dark file to match the theme.
 
 Use it as:
 
