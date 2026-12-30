@@ -101,14 +101,19 @@ function passwordCandidates(fields: DetectedField[]): { field: DetectedField; in
  * The fields that carry the password being chosen, in order: what a submit leaves
  * to be saved. Empty when the form does not tell it apart from the one in use.
  */
-export function newPasswordFieldIndexes(fields: DetectedField[]): number[] {
+export function newPasswordFieldIndexes(
+  fields: DetectedField[],
+  isFilled: (index: number) => boolean = () => true,
+): number[] {
   const passwords = passwordCandidates(fields);
   const named = passwords.filter(({ field }) => asksNewPassword(field));
   if (named.length > 0) return named.map(({ index }) => index);
   if (!passwords.some(({ field }) => asksCurrentPassword(field))) {
     // A password and its confirmation, nothing else: a sign-up. With three it could be a change.
+    // One sent empty is a login in a form that only hides the confirmation.
     const isSignup =
       passwords.length === 2 &&
+      passwords.every(({ index }) => isFilled(index)) &&
       passwords.some(({ field }) => CONFIRM_PASSWORD.test(describe(field)));
     return isSignup ? passwords.map(({ index }) => index) : [];
   }

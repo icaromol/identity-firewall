@@ -113,10 +113,10 @@ button, the choice and the field pass the visibility check
   holds only for a password the extension recognised as new: its field has
   `autocomplete="new-password"`, or a name, id or label that says it is new, or it is the other
   password field of a form that marks which one is the current password, or it is one of the two
-  password fields of a form where one is a confirmation. A field whose name, id or label says it
+  password fields of a form where one is a confirmation, both sent filled in. A field whose name, id or label says it
   takes the current password never counts. When no field says it is new, a form with three password fields, one of them a
   confirmation, and none marked as the current one is not recognised, since it could be a change
-  of password; nor is a form with a single password field, or with two and no confirmation. A login
+  of password; nor is a form with a single password field, or with two and no confirmation or one of them sent empty. A login
   sent while the vault is locked can replace what such a form left waiting. Only one login waits per site: with the vault unlocked, one with a password
   that is not saved replaces it.
 - **A page can send its own form** from a script; what it sends is saved the same way.

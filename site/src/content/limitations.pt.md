@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: 617912cf8a43cd4afa7b24ffc78d60b8bf97cd070c969b08a7c35c4815a97454
+source: 40f1a27d05c77dd8ef34b786a295bc759a74d48395ac668c5dc10617f36909a1
 ---
 
 # Limitações
@@ -122,10 +122,10 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   capturado. Isso só vale para uma senha que a extensão reconheceu como nova: o campo dela tem
   `autocomplete="new-password"`, ou um nome, id ou rótulo que diz que ela é nova, ou é o outro campo
   de senha de um formulário que marca qual é a senha atual, ou é um dos dois campos de senha de um
-  formulário em que um deles é uma confirmação. Um campo cujo nome, id ou rótulo diz que recebe a
+  formulário em que um deles é uma confirmação, os dois enviados preenchidos. Um campo cujo nome, id ou rótulo diz que recebe a
   senha atual nunca conta. Quando nenhum campo diz que é novo, um formulário com três campos de senha, um deles uma confirmação, e
   nenhum marcado como o da senha atual não é reconhecido, pois pode ser uma troca de senha; nem um
-  formulário com um único campo de senha, ou com dois e nenhuma confirmação. Um login enviado com o
+  formulário com um único campo de senha, ou com dois e nenhuma confirmação ou um deles enviado vazio. Um login enviado com o
   cofre bloqueado pode substituir o que um formulário desses deixou esperando. Só um login espera por site: com o cofre desbloqueado, um
   com uma senha que não está salva o substitui.
 - **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
