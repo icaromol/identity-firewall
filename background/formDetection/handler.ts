@@ -150,7 +150,8 @@ export function handleFormSubmitted(
     });
 
     // A change of password submits both: the new one is what has to be kept.
-    const chosen = newPasswordFieldIndexes(structuralFields).find((index) => fields[index]?.value);
+    const sentValue = (index: number) => fields[index]?.value;
+    const chosen = newPasswordFieldIndexes(structuralFields, sentValue).find(sentValue);
     const password = detected ? fields[chosen ?? detected.passwordFieldIndex]?.value : undefined;
     if (!detected || !password) {
       // No password field detected, or it was submitted empty -- nothing
