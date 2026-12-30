@@ -70,7 +70,7 @@ import {
   PERSONAL_DATA_GROUPS,
 } from '../../shared/vault-schema';
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
-import { onVaultLock } from '../../shared/vaultLock';
+import { onVaultLock, UNLOCK_KEY_STORAGE_KEY } from '../../shared/vaultLock';
 import { useAliasStore } from '../../stores/alias.store';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
 import { useAppSettingsStore } from '../../stores/appSettings.store';
@@ -248,8 +248,12 @@ onMounted(() => {
   // since the log's own storage key is a background-private implementation
   // detail (see ADR-019) this component has no reason to duplicate. Only
   // refetches while the Logs card would actually show something.
-  browser.storage.onChanged.addListener((_changes, areaName) => {
+  browser.storage.onChanged.addListener((changes, areaName) => {
     if (areaName === 'local' && !vault.locked && vault.initialized) logs.fetchLogs();
+    // A vault created in the popup. The cached key is the last thing written.
+    if (areaName === 'session' && !vault.initialized && changes[UNLOCK_KEY_STORAGE_KEY]?.newValue) {
+      vault.fetchStatus();
+    }
   });
   fetchPersonalDataTab();
   appSettings.fetchAppSettings();

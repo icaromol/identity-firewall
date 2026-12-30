@@ -138,3 +138,33 @@ test('no button is drawn on a page before the statement is accepted', async ({
     await site.close();
   }
 });
+
+for (const tab of ['Who knows what', 'Backup']) {
+  test(`the Dashboard left open shows the vault created in the popup: ${tab}`, async ({
+    context,
+    extensionId,
+  }) => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const [dashboard] = await Promise.all([
+      context.waitForEvent('page'),
+      popup.getByRole('button', { name: 'Read and accept' }).click(),
+    ]);
+    await dashboard.getByRole('button', { name: 'I have read and accept' }).click();
+    await expect(dashboard.getByRole('heading', { name: 'Vault not set up' })).toBeVisible();
+
+    await popup.reload();
+    await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+    await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
+    await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
+    await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+    await popup.getByRole('button', { name: 'Open Dashboard' }).click();
+
+    await dashboard.bringToFront();
+    await dashboard.getByRole('button', { name: tab, exact: true }).click();
+    await expect(dashboard.getByRole('button', { name: 'Lock', exact: true })).toBeVisible();
+    await expect(dashboard.getByRole('heading', { name: 'Vault not set up' })).toHaveCount(0);
+    await expect(dashboard.getByText('No vault yet')).toHaveCount(0);
+    if (tab === 'Backup') await expect(dashboard.getByText('Export backup')).toBeVisible();
+  });
+}
