@@ -174,3 +174,71 @@ test('the header locks the vault, and there is no differences tab while nothing 
   await expect(options.getByLabel('First name', { exact: true })).toHaveCount(0);
   await expect(options.getByRole('button', { name: 'Lock', exact: true })).toHaveCount(0);
 });
+
+test('a wrong passphrase on the locked Backup tab shows one error, then the right one unlocks', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
+  await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
+  await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.getByRole('button', { name: 'Lock', exact: true }).click();
+  await options.getByRole('button', { name: 'Backup', exact: true }).click();
+
+  await options.getByPlaceholder('Passphrase', { exact: true }).fill('not the passphrase');
+  await options.getByRole('button', { name: 'Unlock with Passphrase' }).click();
+  await expect(options.getByText('Could not decrypt')).toHaveCount(1);
+
+  await options
+    .getByPlaceholder('Passphrase', { exact: true })
+    .fill('correct horse battery staple');
+  await options.getByRole('button', { name: 'Unlock with Passphrase' }).click();
+  await expect(options.getByRole('button', { name: 'Download backup' })).toBeVisible();
+});
+
+test('the Backup tab shows a failed restore with no vault and a failed export when unlocked', async ({
+  context,
+  extensionId,
+}) => {
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.getByRole('button', { name: 'Backup', exact: true }).click();
+
+  await options.locator('input[type="file"]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('not json'),
+  });
+  await options.getByPlaceholder('Backup passphrase').fill('another passphrase entirely');
+  await options.getByPlaceholder('Choose a new passphrase').fill('correct horse battery staple');
+  await options.getByRole('button', { name: 'Restore + new Passphrase' }).click();
+  await expect(options.getByText('That file is not valid JSON')).toHaveCount(1);
+
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
+  await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
+  await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
+  await expect(popup.getByRole('button', { name: 'Lock vault' })).toBeVisible();
+
+  await options.reload();
+  await options.getByRole('button', { name: 'Backup', exact: true }).click();
+  // The export has no failure a user can provoke on demand, so the reply is faked.
+  await options.evaluate(() => {
+    const { runtime } = (
+      globalThis as unknown as {
+        chrome: { runtime: { sendMessage: (message: unknown) => Promise<unknown> } };
+      }
+    ).chrome;
+    runtime.sendMessage = async () => ({ ok: false, error: 'Export failed on purpose' });
+  });
+  await options.getByPlaceholder('Choose a backup passphrase').fill('another passphrase entirely');
+  await options.getByRole('button', { name: 'Download backup' }).click();
+  await expect(options.getByText('Export failed on purpose')).toHaveCount(1);
+});

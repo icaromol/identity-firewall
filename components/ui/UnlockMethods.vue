@@ -47,7 +47,7 @@ function remove(credentialId: string): Promise<void> {
 </script>
 
 <template>
-  <div class="rounded-xl border border-if-hairline p-3">
+  <div class="rounded-xl border border-if-hairline p-5">
     <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
       Unlock methods
     </p>
@@ -56,7 +56,7 @@ function remove(credentialId: string): Promise<void> {
       Unlock the vault to change how it is unlocked.
     </p>
 
-    <div v-else class="mt-2 space-y-2">
+    <div v-else class="mt-3 space-y-3">
       <p class="text-sm text-if-navy">Passphrase (required, cannot be removed)</p>
 
       <p v-if="isFirefox" class="text-xs text-if-faint">

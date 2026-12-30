@@ -53,14 +53,14 @@ async function undo(): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-2 rounded-xl border border-if-hairline p-3">
+  <div class="space-y-3 rounded-xl border border-if-hairline p-5">
     <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
       Import a backup into this vault
     </p>
     <p class="text-xs text-if-faint">
       Joins the file with what is here. You see what would change before anything is saved.
     </p>
-    <form class="space-y-2" @submit.prevent="preview">
+    <form class="space-y-3" @submit.prevent="preview">
       <input
         type="file"
         accept="application/json"
@@ -100,7 +100,7 @@ async function undo(): Promise<void> {
       </template>
     </div>
 
-    <div v-if="merge.undoAction" class="space-y-2 border-t border-if-hairline pt-2">
+    <div v-if="merge.undoAction" class="space-y-2 border-t border-if-hairline pt-4">
       <p class="break-all text-xs text-if-muted" data-testid="undo-action">
         <span class="font-bold text-if-navy">Undo will revert</span>
         ({{ new Date(merge.undoAction.at).toLocaleString() }}): {{ merge.undoAction.label }}

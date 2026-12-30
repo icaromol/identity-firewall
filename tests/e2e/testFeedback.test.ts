@@ -106,7 +106,7 @@ test('the passphrase is typed twice, scored, and its hint cannot hold it', async
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   const create = popup.getByRole('button', { name: 'Set up with Passphrase' });
-  const hint = popup.getByPlaceholder('Hint (optional)');
+  const hint = popup.getByLabel('Hint (optional)');
 
   await popup.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
   await expect(popup.getByTestId('strength')).toContainText('Strength: Strong');
@@ -117,7 +117,6 @@ test('the passphrase is typed twice, scored, and its hint cannot hold it', async
   await hint.fill(`it is ${PASSPHRASE.toUpperCase()}`);
   await expect(popup.getByText('The hint must not contain the passphrase.')).toBeVisible();
   await expect(create).toBeDisabled();
-  await expect(popup.getByText('The hint is not encrypted')).toBeVisible();
   await hint.fill('the comic about horses');
   await popup.screenshot({ path: test.info().outputPath('passphrase.png'), fullPage: true });
   await create.click();

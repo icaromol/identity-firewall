@@ -11,11 +11,11 @@ The extension has two screens:
 
 ## 1. Create the vault
 
-Open the popup. Until a vault exists, it only shows the Vault card. The first time, the card
-shows a short privacy statement in plain words: what the extension stores, that it stays on
-your device, and what goes to an alias service if you connect an account. Press **I understand
-and accept** to continue; there is no vault, and no restore from a backup, until you do. It is
-asked once. Then type a **passphrase** of **at least 12 characters**, type it again, and press
+Open the popup. The first time, press **Read and accept**: the Dashboard opens with a short
+privacy statement in plain words (what the extension stores, that it stays on your device, and
+what goes to an alias service if you connect an account). Press **I have read and accept**;
+there is no vault, and no restore from a backup, until you do. It is asked once. Open the popup
+again, type a **passphrase** of **at least 12 characters**, type it again, and press
 **Set up with Passphrase**. It is mandatory. A meter estimates how hard it is to guess. You may
 also write a **hint**, shown on request while the vault is locked. **The hint is not encrypted**:
 anyone using this browser can read it. A hint that contains the passphrase is refused.

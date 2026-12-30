@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: bbfdc9e492b2c101c3eebf07c28d30e43d1ba48f41455bf34c1fe57e9e0d2698
+source: 3dd277c1f07c0f30ff5bd313112f7033e982458bbb22193db8796b40ce914c56
 ---
 
 # Privacidade
@@ -29,7 +29,7 @@ de alias que você escolher, addy.io ou SimpleLogin, se você conectar sua próp
 
 Antes de poder criar um cofre, ou restaurar um a partir de um backup, a extensão mostra um
 comunicado em palavras simples: o que ela armazena, que isso fica no seu dispositivo, e o que vai
-para um serviço de alias se você conectar uma conta. Um botão, **I understand and accept**, é o único
+para um serviço de alias se você conectar uma conta. No Dashboard, um botão, **I have read and accept**, é o único
 caminho adiante, e a extensão se recusa a criar ou restaurar um cofre até você apertá-lo. A resposta
 é guardada nas configurações abaixo. Remover a extensão a remove, e uma nova instalação pergunta de
 novo. Até você aceitar, o content script ainda olha a estrutura dos formulários (veja abaixo): a

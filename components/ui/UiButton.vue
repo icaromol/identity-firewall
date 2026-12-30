@@ -39,7 +39,7 @@ withDefaults(
         ? 'bg-if-blue text-if-white enabled:hover:bg-if-navy'
         : 'border border-if-line bg-if-white text-if-navy enabled:hover:bg-if-mist',
       block ? 'w-full' : '',
-      size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5',
+      size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-2',
     ]"
   >
     <UiSpinner v-if="loading" size="sm" />

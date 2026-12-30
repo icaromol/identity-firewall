@@ -62,7 +62,7 @@ onUnmounted(
 </script>
 
 <template>
-  <div class="space-y-4 rounded-xl border border-if-hairline p-3" data-testid="alias-connect">
+  <div class="space-y-5 rounded-xl border border-if-hairline p-5" data-testid="alias-connect">
     <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
       E-mail aliases
     </p>

@@ -119,7 +119,7 @@ function renamed(id: string, name: string): boolean {
 </script>
 
 <template>
-  <section class="space-y-4" data-testid="identities">
+  <section class="space-y-8" data-testid="identities">
     <div>
       <h2 class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
         Identities
@@ -149,7 +149,7 @@ function renamed(id: string, name: string): boolean {
       </select>
     </div>
 
-    <form class="flex flex-wrap items-end gap-2" novalidate @submit.prevent="create">
+    <form class="flex flex-wrap items-end gap-4" novalidate @submit.prevent="create">
       <label class="min-w-0 flex-1">
         <span class="mb-1 block text-xs text-if-muted">Name</span>
         <UiTextInput v-model="created.name" placeholder="For example, Shopping" />
@@ -181,7 +181,7 @@ function renamed(id: string, name: string): boolean {
         :key="persona.id"
         data-testid="identity"
         :data-name="persona.name"
-        class="space-y-3 rounded-xl border border-if-hairline p-3"
+        class="space-y-4 rounded-xl border border-if-hairline p-5"
       >
         <div class="flex flex-wrap items-end gap-2">
           <label class="min-w-0 flex-1">

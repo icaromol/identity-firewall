@@ -16,11 +16,11 @@ passphrase and nothing else.
 ## Decision
 
 1. **A screen before setup.** Until the user accepts, the popup shows, where the passphrase field
-   would be, a plain-words statement: what is stored, that it stays on the device, what goes to
-   `app.addy.io` and only if an addy.io account is connected, that the project receives nothing,
-   and that it does not make the user anonymous. One button, **I understand and accept**, is the
-   only way forward. The Dashboard shows the same screen in front of its own vault setup and its
-   restore-from-backup form.
+   would be, a pointer to the statement, which is read and accepted on the Dashboard. It says in
+   plain words what is stored, that it stays on the device, what goes to `app.addy.io` and only if
+   an addy.io account is connected, that the project receives nothing, and that it does not make the
+   user anonymous. One button there, **I have read and accept**, is the only way forward. The
+   Dashboard shows it in front of its own vault setup and its restore-from-backup form.
 2. **Enforced in the background, not only drawn.** A new setting, `consentAccepted`
    (default `false`, in the plain settings of [ADR-018](ADR-018-settings-module-boundary.md)), is set by that button.
    `CREATE_ROOT_IDENTITY` and `RESTORE_VAULT_BACKUP` fail with `CONSENT_REQUIRED` while it is

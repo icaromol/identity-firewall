@@ -30,6 +30,7 @@
 // (:icon="Save", <Check />, etc.), which Biome's <script>-only lint pass
 // can't see, hence the blanket ignore below for the whole import.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
+
 import {
   Check,
   Dices,
@@ -75,6 +76,7 @@ import { answerLabel, fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabe
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
 import { useAliasStore } from '../../stores/alias.store';
+import { useAppSettingsStore } from '../../stores/appSettings.store';
 import { useFirewallStore } from '../../stores/firewall.store';
 import { usePasswordGeneratorStore } from '../../stores/passwordGenerator.store';
 import { usePendingCredentialStore } from '../../stores/pendingCredential.store';
@@ -379,6 +381,13 @@ async function clickUnlockWithPasskey() {
   if (!vault.locked) refreshVaultScopedSections();
 }
 
+// Before the statement is accepted there is no vault to title a section with.
+const appSettings = useAppSettingsStore();
+// biome-ignore lint/correctness/noUnusedVariables: read from <template>
+const consentPending = computed(
+  () => !vault.initialized && appSettings.status === 'loaded' && !appSettings.data.consentAccepted,
+);
+
 // What the header's icon button does, if anything, in the vault's current
 // state -- deliberately narrow: only the two transitions that need no
 // further input at all. A passphrase can't be collected from a bare icon
@@ -474,7 +483,7 @@ async function submitUnlockPassphrase() {
          click passes through (a /code-review finding). -->
     <UiSection
       v-if="vault.status === 'idle' || !vault.initialized || vault.locked"
-      title="Vault"
+      :title="consentPending ? '' : 'Vault'"
       :icon="Key"
     >
       <p v-if="vault.status === 'error'" class="mt-2 text-red-600">{{ vault.error }}</p>
@@ -490,10 +499,9 @@ async function submitUnlockPassphrase() {
       <!-- No vault yet: setup. Checked before `locked` -- a brand-new,
            uninitialized vault also reports locked:true, so checking `locked`
            first would show "please unlock" instead of "please set up". -->
-      <div v-else-if="!vault.initialized" class="mt-2 space-y-3">
-        <p class="text-if-muted">Set up your vault to get started.</p>
-
-        <ConsentGate>
+      <div v-else-if="!vault.initialized" class="mt-4">
+        <ConsentGate compact>
+          <p class="mb-5 text-if-muted">Set up your vault to get started.</p>
           <NewPassphraseForm :loading="vault.status === 'loading'" @create="submitSetupPassphrase" />
         </ConsentGate>
       </div>
@@ -502,7 +510,7 @@ async function submitUnlockPassphrase() {
 
       <!-- Initialized but locked: biometrics first when a passkey is
            registered, the passphrase always available below it. -->
-      <div v-else-if="vault.locked" class="mt-2 space-y-3">
+      <div v-else-if="vault.locked" class="mt-4 space-y-4">
         <p class="text-if-muted">Vault is locked.</p>
 
         <UiButton
@@ -513,7 +521,7 @@ async function submitUnlockPassphrase() {
           Unlock with Windows Hello / passkey
         </UiButton>
 
-        <form class="space-y-2" @submit.prevent="submitUnlockPassphrase">
+        <form class="space-y-3" @submit.prevent="submitUnlockPassphrase">
           <UiTextInput v-model="unlockPassphrase" type="password" placeholder="Passphrase" />
           <PassphraseHint />
           <UiButton
@@ -532,7 +540,7 @@ async function submitUnlockPassphrase() {
     <PasskeyOffer
       v-if="offerPassphrase && !vault.locked"
       :passphrase="offerPassphrase"
-      class="mt-3"
+      class="mt-6"
       @done="offerPassphrase = ''"
     />
 
@@ -961,6 +969,6 @@ async function submitUnlockPassphrase() {
     </details>
     </template>
 
-    <footer class="if-shields -mb-4 mt-auto shrink-0" aria-hidden="true" />
+    <footer class="-mb-4 mt-auto shrink-0 pt-8" aria-hidden="true"><div class="if-shields" /></footer>
   </main>
 </template>

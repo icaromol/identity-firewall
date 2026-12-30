@@ -76,11 +76,11 @@ Certifications, all three true for the code in this repository:
 
 The policy rules require an affirmative Limited Use statement on a page of the project (<https://developer.chrome.com/docs/webstore/program-policies/policies>). `PRIVACY.md` has it under "Limited Use".
 
-The first screen of the popup shows the data handling in plain words and needs an explicit accept before a vault can be created ([ADR-031](../adr/ADR-031-first-run-consent.md)).
+The first screen of the popup links to the Dashboard, which shows the data handling in plain words and needs an explicit accept before a vault can be created ([ADR-031](../adr/ADR-031-first-run-consent.md)).
 
 ## Test instructions for reviewers
 
-No account is needed. Open the toolbar popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard (or create an identity in its Identities tab and answer a field with ID), then open a page with a signup form and answer per field in the popup. Aliases need an addy.io or SimpleLogin account (free) and its API key.
+No account is needed. Open the toolbar popup, press "Read and accept", press "I have read and accept" on the Dashboard page that opens, open the popup again, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard (or create an identity in its Identities tab and answer a field with ID), then open a page with a signup form and answer per field in the popup. Aliases need an addy.io or SimpleLogin account (free) and its API key.
 
 ## Images
 
