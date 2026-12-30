@@ -80,7 +80,7 @@ The first screen of the popup shows the data handling in plain words and needs a
 
 ## Test instructions for reviewers
 
-No account is needed. Open the toolbar popup, press "I understand and accept" on the privacy statement, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard (or create an identity in its Identities tab and answer a field with ID), then open a page with a signup form and answer per field in the popup. Aliases need an addy.io or SimpleLogin account (free) and its API key.
+No account is needed. Open the toolbar popup, press "Read and accept", press "I have read and accept" on the Dashboard page that opens, open the popup again, create a vault with any passphrase of 12 or more characters, fill in personal data in the Dashboard (or create an identity in its Identities tab and answer a field with ID), then open a page with a signup form and answer per field in the popup. Aliases need an addy.io or SimpleLogin account (free) and its API key.
 
 ## Images
 

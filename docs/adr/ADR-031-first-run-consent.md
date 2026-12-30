@@ -18,7 +18,7 @@ passphrase and nothing else.
 1. **A screen before setup.** Until the user accepts, the popup shows, where the passphrase field
    would be, a plain-words statement: what is stored, that it stays on the device, what goes to
    `app.addy.io` and only if an addy.io account is connected, that the project receives nothing,
-   and that it does not make the user anonymous. One button, **I understand and accept**, is the
+   and that it does not make the user anonymous. One button, **I have read and accept** (on the Dashboard; the popup only links to it), is the
    only way forward. The Dashboard shows the same screen in front of its own vault setup and its
    restore-from-backup form.
 2. **Enforced in the background, not only drawn.** A new setting, `consentAccepted`

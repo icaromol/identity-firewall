@@ -546,7 +546,9 @@ async function submitRestoreWithPassphrase(): Promise<void> {
     </div>
 
 
-    <nav class="mt-4 flex gap-5 border-b border-if-hairline">
+    <ConsentGate v-if="appSettings.status === 'loaded' && !appSettings.data.consentAccepted" />
+    <template v-else>
+    <nav class="mt-8 flex gap-6 border-b border-if-hairline">
       <button
         v-for="tab in shownTabs"
         :key="tab.value"
@@ -578,7 +580,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
          safe here since every ref/reactive this template binds to lives in
          this component's own setup(), not inside the panel itself, so
          switching tabs away and back never loses any state. -->
-    <section v-if="activeTab === 'ledger'" class="mt-6">
+    <section v-if="activeTab === 'ledger'" class="mt-10">
       <p v-if="allSitesLedger.status === 'idle' || allSitesLedger.status === 'loading'" class="flex items-center gap-2 text-if-muted">
         <UiSpinner size="sm" /> Loading…
       </p>
@@ -614,7 +616,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       </div>
     </section>
 
-    <section v-if="activeTab === 'personalData'" class="mt-6">
+    <section v-if="activeTab === 'personalData'" class="mt-10">
       <p
         v-if="personalData.status === 'idle' || personalData.status === 'loading'"
         class="flex items-center gap-2 text-if-muted"
@@ -656,8 +658,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
           </div>
         </div>
 
-        <form class="mt-4" novalidate @submit.prevent="submitPersonalData">
-          <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+        <form class="mt-8" novalidate @submit.prevent="submitPersonalData">
+          <div class="grid gap-x-8 gap-y-5 md:grid-cols-2">
             <div v-for="fieldType in PROFILE_FIELDS" :key="fieldType">
               <div class="flex items-end gap-2">
                 <label class="min-w-0 flex-1">
@@ -695,7 +697,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </div>
           </div>
 
-          <UiButton type="submit" class="mt-4" :block="false" :loading="personalData.saving">
+          <UiButton type="submit" class="mt-8" :block="false" :loading="personalData.saving">
             Save changes
           </UiButton>
           <p v-if="personalData.saveError" class="mt-2 text-xs text-red-600">
@@ -708,7 +710,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <CustomFields v-if="personalData.status === 'loaded'" />
     </section>
 
-    <section v-if="activeTab === 'identities'" class="mt-6">
+    <section v-if="activeTab === 'identities'" class="mt-10">
       <p
         v-if="personalData.status === 'idle' || personalData.status === 'loading'"
         class="flex items-center gap-2 text-if-muted"
@@ -729,7 +731,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <IdentityList v-else />
     </section>
 
-    <section v-if="activeTab === 'backup'" class="mx-auto mt-6 max-w-md">
+    <section v-if="activeTab === 'backup'" class="mx-auto mt-10 max-w-md">
       <p v-if="vault.status === 'error'" class="text-red-600">{{ vault.error }}</p>
 
       <!-- 'idle' gets its own standalone branch, not chained with the
@@ -751,7 +753,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </p>
 
         <ConsentGate>
-        <div class="space-y-2 rounded-xl border border-if-hairline p-3">
+        <div class="space-y-3 rounded-xl border border-if-hairline p-5">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
             Restore from backup
           </p>
@@ -791,18 +793,20 @@ async function submitRestoreWithPassphrase(): Promise<void> {
 
       <VaultOutdatedNotice v-else-if="vault.outdated" />
 
-      <p v-else-if="vault.locked" class="text-if-muted">
-        Vault is locked. Open the extension icon and unlock it first.
-      </p>
+      <VaultLockedNotice
+        v-else-if="vault.locked"
+        description="Sign in to back up or import."
+        @unlocked="refetchAll"
+      />
 
-      <div v-else class="space-y-3">
+      <div v-else class="space-y-6">
         <PasskeyOffer
           v-if="offerPassphrase"
           :passphrase="offerPassphrase"
           @done="offerPassphrase = ''"
         />
 
-        <form class="space-y-2 rounded-xl border border-if-hairline p-3" @submit.prevent="submitExportBackup">
+        <form class="space-y-3 rounded-xl border border-if-hairline p-5" @submit.prevent="submitExportBackup">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
             Export backup
           </p>
@@ -826,7 +830,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       </div>
     </section>
 
-    <section v-if="activeTab === 'differences'" class="mx-auto mt-6 max-w-2xl">
+    <section v-if="activeTab === 'differences'" class="mx-auto mt-10 max-w-2xl">
       <VaultOutdatedNotice v-if="vault.outdated" />
       <VaultLockedNotice
         v-else-if="vault.locked || !vault.initialized"
@@ -836,7 +840,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       <ResolveDifferences v-else />
     </section>
 
-    <section v-if="activeTab === 'configuration'" class="mt-6">
+    <section v-if="activeTab === 'configuration'" class="mt-10">
       <p
         v-if="appSettings.status === 'idle' || appSettings.status === 'loading'"
         class="flex items-center gap-2 text-if-muted"
@@ -857,13 +861,13 @@ async function submitRestoreWithPassphrase(): Promise<void> {
            widening this section. Stacks to one column below md, since the
            popup's own dashboard width is comfortably above that but a
            narrow window shouldn't squeeze both. -->
-      <div v-else class="grid gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
-        <div class="space-y-4">
+      <div v-else class="grid gap-6 md:grid-cols-[20rem_minmax(0,1fr)]">
+        <div class="space-y-6">
           <UnlockMethods />
 
           <AliasConnect v-if="!vault.locked && vault.initialized" />
 
-          <div class="rounded-xl border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-5">
             <label for="auto-lock-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Auto-lock after
             </label>
@@ -882,7 +886,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </select>
           </div>
 
-          <div class="rounded-xl border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-5">
             <UiToggle
               :model-value="appSettings.data.autoFillReal"
               :disabled="appSettings.saving"
@@ -898,7 +902,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </p>
           </div>
 
-          <div class="rounded-xl border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-5">
             <UiToggle
               :model-value="appSettings.data.recordSubmissions"
               :disabled="appSettings.saving"
@@ -914,7 +918,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </p>
           </div>
 
-          <div class="rounded-xl border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-5">
             <label for="log-level-select" class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Local dev log
             </label>
@@ -935,7 +939,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
             </select>
           </div>
 
-          <div class="rounded-xl border border-if-hairline p-3">
+          <div class="rounded-xl border border-if-hairline p-5">
             <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
               Filling a saved login
             </p>
@@ -963,7 +967,7 @@ async function submitRestoreWithPassphrase(): Promise<void> {
              Reading/clearing only need the vault already unlocked;
              exporting additionally re-confirms via the passphrase/passkey
              form below. -->
-        <div class="rounded-xl border border-if-hairline p-3">
+        <div class="rounded-xl border border-if-hairline p-5">
           <p class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">Logs</p>
 
           <VaultLockedNotice
@@ -1068,7 +1072,9 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </div>
       </div>
     </section>
+    </template>
     </div>
-    <footer class="if-shields -mb-8 mx-auto mt-auto w-full max-w-4xl shrink-0" aria-hidden="true" />
+
+    <footer class="-mb-8 mx-auto mt-auto w-full max-w-4xl shrink-0 pt-12" aria-hidden="true"><div class="if-shields" /></footer>
   </main>
 </template>

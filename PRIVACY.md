@@ -23,7 +23,7 @@ you choose, addy.io or SimpleLogin, if you connect your own account (see below).
 
 Before you can create a vault, or restore one from a backup, the extension shows a
 statement in plain words: what it stores, that it stays on your device, and what goes to
-an alias service if you connect an account. A button, **I understand and accept**, is the only
+an alias service if you connect an account. On the Dashboard, a button, **I have read and accept**, is the only
 way forward, and the extension refuses to create or restore a vault until you press it. The
 answer is stored in the settings below. Removing the extension removes it, and a new
 install asks again. Until you accept, the content script still looks at the structure of

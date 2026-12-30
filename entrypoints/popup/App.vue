@@ -490,10 +490,9 @@ async function submitUnlockPassphrase() {
       <!-- No vault yet: setup. Checked before `locked` -- a brand-new,
            uninitialized vault also reports locked:true, so checking `locked`
            first would show "please unlock" instead of "please set up". -->
-      <div v-else-if="!vault.initialized" class="mt-2 space-y-3">
-        <p class="text-if-muted">Set up your vault to get started.</p>
-
-        <ConsentGate>
+      <div v-else-if="!vault.initialized" class="mt-4">
+        <ConsentGate compact>
+          <p class="mb-5 text-if-muted">Set up your vault to get started.</p>
           <NewPassphraseForm :loading="vault.status === 'loading'" @create="submitSetupPassphrase" />
         </ConsentGate>
       </div>
@@ -502,7 +501,7 @@ async function submitUnlockPassphrase() {
 
       <!-- Initialized but locked: biometrics first when a passkey is
            registered, the passphrase always available below it. -->
-      <div v-else-if="vault.locked" class="mt-2 space-y-3">
+      <div v-else-if="vault.locked" class="mt-4 space-y-4">
         <p class="text-if-muted">Vault is locked.</p>
 
         <UiButton
@@ -513,7 +512,7 @@ async function submitUnlockPassphrase() {
           Unlock with Windows Hello / passkey
         </UiButton>
 
-        <form class="space-y-2" @submit.prevent="submitUnlockPassphrase">
+        <form class="space-y-3" @submit.prevent="submitUnlockPassphrase">
           <UiTextInput v-model="unlockPassphrase" type="password" placeholder="Passphrase" />
           <PassphraseHint />
           <UiButton
@@ -532,7 +531,7 @@ async function submitUnlockPassphrase() {
     <PasskeyOffer
       v-if="offerPassphrase && !vault.locked"
       :passphrase="offerPassphrase"
-      class="mt-3"
+      class="mt-6"
       @done="offerPassphrase = ''"
     />
 
@@ -961,6 +960,6 @@ async function submitUnlockPassphrase() {
     </details>
     </template>
 
-    <footer class="if-shields -mb-4 mt-auto shrink-0" aria-hidden="true" />
+    <footer class="-mb-4 mt-auto shrink-0 pt-8" aria-hidden="true"><div class="if-shields" /></footer>
   </main>
 </template>

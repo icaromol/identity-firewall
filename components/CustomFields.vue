@@ -88,7 +88,7 @@ function changed(id: string): boolean {
 </script>
 
 <template>
-  <section class="mt-6 space-y-2" data-testid="custom-fields">
+  <section class="mt-12 space-y-4" data-testid="custom-fields">
     <h2 class="font-heading text-xs font-bold uppercase tracking-wide text-if-muted">
       Custom fields
     </h2>
@@ -102,7 +102,7 @@ function changed(id: string): boolean {
         v-for="field in fields"
         :key="field.id"
         data-testid="custom-field"
-        class="flex items-end gap-2"
+        class="flex items-end gap-4"
       >
         <template v-if="edits[field.id]">
           <label class="min-w-0 flex-1">
@@ -137,7 +137,7 @@ function changed(id: string): boolean {
       </li>
     </ul>
 
-    <form class="flex items-end gap-2" novalidate @submit.prevent="add">
+    <form class="flex items-end gap-4" novalidate @submit.prevent="add">
       <label class="min-w-0 flex-1">
         <span class="mb-1 flex items-center gap-1.5 text-xs text-if-muted">
           <component :is="CUSTOM_FIELD_ICON" class="h-3.5 w-3.5 text-if-blue" aria-hidden="true" /> New label

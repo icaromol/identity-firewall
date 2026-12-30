@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures/extension';
 import { startFixtureServer } from './fixtures/server';
 
@@ -8,6 +9,14 @@ declare const chrome: {
 
 test.use({ consentAccepted: false });
 
+async function acceptStatement(popup: Page): Promise<void> {
+  const dashboard = await popup.context().newPage();
+  await dashboard.goto(popup.url().replace('popup.html', 'options.html'));
+  await dashboard.getByRole('button', { name: 'I have read and accept' }).click();
+  await dashboard.close();
+  await popup.reload();
+}
+
 test('no vault can be set up before the privacy statement is accepted', async ({
   context,
   extensionId,
@@ -15,8 +24,7 @@ test('no vault can be set up before the privacy statement is accepted', async ({
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
 
-  await expect(popup.getByTestId('first-run-consent')).toContainText('app.addy.io');
-  await expect(popup.getByTestId('first-run-consent')).toContainText('stays on this device');
+  await expect(popup.getByTestId('first-run-consent')).toContainText('stays in this browser');
   await expect(popup.getByPlaceholder('Choose a passphrase')).toHaveCount(0);
 
   const refused = await popup.evaluate(() =>
@@ -27,7 +35,14 @@ test('no vault can be set up before the privacy statement is accepted', async ({
   );
   expect(refused).toEqual({ ok: false, error: 'CONSENT_REQUIRED' });
 
-  await popup.getByRole('button', { name: 'I understand and accept' }).click();
+  const [statement] = await Promise.all([
+    context.waitForEvent('page'),
+    popup.getByRole('button', { name: 'Read and accept' }).click(),
+  ]);
+  await expect(statement.getByTestId('first-run-consent')).toContainText('app.addy.io');
+  await expect(statement.getByTestId('first-run-consent')).toContainText('stays on this device');
+  await statement.getByRole('button', { name: 'I have read and accept' }).click();
+  await popup.reload();
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
   await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
   await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
@@ -66,7 +81,7 @@ test('a form sent before the statement is accepted leaves nothing behind', async
     expect.soft(held).not.toContain('if_pending_');
 
     await popup.bringToFront();
-    await popup.getByRole('button', { name: 'I understand and accept' }).click();
+    await acceptStatement(popup);
     await popup.getByPlaceholder('Choose a passphrase').fill(passphrase);
     await popup.getByPlaceholder('Repeat the passphrase').fill(passphrase);
     await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();
@@ -107,7 +122,7 @@ test('no button is drawn on a page before the statement is accepted', async ({
     await expect(host).toHaveCount(0);
 
     await popup.bringToFront();
-    await popup.getByRole('button', { name: 'I understand and accept' }).click();
+    await acceptStatement(popup);
     await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
     await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');
     await popup.getByRole('button', { name: 'Set up with Passphrase' }).click();

@@ -14,7 +14,7 @@ defineProps<{ title: string; icon?: Component }>();
 </script>
 
 <template>
-  <section class="mt-5">
+  <section class="mt-8">
     <h2
       class="flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wide text-if-muted"
     >
