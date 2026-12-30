@@ -732,7 +732,13 @@ async function submitRestoreWithPassphrase(): Promise<void> {
     </section>
 
     <section v-if="activeTab === 'backup'" class="mx-auto mt-10 max-w-md">
-      <p v-if="vault.status === 'error'" class="text-red-600">{{ vault.error }}</p>
+      <!-- A locked vault's error is shown by VaultLockedNotice itself. -->
+      <p
+        v-if="vault.status === 'error' && (!vault.initialized || !vault.locked || vault.outdated)"
+        class="text-red-600"
+      >
+        {{ vault.error }}
+      </p>
 
       <!-- 'idle' gets its own standalone branch, not chained with the
            v-else-if below -- combining it with 'loading' in one v-if would

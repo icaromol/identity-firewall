@@ -76,7 +76,7 @@ Certifications, all three true for the code in this repository:
 
 The policy rules require an affirmative Limited Use statement on a page of the project (<https://developer.chrome.com/docs/webstore/program-policies/policies>). `PRIVACY.md` has it under "Limited Use".
 
-The first screen of the popup shows the data handling in plain words and needs an explicit accept before a vault can be created ([ADR-031](../adr/ADR-031-first-run-consent.md)).
+The first screen of the popup links to the Dashboard, which shows the data handling in plain words and needs an explicit accept before a vault can be created ([ADR-031](../adr/ADR-031-first-run-consent.md)).
 
 ## Test instructions for reviewers
 
