@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: c7b034de4ab9923289e251cbeeb9fb3695bd847f146669886a34625d6cccb820
+source: 981512ef3a24ae5b3b5eaad592ba17f9887c6bc7b8d6e7bc0878845e4c0a24ff
 ---
 
 # Limitações
@@ -121,10 +121,12 @@ que o botão, a escolha e o campo passam na verificação de visibilidade
   bloqueado.** Nessa hora não dá para saber se esse login é o que já está salvo, então ele não é
   capturado. Isso só vale para uma senha que a extensão reconheceu como nova: o campo dela tem
   `autocomplete="new-password"`, ou um nome, id ou rótulo que diz que ela é nova, ou é o outro campo
-  de senha de um formulário que marca qual é a senha atual. Um campo cujo nome, id ou rótulo diz que
-  recebe a senha atual nunca conta. Um formulário de cadastro só com `password` e
-  `password_confirmation`, sem `autocomplete`, não é reconhecido, então um login desses pode
-  substituir o que ele deixou esperando. Só um login espera por site: com o cofre desbloqueado, um
+  de senha de um formulário que marca qual é a senha atual, ou é um dos dois campos de senha de um
+  formulário em que um deles é uma confirmação. Um campo cujo nome, id ou rótulo diz que recebe a
+  senha atual nunca conta. Um formulário com três campos de senha, um deles uma confirmação, e
+  nenhum marcado como o da senha atual não é reconhecido, pois pode ser uma troca de senha; nem um
+  formulário com um único campo de senha, ou com dois e nenhuma confirmação. Um login enviado com o
+  cofre bloqueado pode substituir o que um formulário desses deixou esperando. Só um login espera por site: com o cofre desbloqueado, um
   com uma senha que não está salva o substitui.
 - **Uma página pode enviar o próprio formulário** por script; o que ela envia é salvo do mesmo jeito.
 - **O aviso pode não aparecer**: uma aba fechada ou levada a uma página onde extensões não rodam não

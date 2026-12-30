@@ -105,7 +105,13 @@ export function newPasswordFieldIndexes(fields: DetectedField[]): number[] {
   const passwords = passwordCandidates(fields);
   const named = passwords.filter(({ field }) => asksNewPassword(field));
   if (named.length > 0) return named.map(({ index }) => index);
-  if (!passwords.some(({ field }) => asksCurrentPassword(field))) return [];
+  if (!passwords.some(({ field }) => asksCurrentPassword(field))) {
+    // A password and its confirmation, nothing else: a sign-up. With three it could be a change.
+    const isSignup =
+      passwords.length === 2 &&
+      passwords.some(({ field }) => CONFIRM_PASSWORD.test(describe(field)));
+    return isSignup ? passwords.map(({ index }) => index) : [];
+  }
   return passwords.filter(({ field }) => !asksCurrentPassword(field)).map(({ index }) => index);
 }
 
