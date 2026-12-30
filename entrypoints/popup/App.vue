@@ -30,6 +30,7 @@
 // (:icon="Save", <Check />, etc.), which Biome's <script>-only lint pass
 // can't see, hence the blanket ignore below for the whole import.
 // biome-ignore-start lint/correctness/noUnusedImports: used in <template> -- Biome only lints the <script> block, it can't see template usage.
+
 import {
   Check,
   Dices,
@@ -75,6 +76,7 @@ import { answerLabel, fieldLabel, RESPONSE_LABELS } from '../../shared/plainLabe
 import type { CredentialRecord, ResponseType } from '../../shared/vault-schema';
 import { onVaultLock } from '../../shared/vaultLock';
 import { useAliasStore } from '../../stores/alias.store';
+import { useAppSettingsStore } from '../../stores/appSettings.store';
 import { useFirewallStore } from '../../stores/firewall.store';
 import { usePasswordGeneratorStore } from '../../stores/passwordGenerator.store';
 import { usePendingCredentialStore } from '../../stores/pendingCredential.store';
@@ -379,6 +381,13 @@ async function clickUnlockWithPasskey() {
   if (!vault.locked) refreshVaultScopedSections();
 }
 
+// Before the statement is accepted there is no vault to title a section with.
+const appSettings = useAppSettingsStore();
+// biome-ignore lint/correctness/noUnusedVariables: read from <template>
+const consentPending = computed(
+  () => !vault.initialized && appSettings.status === 'loaded' && !appSettings.data.consentAccepted,
+);
+
 // What the header's icon button does, if anything, in the vault's current
 // state -- deliberately narrow: only the two transitions that need no
 // further input at all. A passphrase can't be collected from a bare icon
@@ -474,7 +483,7 @@ async function submitUnlockPassphrase() {
          click passes through (a /code-review finding). -->
     <UiSection
       v-if="vault.status === 'idle' || !vault.initialized || vault.locked"
-      title="Vault"
+      :title="consentPending ? '' : 'Vault'"
       :icon="Key"
     >
       <p v-if="vault.status === 'error'" class="mt-2 text-red-600">{{ vault.error }}</p>

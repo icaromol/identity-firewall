@@ -16,6 +16,7 @@ defineProps<{ title: string; icon?: Component }>();
 <template>
   <section class="mt-8">
     <h2
+      v-if="title"
       class="flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wide text-if-muted"
     >
       <component :is="icon" v-if="icon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
