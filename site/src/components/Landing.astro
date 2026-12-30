@@ -8,8 +8,8 @@ import { installCommands, landing, REPO, type Lang } from '../i18n';
 const { lang } = Astro.props as { lang: Lang };
 const t = landing[lang];
 const shots = [
-  ['popup', 720, 1000],
-  ['menu', 1360, 920],
+  ['popup', 720, 1200],
+  ['menu', 1640, 1080],
   ['dashboard', 2000, 1080],
 ] as const;
 // In the order of the texts in i18n.ts.
@@ -119,6 +119,9 @@ const limitIcons = ['anon', 'trap', 'eye', 'form', 'guess', 'gap', 'plain', 'mis
         {
           shots.map(([name, width, height]) => (
             <figure class={name}>
+              {
+                // The menu is drawn on a website, which the extension's theme does not change.
+                name === 'menu' ? (
               <img
                 src={`/screenshots/${name}.png`}
                 alt={t.shots[name][1]}
@@ -126,6 +129,25 @@ const limitIcons = ['anon', 'trap', 'eye', 'form', 'guess', 'gap', 'plain', 'mis
                 height={height}
                 loading="lazy"
               />
+                ) : (
+                  <>
+              <img
+                class="on-light" src={`/screenshots/${name}.png`}
+                alt={t.shots[name][1]}
+                width={width}
+                height={height}
+                loading="lazy"
+              />
+              <img
+                class="on-dark" src={`/screenshots/${name}-dark.png`}
+                alt={t.shots[name][1]}
+                width={width}
+                height={height}
+                loading="lazy"
+              />
+                  </>
+                )
+              }
               <figcaption>{t.shots[name][0]}</figcaption>
             </figure>
           ))

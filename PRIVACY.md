@@ -121,6 +121,7 @@ they are not secret:
   using the browser profile can read it. It is not part of backups.
 - **Settings:** auto-lock time, "Fill real data automatically", "Record
   which fields are sent", the log level and whether you accepted the first-run statement.
+- **Theme:** the light or dark choice, kept in the extension pages' `localStorage`.
 - **The local dev log.** It is off by default: nothing is recorded until you set it to Info
   or Debug in Settings. When on, it keeps the last 500
   entries. Entries hold things like site origins, how many forms were found, field types,
