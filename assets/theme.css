@@ -31,6 +31,9 @@
   --color-if-tangerine: #ff8259;
   --color-if-dahlia: #ae3fa0;
   --color-if-lagoon: #4ec3c6;
+  /* Toasts stay dark in both themes. */
+  --color-if-night: #1d2753;
+  --color-if-snow: #f4f6ff;
 
   /* Named steps of if-navy (text) and if-blue (borders) -- a single place to retune "muted
      text" or "hairline border" everywhere it's used, instead of hunting
@@ -45,17 +48,26 @@
   --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
-/* Two rows of the logo's bricks, with their gaps. */
-@utility if-bricks {
-  height: 14px;
-  background:
-    repeating-linear-gradient(90deg, var(--color-if-blue) 0 28px, transparent 28px 31px) top / 100%
-    6px no-repeat,
-    repeating-linear-gradient(
-      90deg,
-      var(--color-if-blue) 0 12.5px,
-      transparent 12.5px 15.5px,
-      var(--color-if-blue) 15.5px 31px
-    )
-    bottom / 100% 6px no-repeat;
+/* shared/theme.ts puts the resolved theme on <html>. */
+:root {
+  color-scheme: light;
+  --pattern: url("../brand/pattern/formmask-pattern-light.svg");
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-if-white: #0d1120;
+  --color-if-navy: #f4f6ff;
+  --color-if-blue: #6f94ea;
+  --color-if-mist: #172042;
+  --color-red-600: #f87171;
+  --color-amber-600: #fbbf24;
+  --color-green-600: #4ade80;
+  --pattern: url("../brand/pattern/formmask-pattern-dark.svg");
+}
+
+/* The first row of the shield pattern: one masked among plain ones. */
+@utility if-shields {
+  height: 30px;
+  background: var(--pattern) left top / 270px repeat-x;
 }

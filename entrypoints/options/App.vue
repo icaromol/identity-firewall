@@ -39,6 +39,7 @@ import BrandMark from '../../components/ui/BrandMark.vue';
 import ConsentGate from '../../components/ui/ConsentGate.vue';
 import { FIELD_ICONS } from '../../components/ui/fieldIcons';
 import PasskeyOffer from '../../components/ui/PasskeyOffer.vue';
+import ThemeButton from '../../components/ui/ThemeButton.vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiSpinner from '../../components/ui/UiSpinner.vue';
 import UiTextInput from '../../components/ui/UiTextInput.vue';
@@ -522,15 +523,17 @@ async function submitRestoreWithPassphrase(): Promise<void> {
 </script>
 
 <template>
-  <main class="min-h-screen bg-if-white p-8 text-sm text-if-navy">
+  <main class="flex min-h-screen flex-col bg-if-white p-8 text-sm text-if-navy">
     <UiToastHost />
 
-    <div class="mx-auto max-w-4xl">
+    <div class="mx-auto w-full max-w-4xl">
     <div class="flex items-center justify-between gap-2">
       <h1 class="flex items-center gap-2 font-heading text-lg font-bold text-if-navy">
         <BrandMark class="h-7 w-7" />
         <span class="text-if-blue">FormMask</span>
       </h1>
+      <div class="flex items-center gap-2">
+      <ThemeButton />
       <button
         v-if="vault.initialized && !vault.locked"
         type="button"
@@ -539,9 +542,9 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       >
         <Lock class="h-4 w-4" aria-hidden="true" /> Lock
       </button>
+      </div>
     </div>
 
-    <div class="if-bricks mt-3 opacity-20" aria-hidden="true" />
 
     <nav class="mt-4 flex gap-5 border-b border-if-hairline">
       <button
@@ -1066,5 +1069,6 @@ async function submitRestoreWithPassphrase(): Promise<void> {
       </div>
     </section>
     </div>
+    <footer class="if-shields -mb-8 mx-auto mt-auto w-full max-w-4xl shrink-0" aria-hidden="true" />
   </main>
 </template>
