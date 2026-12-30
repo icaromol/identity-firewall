@@ -13,6 +13,8 @@ async function acceptStatement(popup: Page): Promise<void> {
   const dashboard = await popup.context().newPage();
   await dashboard.goto(popup.url().replace('popup.html', 'options.html'));
   await dashboard.getByRole('button', { name: 'I have read and accept' }).click();
+  // The statement leaves once the answer is stored.
+  await expect(dashboard.getByTestId('first-run-consent')).toHaveCount(0);
   await dashboard.close();
   await popup.reload();
 }
@@ -42,6 +44,7 @@ test('no vault can be set up before the privacy statement is accepted', async ({
   await expect(statement.getByTestId('first-run-consent')).toContainText('app.addy.io');
   await expect(statement.getByTestId('first-run-consent')).toContainText('stays on this device');
   await statement.getByRole('button', { name: 'I have read and accept' }).click();
+  await expect(statement.getByTestId('first-run-consent')).toHaveCount(0);
   await popup.reload();
   await popup.getByPlaceholder('Choose a passphrase').fill('correct horse battery staple');
   await popup.getByPlaceholder('Repeat the passphrase').fill('correct horse battery staple');

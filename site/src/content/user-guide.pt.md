@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: 97464221057eae45486f8d581622976d75cd0f2a8fe68e2146cc3bc85e17ec07
+source: 2fc91d06c1283f372c4a3a5c039d84b6d54d20a1ffb40d7bd41ec48fe92dd0d2
 ---
 
 # Guia do usuário
@@ -16,11 +16,11 @@ A extensão tem duas telas:
 
 ## 1. Crie o cofre
 
-Abra o popup. Enquanto não existe um cofre, ele mostra apenas o cartão Vault. Na primeira vez, o cartão
-mostra uma breve declaração de privacidade em palavras simples: o que a extensão armazena, que isso fica no
-seu dispositivo e o que vai para um serviço de alias se você conectar uma conta. Pressione **I understand
-and accept** para continuar; não há cofre, nem restauração a partir de um backup, até que você faça isso. Isso é
-perguntado uma única vez. Depois, digite uma **frase-senha** de **pelo menos 12 caracteres**, repita-a e pressione
+Abra o popup. Na primeira vez, pressione **Read and accept**: o Dashboard abre com uma breve declaração de
+privacidade em palavras simples (o que a extensão armazena, que isso fica no seu dispositivo e o que vai
+para um serviço de alias se você conectar uma conta). Pressione **I have read and accept**; não há cofre,
+nem restauração a partir de um backup, até que você faça isso. Isso é perguntado uma única vez. Abra o popup
+de novo, digite uma **frase-senha** de **pelo menos 12 caracteres**, repita-a e pressione
 **Set up with Passphrase**. Ela é obrigatória. Um medidor estima a dificuldade de adivinhá-la. Você
 também pode escrever uma **dica**, mostrada quando pedida enquanto o cofre está bloqueado. **A dica
 não é criptografada**: qualquer pessoa que use este navegador pode lê-la. Uma dica que contenha a
