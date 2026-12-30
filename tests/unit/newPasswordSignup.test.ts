@@ -102,31 +102,37 @@ describe('a login sent while the vault is locked, after such a sign-up', () => {
     expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
   });
 
-  // A form that switches between login and sign-up sends the hidden confirmation empty.
+  // A form that switches between login and sign-up sends the hidden confirmation as it was left:
+  // empty, or with what the sign-up typed there.
   const toggled = (typed: string, confirmation: string) => [
     field('email', 'email', 'a@b.co'),
     field('password', 'password', typed),
     field('password_confirmation', 'password', confirmation),
   ];
 
-  it.each([
-    [
-      'a marked sign-up',
-      [field('email', 'email', 'a@b.co'), field('p', 'password', 'GENERATED', 'new-password')],
-    ],
-    ['a sign-up in that same form', toggled('GENERATED', 'GENERATED')],
-  ])('keeps the password of %s when the confirmation comes empty', async (_name, signup) => {
-    await send(signup, 1);
-    await clearCachedUnlockKey();
+  describe.each([
+    ['empty', ''],
+    ['with an old, different value', 'GENERATED'],
+  ])('with the confirmation %s', (_state, confirmation) => {
+    it.each([
+      [
+        'a marked sign-up',
+        [field('email', 'email', 'a@b.co'), field('p', 'password', 'GENERATED', 'new-password')],
+      ],
+      ['a sign-up in that same form', toggled('GENERATED', 'GENERATED')],
+    ])('keeps the password of %s', async (_name, signup) => {
+      await send(signup, 1);
+      await clearCachedUnlockKey();
 
-    expect(await send(toggled('OTHER', ''), 2)).toEqual({ captured: false });
-    expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
-  });
+      expect(await send(toggled('OTHER', confirmation), 2)).toEqual({ captured: false });
+      expect((await getPendingCredential(ORIGIN))?.password).toBe('GENERATED');
+    });
 
-  it('does not take a login with an empty confirmation for a new password', async () => {
-    await send(toggled('OTHER', ''), 1);
+    it('does not take the login for a new password', async () => {
+      await send(toggled('OTHER', confirmation), 1);
 
-    expect((await getPendingCredential(ORIGIN))?.password).toBe('OTHER');
-    expect((await getPendingCredential(ORIGIN))?.newPassword).toBeUndefined();
+      expect((await getPendingCredential(ORIGIN))?.password).toBe('OTHER');
+      expect((await getPendingCredential(ORIGIN))?.newPassword).toBeUndefined();
+    });
   });
 });

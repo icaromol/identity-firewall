@@ -20,7 +20,7 @@ For the phase-by-phase story of how the code got here, see [`docs/roadmap.md`](d
 
 ### Changed
 
-- A sign-up with only a password and its confirmation, and no `autocomplete`, now counts as a new password, so a login sent while the vault is locked no longer replaces it.
+- A sign-up with only a password and its confirmation, both with the same value, and no `autocomplete`, now counts as a new password, so a login sent while the vault is locked no longer replaces it.
 - A login is no longer saved on submit, and the "Auto-save without asking" setting is gone.
 - The button beside a field is larger and has no border, menu descriptions use a lighter type, and "Fill with ID Firewall" is white.
 - "Who knows what" shows only the latest answer for the e-mail, and the Brazilian phone warning is a "?" tooltip.
