@@ -133,15 +133,15 @@ export const landing = {
     shots: {
       popup: [
         'Popup: a choice for each field of the form.',
-        'Popup listing first name, last name and e-mail set to Generated and phone set to Nothing, with a fill button.',
+        'Popup listing first name set to Real, last name and e-mail set to Generated and phone set to Nothing, with a fill button.',
       ],
       menu: [
         'Buttons beside the fields offer only an alias, a generated value or an identity, never your real data.',
-        'Sign-up form with a mask button beside each field and the e-mail menu open, offering Generated and ID.',
+        'Sign-up form with mask buttons beside the first name, last name and e-mail fields and the e-mail menu open, offering Alias, Generated and ID.',
       ],
       dashboard: [
         'Dashboard: who knows what about you.',
-        'Dashboard with the tabs Who knows what, Personal data, Identities, Backup and Settings, showing, for one test site, three fields filled with generated values and nothing for the phone.',
+        'Dashboard with the tabs Who knows what, Personal data, Identities, Backup and Settings, showing three test sites, each with first name and last name set to Generated and e-mail and phone set to Nothing.',
       ],
     },
     installTitle: 'Install from source',
@@ -253,15 +253,15 @@ export const landing = {
     shots: {
       popup: [
         'Popup: uma escolha para cada campo do formulário.',
-        'Popup com nome, sobrenome e e-mail marcados como Generated (gerado) e telefone como Nothing (nada), com o botão de preencher.',
+        'Popup com nome marcado como Real, sobrenome e e-mail como Generated (gerado) e telefone como Nothing (nada), com o botão de preencher.',
       ],
       menu: [
         'Os botões ao lado dos campos só oferecem alias, valor gerado ou uma identidade, nunca seu dado real.',
-        'Formulário de cadastro com um botão de máscara ao lado de cada campo e o menu do e-mail aberto, oferecendo Generated (gerado) e ID (uma identidade).',
+        'Formulário de cadastro com botões de máscara ao lado dos campos de nome, sobrenome e e-mail e o menu do e-mail aberto, oferecendo Alias, Generated (gerado) e ID (uma identidade).',
       ],
       dashboard: [
         'Painel: quem sabe o quê sobre você.',
-        'Painel com as abas Who knows what (quem sabe o quê), Personal data (dados pessoais), Identities (identidades), Backup e Settings (ajustes), mostrando, para um site de teste, três campos preenchidos com valores gerados e nada no telefone.',
+        'Painel com as abas Who knows what (quem sabe o quê), Personal data (dados pessoais), Identities (identidades), Backup e Settings (ajustes), mostrando três sites de teste, cada um com nome e sobrenome como Generated (gerado) e e-mail e telefone como Nothing (nada).',
       ],
     },
     installTitle: 'Instalar a partir do código',

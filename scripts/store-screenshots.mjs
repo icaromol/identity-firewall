@@ -191,6 +191,7 @@ async function main() {
     const admin = await context.newPage();
     await admin.goto(`${base}/popup.html`);
     await admin.getByPlaceholder('Choose a passphrase').fill(PASSPHRASE);
+    await admin.getByPlaceholder('Repeat the passphrase').fill(PASSPHRASE);
     await admin.getByRole('button', { name: 'Set up with Passphrase' }).click();
     await admin.getByRole('button', { name: 'Lock vault' }).waitFor();
     await send(admin, 'SET_APP_SETTINGS', { autoLockSeconds: null });

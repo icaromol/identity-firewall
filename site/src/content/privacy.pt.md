@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 7cfd1d2c50bcf2a0cc28d4ac34a1ca3a42d755a771eec3480ddaf3694884e0a8
+source: bbfdc9e492b2c101c3eebf07c28d30e43d1ba48f41455bf34c1fe57e9e0d2698
 ---
 
 # Privacidade
@@ -130,6 +130,7 @@ Estes ficam em forma simples porque o cofre não pode ser aberto sem eles ou por
 - **Configurações:** tempo de auto-lock, "Fill real data
   automatically", "Record which fields are sent", o nível de log e se você aceitou o comunicado de
   primeira execução.
+- **Tema:** a escolha entre claro e escuro, guardada no `localStorage` das páginas da extensão.
 - **O log de desenvolvimento local.** Vem desligado: nada é registrado até você colocá-lo em Info ou
   Debug em Settings. Quando ligado, mantém as últimas 500 entradas. As entradas guardam coisas
   como origens de sites, quantos formulários foram encontrados, tipos de campo e qual resposta uma

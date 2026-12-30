@@ -27,11 +27,11 @@
 }
 
 .on-dark,
-:root[data-theme="dark"] .brand .on-light {
+:root[data-theme="dark"] .on-light {
   display: none;
 }
 
-:root[data-theme="dark"] .brand .on-dark {
+:root[data-theme="dark"] .on-dark {
   display: block;
 }
 
@@ -40,11 +40,11 @@
     --pattern: url("/pattern-dark.svg");
   }
 
-  :root:not([data-theme="light"]) .brand .on-light {
+  :root:not([data-theme="light"]) .on-light {
     display: none;
   }
 
-  :root:not([data-theme="light"]) .brand .on-dark {
+  :root:not([data-theme="light"]) .on-dark {
     display: block;
   }
 }
@@ -427,6 +427,28 @@ section {
   stroke-width: 34;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.shots img.on-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .shots img.on-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .shots img.on-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .shots img.on-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .shots img.on-dark {
+    display: block;
+  }
 }
 
 .shots {
