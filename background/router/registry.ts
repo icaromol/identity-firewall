@@ -57,7 +57,9 @@ import {
   handleGetDivergences,
   handleGetUndoAction,
   handleImportBackup,
+  handleImportBrowserCsv,
   handlePreviewBackupImport,
+  handlePreviewBrowserImport,
   handleRemovePasskey,
   handleResolveDivergences,
   handleRestoreVaultBackup,
@@ -318,6 +320,14 @@ export const registry: Registry = {
   IMPORT_BACKUP: {
     capability: 'vault',
     handle: (message, ctx) => handleImportBackup(message, ctx),
+  },
+  PREVIEW_BROWSER_IMPORT: {
+    capability: 'vault',
+    handle: (message, ctx) => handlePreviewBrowserImport(message, ctx),
+  },
+  IMPORT_BROWSER_CSV: {
+    capability: 'vault',
+    handle: (message, ctx) => handleImportBrowserCsv(message, ctx),
   },
   GET_DIVERGENCES: {
     capability: 'vault',

@@ -387,14 +387,15 @@ export interface VaultWrite {
 }
 
 // Holds every write queue while `build` reads and computes, then writes all of it
-// in ONE storage.local.set, which lands whole or not at all.
-export function replaceVault(build: () => Promise<VaultWrite>): Promise<void> {
+// in ONE storage.local.set, which lands whole or not at all. A null `build` writes nothing.
+export function replaceVault(build: () => Promise<VaultWrite | null>): Promise<void> {
   return indexQueue(() =>
     personalDataQueue(() =>
       conflictsQueue(async () => {
         const { serviceIdentities } = await readVaultIndex();
         const write = async () => {
           const next = await build();
+          if (!next) return;
           const key = await getCachedUnlockKey();
           if (!key) {
             throw new VaultLockedError();

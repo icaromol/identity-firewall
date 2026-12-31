@@ -78,6 +78,7 @@ export function transformVault(
  * Like transformVault, keeping the state it started from, and the name of what was
  * done, for one undo (ADR-028). A change that alters nothing shown to the user
  * leaves the state already kept. When `discards` says so, none is kept at all.
+ * A change that returns the snapshot it was given writes nothing.
  */
 export function transformVaultWithUndo(
   change: (snapshot: VaultSnapshot) => Promise<VaultSnapshot>,
@@ -87,6 +88,7 @@ export function transformVaultWithUndo(
   return replaceVault(async () => {
     const before = await readSnapshot();
     const after = await change(before);
+    if (after === before) return null;
     const changes = describeChanges(before, after);
     const write = await toWrite(after);
     if (discards?.(before, after)) return { ...write, undo: null };

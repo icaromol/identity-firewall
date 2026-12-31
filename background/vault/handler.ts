@@ -1,6 +1,7 @@
 import type { Browser } from 'wxt/browser';
 import type {
   AddPasskeyMessage,
+  BrowserImportSummary,
   CreateRootIdentityMessage,
   Divergence,
   DivergenceSecrets,
@@ -9,8 +10,10 @@ import type {
   GetDivergencesMessage,
   GetUndoActionMessage,
   ImportBackupMessage,
+  ImportBrowserCsvMessage,
   MergeChange,
   PreviewBackupImportMessage,
+  PreviewBrowserImportMessage,
   RemovePasskeyMessage,
   ResolveDivergencesMessage,
   RestoreVaultBackupMessage,
@@ -37,6 +40,7 @@ import {
   resolveDivergences,
   revealDivergence,
 } from './importBackup';
+import { importBrowserCsv, previewBrowserImport } from './importBrowserCsv';
 import { addPasskey, removePasskey, verifyPassphrase } from './keyring';
 import { createRootIdentity } from './setup';
 import { undoLastMerge } from './snapshot';
@@ -136,6 +140,22 @@ export async function handleImportBackup(
 ): Promise<void> {
   assertExtensionPage(ctx.sender);
   await importBackup(message.payload.bundle, message.payload.backupPassphrase);
+}
+
+export async function handlePreviewBrowserImport(
+  message: PreviewBrowserImportMessage,
+  ctx: Context,
+): Promise<BrowserImportSummary> {
+  assertExtensionPage(ctx.sender);
+  return previewBrowserImport(message.payload.csv);
+}
+
+export async function handleImportBrowserCsv(
+  message: ImportBrowserCsvMessage,
+  ctx: Context,
+): Promise<BrowserImportSummary> {
+  assertExtensionPage(ctx.sender);
+  return importBrowserCsv(message.payload.csv);
 }
 
 export async function handleGetDivergences(
