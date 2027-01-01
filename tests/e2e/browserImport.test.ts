@@ -169,6 +169,40 @@ test('previews, imports, undoes and settles a difference from a Chromium file', 
   ]);
 });
 
+test('shows the imported logins when the tab is left before the import answers', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await context.newPage();
+  await setUp(popup, extensionId);
+
+  const options = await context.newPage();
+  await dashboard(options, extensionId);
+  await options.evaluate(() => {
+    const page = globalThis as unknown as ChromeApi & { release: () => void };
+    const held = new Promise<void>((resolve) => {
+      page.release = resolve;
+    });
+    const send = page.chrome.runtime.sendMessage.bind(page.chrome.runtime);
+    page.chrome.runtime.sendMessage = async (message) => {
+      if ((message as { type: string }).type === 'IMPORT_BROWSER_CSV') await held;
+      return send(message);
+    };
+  });
+  await choose(options, await csvFile('chromium.csv', CHROMIUM));
+  await options
+    .getByTestId('browser-import-preview')
+    .getByRole('button', { name: 'Import', exact: true })
+    .click();
+  await options.getByRole('button', { name: 'Who knows what' }).click();
+  const site = options.getByTestId('login-site').filter({ hasText: NEWS });
+  await expect(site).toHaveCount(0);
+
+  await options.evaluate(() => (globalThis as unknown as { release: () => void }).release());
+  await expect(options.getByText('Passwords imported.')).toBeVisible();
+  await expect(site).toBeVisible();
+});
+
 test('imports a Firefox file and says when nothing would change', async ({
   context,
   extensionId,

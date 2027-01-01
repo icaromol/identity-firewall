@@ -16,7 +16,7 @@ import { siteSecret } from '../identity/siteRoot';
 import { importLabel } from './importBackup';
 import type { VaultSnapshot } from './merge';
 import { readSnapshot, transformVaultWithUndo } from './snapshot';
-import { adoptLogins, codeKeyOf, itemKey, stamp } from './stamps';
+import { adoptLogins, codeKeyOf, itemKey, stampAll } from './stamps';
 
 interface Account {
   origin: CanonicalOrigin;
@@ -118,9 +118,10 @@ async function plan(
     codeKey,
     [...(snapshot.index.codeKeys ?? [])],
   );
-  for (const { origin, username } of added) {
-    index = stamp(index, itemKey.login(codeKey, origin, 'password', username));
-  }
+  index = stampAll(
+    index,
+    added.map(({ origin, username }) => itemKey.login(codeKey, origin, 'password', username)),
+  );
   return { summary, next: { ...snapshot, index, sitePayloads, conflicts } };
 }
 

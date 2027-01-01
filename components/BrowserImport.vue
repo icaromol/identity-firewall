@@ -10,8 +10,6 @@ import UiButton from './ui/UiButton.vue';
 
 // biome-ignore-end lint/correctness/noUnusedImports: used in <template>
 
-const emit = defineEmits<{ imported: [] }>();
-
 const browserImport = useBrowserImportStore();
 const merge = useMergeStore();
 const toast = useToastStore();
@@ -55,7 +53,6 @@ async function confirm(): Promise<void> {
   toast.push('Passwords imported.', 'success');
   await merge.fetchDivergences();
   await merge.fetchUndoAction();
-  emit('imported');
 }
 </script>
 

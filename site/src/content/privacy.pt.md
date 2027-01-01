@@ -1,6 +1,6 @@
 ---
 # sha256 of the PRIVACY.md this translates; the site test fails when it changes.
-source: 19e3221a7bb3aa0522d50ffb1219799bc022a631d1354287ebf694710e55d498
+source: 496b89edd7294fe184d76bb61dc9e5752dcb33ba856a97be17865ee77209d582
 ---
 
 # Privacidade
@@ -261,8 +261,9 @@ Um arquivo de backup carrega todo o resto, e a chave de API do seu serviço de a
 **Import passwords from a browser** lê o arquivo de senhas que você exporta do Chrome, Edge, Brave ou
 Firefox, no seu dispositivo, dentro da extensão. Nada dele é enviado a lugar nenhum. O texto do
 arquivo fica na memória da página Dashboard da extensão só desde o momento em que você o escolhe até
-pressionar Import ou Cancel, ou o cofre bloquear. A extensão não o armazena, e nenhuma senha dele
-vai para o Privacy Ledger, o log de desenvolvimento ou um rótulo. O que você importa é salvo no cofre
+a importação dar certo, você pressionar Cancel ou Close, ou o cofre bloquear. Se a importação falhar,
+o texto continua lá para você tentar de novo. Escolher outro arquivo ou fechar a página também o
+descarta. A extensão não o armazena, e nenhuma senha dele vai para o Privacy Ledger, o log de desenvolvimento ou um rótulo. O que você importa é salvo no cofre
 criptografado como qualquer login salvo, e a cópia guardada para **Undo last merge** passa então a
 conter o cofre como ele estava antes (veja Importando backups).
 

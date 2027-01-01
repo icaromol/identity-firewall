@@ -87,26 +87,31 @@ interface Change {
   replaced?: boolean;
 }
 
-export function stamp(
-  index: VaultIndex,
-  itemKey: string,
-  { deleted, replaced, id }: Change = {},
-): VaultIndex {
-  const previous: Stamp | undefined = index.stamps?.[itemKey];
+function nextStamp(previous: Stamp | undefined, { deleted, replaced, id }: Change): Stamp {
   // Never older than what it replaces, even if the clock moved back.
   const at = Math.max(Date.now(), (previous?.at ?? 0) + 1);
   // The same value written again stays the same version.
   const kept = previous && !previous.deleted && !replaced ? previous.id : undefined;
   const version = id ?? kept ?? crypto.randomUUID();
+  return deleted ? { at, deleted, id: version } : { at, id: version };
+}
+
+export function stamp(index: VaultIndex, itemKey: string, change: Change = {}): VaultIndex {
+  const previous: Stamp | undefined = index.stamps?.[itemKey];
   const next: VaultIndex = {
     ...index,
-    stamps: {
-      ...index.stamps,
-      [itemKey]: deleted ? { at, deleted, id: version } : { at, id: version },
-    },
+    stamps: { ...index.stamps, [itemKey]: nextStamp(previous, change) },
   };
-  if ((replaced || deleted) && previous?.id && !previous.deleted) {
+  if ((change.replaced || change.deleted) && previous?.id && !previous.deleted) {
     next.dismissed = [...new Set([...(index.dismissed ?? []), versionId(itemKey, previous.id)])];
   }
   return next;
+}
+
+/** `stamp` without a change, for many items at once: the index is copied only once. */
+export function stampAll(index: VaultIndex, itemKeys: string[]): VaultIndex {
+  if (itemKeys.length === 0) return index;
+  const stamps = { ...index.stamps };
+  for (const itemKey of itemKeys) stamps[itemKey] = nextStamp(stamps[itemKey], {});
+  return { ...index, stamps };
 }

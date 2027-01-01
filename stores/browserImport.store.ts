@@ -1,6 +1,6 @@
 // Importing the password export of a browser from the Dashboard. The file holds
 // every password in plain text, so it is kept only between choosing it and
-// confirming, cancelling or locking the vault.
+// importing it, cancelling or locking the vault.
 
 import { defineStore } from 'pinia';
 import { browser } from 'wxt/browser';
@@ -23,7 +23,7 @@ export const useBrowserImportStore = defineStore('browserImport', {
     summary: null as BrowserImportSummary | null,
     /** What the last import did; null until one is done. */
     imported: null as BrowserImportSummary | null,
-    /** The previewed file's text, until confirmed or cancelled. */
+    /** The previewed file's text, until imported or cancelled. */
     csv: null as string | null,
     busy: false,
     /** An import was asked for and has not answered yet. */

@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: 920995c200f266878f6b4256c89a95173bc442daf1a1b66e36bb6b3059478b0c
+source: 6ec014a44fa887a329a7b9d5e4b1abc651693b31d8d568696965917e0634c3ef
 ---
 
 # Guia do usuário
@@ -364,7 +364,8 @@ puro**, então apague-o quando terminar.
 3. Leia a prévia. Nada foi salvo ainda. Ela conta os logins que são novos, diferentes, já salvos e
    ignorados. Lista os novos e os diferentes, e cada linha ignorada com o número da linha da tabela e
    o motivo; os já salvos são apenas contados.
-4. Pressione **Import**, ou **Cancel** para não mudar nada.
+4. Pressione **Import**, ou **Cancel** para não mudar nada. Quando o arquivo não mudaria nada, o
+   único botão é **Close**.
 5. As notas salvas com as suas senhas **não são importadas**: copie antes as que precisar. Depois
    **apague o arquivo** e esvazie a lixeira. A extensão não pode fazer isso por você, e até você
    fazer, quem puder abrir aquela pasta consegue ler todas as senhas dele.

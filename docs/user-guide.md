@@ -357,7 +357,8 @@ password in plain text**, so delete it when you are done.
 3. Read the preview. Nothing is saved yet. It counts the logins that are new, different,
    already saved and skipped. It lists the new and different ones, and each skipped row with its
    row number and the reason; the ones already saved are only counted.
-4. Press **Import**, or **Cancel** to change nothing.
+4. Press **Import**, or **Cancel** to change nothing. When the file would change nothing, the
+   only button is **Close**.
 5. Notes saved with your passwords are **not imported**: copy the ones you need first. Then
    **delete the file**, and empty the recycle bin. The extension cannot do it for you, and until
    you do, anyone who can open that folder can read every password in it.
