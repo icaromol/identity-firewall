@@ -31,6 +31,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AliasConnect from '../../components/AliasConnect.vue';
 import BackupImport from '../../components/BackupImport.vue';
+import BrowserImport from '../../components/BrowserImport.vue';
 import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import IdentityList from '../../components/IdentityList.vue';
@@ -837,6 +838,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </form>
 
         <BackupImport @imported="refetchAll" @undone="refetchAll" />
+
+        <BrowserImport @imported="refetchAll" />
       </div>
     </section>
 
