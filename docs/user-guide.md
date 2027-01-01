@@ -342,6 +342,29 @@ replaces its password. A site has at most one passkey.
 
 A saved login is only filled when you press Fill. There is no automatic login fill yet.
 
+### Import passwords from a browser
+
+An extension cannot read the passwords a browser has saved. To bring them in, you export them
+from the browser to a file, and the extension reads that file. The file holds **every
+password in plain text**, so delete it when you are done.
+
+1. Export the file in the browser:
+   - **Chrome, Edge and Brave:** open the browser's password manager, then Settings, then
+     **Export passwords**.
+   - **Firefox:** open `about:logins`, open the menu, then **Export passwords**.
+2. Open the Dashboard, the **Backup** tab, with the vault unlocked. Under **Import passwords
+   from a browser**, choose the file.
+3. Read the preview. Nothing is saved yet. It counts the logins that are new, different,
+   already saved and skipped, and lists each one, with the line and the reason for each skipped row.
+4. Press **Import**, or **Cancel** to change nothing.
+5. **Delete the file**, and empty the recycle bin. The extension cannot do it for you, and until
+   you do, anyone who can open that folder can read every password in it.
+
+A login the vault already has keeps its password. If the file has another password for it, the
+login is listed as **different** and waits under **Resolve differences** until you pick one. The
+import is one step: **Undo last merge**, in the same tab, puts the vault back as it was before
+it. Only passwords are imported; see [Limitations](limitations.md) for what the file leaves out.
+
 ## 8. Auto-lock
 
 Dashboard, **Settings** tab, **Auto-lock after**: 30 seconds, 1 minute, 5 minutes,

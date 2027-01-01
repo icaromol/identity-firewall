@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/user-guide.md this translates; the site test fails when it changes.
-source: 2fc91d06c1283f372c4a3a5c039d84b6d54d20a1ffb40d7bd41ec48fe92dd0d2
+source: e9eb32e7777642ba29ded08b3cfb5c72947dbb30c5c1aec7e86d0c05a34c88a8
 ---
 
 # Guia do usuário
@@ -348,6 +348,29 @@ substitui a senha dele. Um site tem no máximo uma passkey.
   que detectou e antes lista os campos que escreveria.
 
 Um login salvo só é preenchido quando você pressiona Fill. Ainda não há preenchimento automático de login.
+
+### Importar senhas de um navegador
+
+Uma extensão não consegue ler as senhas que um navegador guardou. Para trazê-las, você as exporta do
+navegador para um arquivo, e a extensão lê esse arquivo. O arquivo contém **todas as senhas em texto
+puro**, então apague-o quando terminar.
+
+1. Exporte o arquivo no navegador:
+   - **Chrome, Edge e Brave:** abra o gerenciador de senhas do navegador, depois Configurações, depois
+     **Exportar senhas**.
+   - **Firefox:** abra `about:logins`, abra o menu, depois **Exportar senhas**.
+2. Abra o Dashboard, na aba **Backup**, com o cofre desbloqueado. Em **Import passwords from a
+   browser**, escolha o arquivo.
+3. Leia a prévia. Nada foi salvo ainda. Ela conta os logins que são novos, diferentes, já salvos e
+   ignorados, e lista cada um, com a linha e o motivo de cada linha ignorada.
+4. Pressione **Import**, ou **Cancel** para não mudar nada.
+5. **Apague o arquivo** e esvazie a lixeira. A extensão não pode fazer isso por você, e até você
+   fazer, quem puder abrir aquela pasta consegue ler todas as senhas dele.
+
+Um login que o cofre já tem mantém a senha dele. Se o arquivo traz outra senha para ele, o login
+aparece como **diferente** e espera em **Resolve differences** até você escolher uma. A importação é
+um passo só: **Undo last merge**, na mesma aba, coloca o cofre de volta como estava antes dela. Só
+senhas são importadas; veja [Limitações](limitations.md) para o que o arquivo deixa de fora.
 
 ## 8. Bloqueio automático
 
