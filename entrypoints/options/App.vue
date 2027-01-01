@@ -31,6 +31,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import AliasConnect from '../../components/AliasConnect.vue';
 import BackupImport from '../../components/BackupImport.vue';
+import BrowserImport from '../../components/BrowserImport.vue';
 import CustomFields from '../../components/CustomFields.vue';
 import DataExposure from '../../components/DataExposure.vue';
 import IdentityList from '../../components/IdentityList.vue';
@@ -74,6 +75,7 @@ import { onVaultLock, UNLOCK_KEY_STORAGE_KEY } from '../../shared/vaultLock';
 import { useAliasStore } from '../../stores/alias.store';
 import { useAllSitesLedgerStore } from '../../stores/allSitesLedger.store';
 import { useAppSettingsStore } from '../../stores/appSettings.store';
+import { useBrowserImportStore } from '../../stores/browserImport.store';
 import { useLogsStore } from '../../stores/logs.store';
 import { useMergeStore } from '../../stores/merge.store';
 import { usePersonalDataStore } from '../../stores/personalData.store';
@@ -92,6 +94,7 @@ const policies = usePoliciesStore();
 const logs = useLogsStore();
 const aliasStore = useAliasStore();
 const merge = useMergeStore();
+const browserImport = useBrowserImportStore();
 
 type Tab = 'ledger' | 'personalData' | 'identities' | 'backup' | 'differences' | 'configuration';
 const activeTab = ref<Tab>('ledger');
@@ -133,6 +136,15 @@ function refetchAll(): void {
   fetchLedgerTab();
   fetchPersonalDataTab();
 }
+
+// Watched here because leaving the tab unmounts BrowserImport before the import answers.
+// Only what a browser import writes: refetching personal data would drop unsaved edits.
+watch(
+  () => browserImport.imported,
+  (imported) => {
+    if (imported) fetchLedgerTab();
+  },
+);
 
 // Another surface may have deleted or replaced something since the last look.
 watch(activeTab, (tab) => {
@@ -837,6 +849,8 @@ async function submitRestoreWithPassphrase(): Promise<void> {
         </form>
 
         <BackupImport @imported="refetchAll" @undone="refetchAll" />
+
+        <BrowserImport />
       </div>
     </section>
 

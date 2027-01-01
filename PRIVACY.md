@@ -244,3 +244,18 @@ correctly, the encrypted vault keeps:
   Backup files do not carry it.
 
 A backup file carries all of the rest, and your alias service's API key, encrypted.
+
+## Importing passwords from a browser
+
+**Import passwords from a browser** reads the password file you export from Chrome, Edge, Brave
+or Firefox, on your device, inside the extension. Nothing in it is sent anywhere. The file's text
+is held in the memory of the extension's Dashboard page only from the moment you choose it until
+the import succeeds, you press Cancel or Close, or the vault locks. If the import fails, the text
+stays there so you can try again. Choosing another file or closing the page also discards it. It is
+not stored by the extension, and no password from it goes into the Privacy Ledger, the dev log or a label. What you import is saved in the encrypted
+vault like any saved login, and the copy kept for **Undo last merge** then holds the vault as it
+was before (see Importing backups).
+
+The file you exported is not in the extension's hands: it holds every password in plain text and
+stays on your disk, and in the recycle bin, until you delete it. The extension cannot do that for
+you.

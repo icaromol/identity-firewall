@@ -75,12 +75,15 @@ export async function importBackup(
           incoming,
         ),
       ),
-    (changes) =>
-      `Import of a backup file: ${listed(changes.map(({ kind, label }) => `${VERBS[kind]} ${label}`))}`,
+    (changes) => importLabel('a backup file', changes),
   );
 }
 
 const VERBS = { add: 'add', update: 'change', remove: 'remove', conflict: 'to resolve:' };
+
+/** The name of an import, for "Undo last merge". */
+export const importLabel = (what: string, changes: MergeChange[]) =>
+  `Import of ${what}: ${listed(changes.map(({ kind, label }) => `${VERBS[kind]} ${label}`))}`;
 
 /** The first few of a list, to name an action without filling the screen. */
 function listed(labels: string[]): string {

@@ -50,6 +50,7 @@ is a personal project, not a company.
   when you click. This is optional and the only time the extension uses the network. See
   [Privacy](PRIVACY.md).
 - **Exports an encrypted backup**, restores it into an empty vault, and merges it into an existing one after a preview.
+- **Imports passwords** from the file that Chrome, Edge, Brave or Firefox exports, after a preview; the vault's own password is never replaced, and the file is read on your device.
 
 ## What it does not do
 

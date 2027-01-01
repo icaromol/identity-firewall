@@ -4,6 +4,7 @@
 // single vault-wide blob the way personalData.store.ts is).
 
 import { defineStore } from 'pinia';
+import { toRaw } from 'vue';
 import { browser } from 'wxt/browser';
 import type {
   FillCredentialMessage,
@@ -120,7 +121,7 @@ export const useSavedCredentialsStore = defineStore('savedCredentials', {
       try {
         const message: FillCredentialMessage = {
           type: 'FILL_CREDENTIAL',
-          payload: { origin: this.origin, tabId: this.tabId, credential },
+          payload: { origin: this.origin, tabId: this.tabId, credential: toRaw(credential) },
         };
         const response: MessageResponse<{ filled: boolean }> =
           await browser.runtime.sendMessage(message);

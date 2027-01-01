@@ -12,6 +12,7 @@
 
 import { z } from 'zod';
 import { CONNECTABLE_PROVIDERS, type ConnectableProvider } from './aliasProviders';
+import { MAX_CSV_BYTES, type SkippedRow } from './browserCsv';
 import { sanitizeLabel } from './label';
 import { hintHoldsPassphrase, MAX_HINT_LENGTH } from './passphraseHint';
 import type { AppSettings } from './settings';
@@ -825,6 +826,35 @@ export const ImportBackupMessageSchema = z.object({
 });
 export type ImportBackupMessage = z.infer<typeof ImportBackupMessageSchema>;
 
+// A browser's password export (Chrome, Edge, Brave, Firefox), from the same pages.
+const BrowserCsvFileSchema = z.object({ csv: z.string().max(MAX_CSV_BYTES) });
+
+export const PreviewBrowserImportMessageSchema = z.object({
+  type: z.literal('PREVIEW_BROWSER_IMPORT'),
+  payload: BrowserCsvFileSchema,
+});
+export type PreviewBrowserImportMessage = z.infer<typeof PreviewBrowserImportMessageSchema>;
+
+export const ImportBrowserCsvMessageSchema = z.object({
+  type: z.literal('IMPORT_BROWSER_CSV'),
+  payload: BrowserCsvFileSchema,
+});
+export type ImportBrowserCsvMessage = z.infer<typeof ImportBrowserCsvMessageSchema>;
+
+export interface BrowserImportLogin {
+  origin: string;
+  username: string | null;
+}
+
+/** What importing a browser's file adds, and what differs from the vault. Never a password. */
+export interface BrowserImportSummary {
+  source: 'chromium' | 'firefox';
+  added: BrowserImportLogin[];
+  different: BrowserImportLogin[];
+  unchanged: number;
+  skipped: SkippedRow[];
+}
+
 export const GetDivergencesMessageSchema = z.object({ type: z.literal('GET_DIVERGENCES') });
 export type GetDivergencesMessage = z.infer<typeof GetDivergencesMessageSchema>;
 
@@ -873,6 +903,8 @@ export interface DivergenceSecrets {
 export const ExtensionMessageSchema = z.discriminatedUnion('type', [
   PreviewBackupImportMessageSchema,
   ImportBackupMessageSchema,
+  PreviewBrowserImportMessageSchema,
+  ImportBrowserCsvMessageSchema,
   GetDivergencesMessageSchema,
   RevealDivergenceMessageSchema,
   ResolveDivergencesMessageSchema,

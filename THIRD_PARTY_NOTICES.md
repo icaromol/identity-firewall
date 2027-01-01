@@ -29,6 +29,7 @@ The direct `dependencies` in [`package.json`](package.json), their packages that
 | --- | --- | --- |
 | [`@lucide/vue`](https://lucide.dev) | 1.94.0 | ISC (with MIT for the Feather-derived icons) |
 | [`@noble/hashes`](https://paulmillr.com/noble/) | 2.5.1 | MIT |
+| [`papaparse`](https://www.papaparse.com) | 5.7.2 | MIT |
 | [`pinia`](https://pinia.vuejs.org) | 4.1.1 | MIT |
 | [`vue`](https://vuejs.org/) and `@vue/reactivity`, `runtime-core`, `runtime-dom`, `shared` | 3.5.48 | MIT |
 | [`zod`](https://zod.dev) | 4.6.7 | MIT |

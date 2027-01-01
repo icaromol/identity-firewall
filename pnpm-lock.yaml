@@ -26,6 +26,9 @@ importers:
       '@zxcvbn-ts/language-pt-br':
         specifier: 4.1.2
         version: 4.1.2
+      papaparse:
+        specifier: ^5.7.2
+        version: 5.7.2
       pinia:
         specifier: 4.1.1
         version: 4.1.1(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.48(typescript@5.9.3))
@@ -45,6 +48,9 @@ importers:
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@26.3.0)(jiti@2.7.0))
+      '@types/papaparse':
+        specifier: ^5.5.3
+        version: 5.5.3
       '@wxt-dev/module-vue':
         specifier: ^1.0.3
         version: 1.0.3(vite@8.4.4(@types/node@26.3.0)(jiti@2.7.0))(vue@3.5.48(typescript@5.9.3))(wxt@0.21.5(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(rolldown@1.5.1)(typescript@5.9.3)(vite@8.4.4(@types/node@26.3.0)(jiti@2.7.0))(web-ext@10.10.0(jiti@2.7.0)(supports-color@7.2.0)))
@@ -579,6 +585,9 @@ packages:
 
   '@types/node@26.3.0':
     resolution: {integrity: sha512-L3fgrnchriRC2ExBflb8j4uZZURHZfQsmQeyVzhjcHW4kkwVyo8/0h1B2MVzMTrYUJYu6G7EWs14hW/L9putqw==}
+
+  '@types/papaparse@5.5.3':
+    resolution: {integrity: sha512-sIPjMQNgLRk4ZaZHRDv89N9h3017DEVqSLqwjbkvh5Jdv+hgotdaT2U/wRSDbNCqWKOFm8pPWYPBJe3UaxV2mQ==}
 
   '@vitejs/plugin-vue@6.0.8':
     resolution: {integrity: sha512-0ZjgOg7oO6farnNGup7yvoM/YXZV84OZxHAwtflItNa/6zzQyVb5LNxyea3FEKEX2XlagIKzrlH7wwxkKgtiew==}
@@ -1793,6 +1802,9 @@ packages:
   pako@1.0.11:
     resolution: {integrity: sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw==}
 
+  papaparse@5.7.2:
+    resolution: {integrity: sha512-yRPSoKeuvndaxIyK7YYBQ0ZA9OvF7DkDIH4PYB5Ro7lUi3nB8hQhqELHlJ1DwyrTa25jORyhyiG0OsN1RbBdhA==}
+
   parent-module@1.0.1:
     resolution: {integrity: sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g==}
     engines: {node: '>=6'}
@@ -2922,6 +2934,10 @@ snapshots:
   '@types/node@26.3.0':
     dependencies:
       undici-types: 8.3.0
+
+  '@types/papaparse@5.5.3':
+    dependencies:
+      '@types/node': 26.3.0
 
   '@vitejs/plugin-vue@6.0.8(vite@8.4.4(@types/node@26.3.0)(jiti@2.7.0))(vue@3.5.48(typescript@5.9.3))':
     dependencies:
@@ -4147,6 +4163,8 @@ snapshots:
       semver: 7.8.5
 
   pako@1.0.11: {}
+
+  papaparse@5.7.2: {}
 
   parent-module@1.0.1:
     dependencies:
