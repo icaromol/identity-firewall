@@ -355,15 +355,17 @@ password in plain text**, so delete it when you are done.
 2. Open the Dashboard, the **Backup** tab, with the vault unlocked. Under **Import passwords
    from a browser**, choose the file.
 3. Read the preview. Nothing is saved yet. It counts the logins that are new, different,
-   already saved and skipped, and lists each one, with the line and the reason for each skipped row.
+   already saved and skipped. It lists the new and different ones, and each skipped row with its
+   row number and the reason; the ones already saved are only counted.
 4. Press **Import**, or **Cancel** to change nothing.
-5. **Delete the file**, and empty the recycle bin. The extension cannot do it for you, and until
+5. Notes saved with your passwords are **not imported**: copy the ones you need first. Then
+   **delete the file**, and empty the recycle bin. The extension cannot do it for you, and until
    you do, anyone who can open that folder can read every password in it.
 
 A login the vault already has keeps its password. If the file has another password for it, the
 login is listed as **different** and waits under **Resolve differences** until you pick one. The
 import is one step: **Undo last merge**, in the same tab, puts the vault back as it was before
-it. Only passwords are imported; see [Limitations](limitations.md) for what the file leaves out.
+it. Only passwords are imported; see [Limitations](limitations.md) for what is left out.
 
 ## 8. Auto-lock
 

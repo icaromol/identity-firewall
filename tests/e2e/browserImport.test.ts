@@ -105,8 +105,8 @@ test('previews, imports, undoes and settles a difference from a Chromium file', 
   await expect(preview).toContainText('1 new, 1 different, 1 already saved, 2 skipped.');
   await expect(preview).toContainText(`New: ${NEWS} · bob`);
   await expect(preview).toContainText(`Different: ${SHOP} · ana`);
-  await expect(preview).toContainText('Line 5 · android://com.example.app: Not a website');
-  await expect(preview).toContainText('Line 6 · https://empty.example: No password saved');
+  await expect(preview).toContainText('Row 5 · android://com.example.app: Not a website');
+  await expect(preview).toContainText('Row 6 · https://empty.example: No password saved');
   await expect(preview).not.toContainText('bob-password');
   await expect(preview).not.toContainText('new-password');
   await preview.getByRole('button', { name: 'Cancel' }).click();
@@ -119,6 +119,7 @@ test('previews, imports, undoes and settles a difference from a Chromium file', 
   await expect(done).toContainText('1 login added.');
   await expect(done).toContainText('1 login differs from what you had and waits under Resolve');
   await expect(done).toContainText('every password in plain text');
+  await expect(done).toContainText('Notes saved with your passwords are not imported');
   await expect(done).toContainText('Delete it now');
   await expect(preview).toHaveCount(0);
   await expect(options.getByRole('button', { name: /Resolve differences \(1\)/ })).toBeVisible();

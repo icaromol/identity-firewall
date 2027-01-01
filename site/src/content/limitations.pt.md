@@ -1,6 +1,6 @@
 ---
 # sha256 of the docs/limitations.md this translates; the site test fails when it changes.
-source: 1693f9487809fab08695df55c2641360020af2c7b763c1f1e8430eaa069ce2ab
+source: bc2884d4c8099a5abedb3cd5eb54c1322a38379b9202d777503101f83fe98913
 ---
 
 # Limitações
@@ -368,14 +368,22 @@ Estas fraquezas também são declaradas em [Privacidade](../PRIVACY.md):
 - A extensão não consegue ler o armazenamento de senhas de um navegador. Você exporta um arquivo do
   navegador, e ele contém todas as senhas em texto puro. A extensão não pode apagá-lo: você o apaga e
   esvazia a lixeira. Até lá, o arquivo está tão exposto quanto qualquer arquivo do seu disco.
-- Só senhas são importadas. Endereços, dados de pagamento e de preenchimento automático, passkeys,
-  favoritos e notas não estão no arquivo e não são trazidos.
+- Só senhas são importadas. Endereços, dados de pagamento e de preenchimento automático, passkeys e
+  favoritos não estão no arquivo. O arquivo do Chrome, Edge e Brave pode conter as notas salvas com
+  as suas senhas (a coluna `note`), e elas **não** são importadas: copie as que precisar antes de
+  apagar o arquivo.
 - Só a exportação do Chrome, Edge, Brave e Firefox é aceita, lida pelas colunas (`url`, `username`,
   `password`). Um arquivo de outra ferramenta não foi testado e pode ser recusado.
 - Linhas de aplicativos, como as entradas `android://`, e outros endereços que não são sites `http:`
   ou `https:` são ignoradas, assim como linhas sem senha, com endereço ilegível ou danificadas. A
-  prévia lista cada uma com a sua linha.
-- Um arquivo com mais de 5 MiB ou com mais de 10.000 linhas é recusado inteiro.
+  prévia lista cada uma com o número da sua linha da tabela (o cabeçalho é a linha 1, e uma célula
+  com quebras de linha não conta como mais linhas).
+- Um arquivo com mais de 5 MiB ou com mais de 10.000 linhas é recusado inteiro, assim como um
+  arquivo que não seja texto UTF-8.
+- Um arquivo dentro desses limites ainda pode não caber no armazenamento da extensão. A prévia não
+  verifica isso: a importação então falha, avisa e não salva nada. No Chromium isso aconteceu com
+  10.000 sites e senhas de 400 bytes, e com uma segunda importação de 5.000 sites em que todas as
+  senhas eram diferentes.
 - Um login que o cofre já tem mantém a senha dele. A outra senha do arquivo espera em **Resolve
   differences**. Se você resolver mantendo o valor do cofre e importar o mesmo arquivo de novo, ela
   aparece como diferente outra vez: a importação não lembra o que você resolveu.

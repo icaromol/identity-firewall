@@ -25,14 +25,15 @@ browser's own settings: a CSV file that holds every password in plain text.
   `password`. A `guid` or `timePasswordChanged` column marks a Firefox export; any other file with
   those three columns is read as the export of Chrome, Edge or Brave. Nothing else is claimed: a
   file from any other tool is read only if it has those columns, and it has not been tried.
-- **Passwords only.** Addresses, payment and autofill data, passkeys, bookmarks and notes are not
-  in the file and are not imported. Only `http:` and `https:` sites are logins the extension can
+- **Passwords only.** Addresses, payment and autofill data, passkeys and bookmarks are not in the
+  file. The file of Chrome, Edge and Brave can hold the notes saved with the passwords (its `note`
+  column); they are not imported, and the screen says so before asking to delete the file. Only `http:` and `https:` sites are logins the extension can
   fill; a row with another scheme (`android://`, for an app) is skipped, as is a row with no
   password, with an address that cannot be read, or with a different number of cells than the
   header.
 - **A preview first.** Choosing the file writes nothing. It shows how many logins are new,
   different, already saved and skipped, and names the site and username of each new or different
-  login and the line and reason of each skipped row. Nothing in the preview, a label, the log or
+  login and the row number and reason of each skipped row. Nothing in the preview, a label, the log or
   an error holds a password.
 - **The vault's password wins.** A login the vault has (same site, same username) keeps its
   password. A different password in the file is not written over it: it is stored as a difference,
@@ -47,7 +48,8 @@ browser's own settings: a CSV file that holds every password in plain text.
   **Undo last merge** ([ADR-028](ADR-028-undo-last-merge.md)). An import that would change nothing
   writes nothing and leaves the earlier undo in place.
 - **Limits.** A file over 5 MiB or with more than 10,000 rows is refused before anything is read
-  into the vault, and so is a file that is not valid CSV or lacks the three columns.
+  into the vault, and so is a file that is not UTF-8 text, is not valid CSV or lacks the three
+  columns.
 
 ## Consequences
 

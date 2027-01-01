@@ -38,7 +38,8 @@ async function onFile(event: Event): Promise<void> {
     return;
   }
   await browserImport.preview(file);
-  if (!browserImport.summary) forgetFile();
+  // Busy means a file chosen after this one is still being previewed.
+  if (!browserImport.summary && !browserImport.busy) forgetFile();
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: used in <template>
@@ -72,6 +73,7 @@ async function confirm(): Promise<void> {
       ref="input"
       type="file"
       accept=".csv,text/csv"
+      :disabled="browserImport.importing"
       aria-label="Password file from a browser"
       class="w-full text-xs text-if-subtle"
       @change="onFile"
@@ -121,7 +123,7 @@ async function confirm(): Promise<void> {
             :key="row.line"
             class="break-all text-xs"
           >
-            Line {{ row.line }}<template v-if="row.site"> · {{ row.site }}</template>:
+            Row {{ row.line }}<template v-if="row.site"> · {{ row.site }}</template>:
             {{ REASONS[row.reason] }}
           </li>
         </ul>
@@ -153,8 +155,9 @@ async function confirm(): Promise<void> {
       <div class="flex items-start gap-2 rounded-xl bg-if-mist p-3 text-xs text-if-navy" role="alert">
         <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-if-tangerine" aria-hidden="true" />
         <p>
-          The file you exported holds every password in plain text. Delete it now, and empty the
-          recycle bin too.
+          Notes saved with your passwords are not imported: copy the ones you need first. The file
+          you exported holds every password in plain text. Delete it now, and empty the recycle bin
+          too.
         </p>
       </div>
       <UiButton variant="secondary" @click="cancel">Done</UiButton>

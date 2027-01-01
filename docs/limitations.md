@@ -350,14 +350,22 @@ These weaknesses are stated in [Privacy](../PRIVACY.md) too:
 - The extension cannot read a browser's password store. You export a file from the browser, and it
   holds every password in plain text. The extension cannot delete it: you delete it, and empty
   the recycle bin. Until then the file is as exposed as any file on your disk.
-- Only passwords are imported. Addresses, payment and autofill data, passkeys, bookmarks and notes
-  are not in the file and are not brought in.
+- Only passwords are imported. Addresses, payment and autofill data, passkeys and bookmarks are
+  not in the file. The file of Chrome, Edge and Brave can hold the notes saved with your passwords
+  (its `note` column), and they are **not** imported: copy the ones you need before you delete the
+  file.
 - Only the export of Chrome, Edge, Brave and Firefox is supported, read by its columns (`url`,
   `username`, `password`). A file from another tool is not tried and may be refused.
 - Rows for apps, such as `android://` entries, and other addresses that are not `http:` or
   `https:` sites are skipped, as are rows with no password, an address that cannot be read or a
-  damaged row. The preview lists each one with its line.
-- A file over 5 MiB or with more than 10,000 rows is refused whole.
+  damaged row. The preview lists each one with its row number in the table (the header is row 1,
+  and a cell with line breaks does not add rows).
+- A file over 5 MiB or with more than 10,000 rows is refused whole, and so is a file that is not
+  UTF-8 text.
+- A file within those limits can still not fit in the extension's storage. The preview does not
+  check this: the import then fails, says so and saves nothing. In Chromium this happened with
+  10,000 sites and passwords of 400 bytes, and with a second import of 5,000 sites where every
+  password was different.
 - A login the vault already has keeps its password. The file's other password waits under **Resolve
   differences**. If you settle it by keeping the vault's value and import the same file again, it is
   listed as different again: the import does not remember what you settled.
